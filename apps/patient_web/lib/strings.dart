@@ -20,12 +20,15 @@ class S {
   // One-time code
   String get otpTitle => _t('Confirm it is you', 'पुष्टि करें कि यह आप हैं');
   String otpExplain(String phone) => _t(
-        'Your treatment details are private. We will send a 6-digit code to $phone on WhatsApp.',
-        'आपके इलाज की जानकारी निजी है। हम $phone पर WhatsApp से 6 अंकों का कोड भेजेंगे।',
+        'Your treatment details are private. We will send a 6-digit code to $phone on WhatsApp, or by SMS if WhatsApp does not reach you.',
+        'आपके इलाज की जानकारी निजी है। हम $phone पर WhatsApp से 6 अंकों का कोड भेजेंगे, या WhatsApp न पहुँचे तो SMS से।',
       );
   String get sendCode => _t('Send code', 'कोड भेजें');
   String get resendCode => _t('Send a new code', 'नया कोड भेजें');
-  String get codeSent => _t('Code sent. It is valid for 10 minutes.', 'कोड भेज दिया गया है। यह 10 मिनट तक मान्य है।');
+  String codeSent(String channel) => channel == 'sms'
+      ? _t('We could not reach you on WhatsApp, so the code was sent by SMS. It is valid for 10 minutes.',
+          'हम आप तक WhatsApp पर नहीं पहुँच सके, इसलिए कोड SMS से भेजा गया है। यह 10 मिनट तक मान्य है।')
+      : _t('Code sent on WhatsApp. It is valid for 10 minutes.', 'कोड WhatsApp पर भेज दिया गया है। यह 10 मिनट तक मान्य है।');
   String get enterCode => _t('6-digit code', '6 अंकों का कोड');
   String get verify => _t('Continue', 'आगे बढ़ें');
 

@@ -1,5 +1,6 @@
 // Sending through the WhatsApp Cloud API (Deno).
 import { env } from "./http.ts";
+import { WhatsAppError } from "./whatsapp.ts";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 
@@ -10,7 +11,7 @@ export async function sendWhatsApp(payload: Record<string, unknown>): Promise<{ 
     body: JSON.stringify(payload),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json?.error?.message ?? `WhatsApp HTTP ${res.status}`);
+  if (!res.ok) throw new WhatsAppError(json?.error?.message ?? `WhatsApp HTTP ${res.status}`, json?.error?.code);
   return { id: json.messages?.[0]?.id ?? "" };
 }
 

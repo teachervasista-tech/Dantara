@@ -1,13 +1,16 @@
-// Drains the message queue. Called every minute by pg_cron (see README) with
-// the service role key. For each queued message: re-check consent, create the
-// patient link if the template carries one, fill in the template, send.
+// Drains the message queue, WhatsApp and SMS. Called every minute by pg_cron
+// (see README) with the service role key. For each queued message: re-check
+// consent, create the patient link if the template carries one, fill in the
+// template, send. A WhatsApp message that fails for good is queued again as an
+// SMS by the database (see the sms_fallback migration).
 import { serviceClient, must } from "../_shared/db.ts";
 import { env, fail, json } from "../_shared/http.ts";
 import { linkExpiry, linkUrl, newLinkToken } from "../_shared/links.ts";
 import { linkPurposeFor, messageVars, type MessageContext } from "../_shared/message_vars.ts";
 import { sendWhatsApp } from "../_shared/meta.ts";
+import { sendSms, smsRequest } from "../_shared/sms.ts";
 import { renderTemplate } from "../_shared/templates.ts";
-import { templateMessage } from "../_shared/whatsapp.ts";
+import { isPermanentFailure, templateMessage } from "../_shared/whatsapp.ts";
 
 const BATCH = 50;
 const MAX_ATTEMPTS = 3;
@@ -33,7 +36,7 @@ Deno.serve(async (req) => {
       results[await sendOne(db, msg)]++;
     } catch (e) {
       const attempts = msg.attempts + 1;
-      const final = attempts >= MAX_ATTEMPTS;
+      const final = attempts >= MAX_ATTEMPTS || isPermanentFailure(e);
       await db.from("message_log").update({
         status: final ? "failed" : "queued",
         error: String((e as Error).message ?? e).slice(0, 500),
@@ -50,19 +53,23 @@ async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
   const patient = must(await db.from("patients")
     .select("id, org_id, full_name, phone, preferred_language, home_branch_id").eq("id", msg.patient_id).single(), "Patient");
 
-  // Consent may have been withdrawn, or the patient may have replied STOP, since queuing.
-  const [{ count: consents }, { count: optOuts }] = await Promise.all([
-    db.from("consents").select("id", { count: "exact", head: true })
-      .eq("patient_id", patient.id).eq("purpose", "whatsapp_messages").is("withdrawn_at", null),
-    db.from("opt_outs").select("phone", { count: "exact", head: true })
-      .eq("org_id", patient.org_id).eq("phone", patient.phone).eq("channel", "whatsapp"),
-  ]);
+  // Consent may have been withdrawn, or the patient may have replied STOP, since
+  // queuing. SMS needs consent wording that names SMS (v2 on), and STOP on
+  // either channel stops SMS too.
+  const sms = msg.channel === "sms";
+  let consentQuery = db.from("consents").select("id", { count: "exact", head: true })
+    .eq("patient_id", patient.id).eq("purpose", "whatsapp_messages").is("withdrawn_at", null);
+  if (sms) consentQuery = consentQuery.neq("version", "v1");
+  let optOutQuery = db.from("opt_outs").select("phone", { count: "exact", head: true })
+    .eq("org_id", patient.org_id).eq("phone", patient.phone);
+  if (!sms) optOutQuery = optOutQuery.eq("channel", "whatsapp");
+  const [{ count: consents }, { count: optOuts }] = await Promise.all([consentQuery, optOutQuery]);
   if (!consents || optOuts) {
     await db.from("message_log").update({ status: "skipped_no_consent", updated_at: new Date().toISOString() }).eq("id", msg.id);
     return "skipped";
   }
 
-  const templates = await db.from("message_templates").select("wa_template_name, language, body_preview, active")
+  const templates = await db.from("message_templates").select("wa_template_name, language, body_preview, active, sms_template_id, sms_body")
     .eq("org_id", msg.org_id).eq("key", msg.template_key);
   const template = (templates.data ?? []).find((t) => t.active && t.language === patient.preferred_language)
     ?? (templates.data ?? []).find((t) => t.active && t.language === "en");
@@ -112,12 +119,20 @@ async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
   }
 
   const vars = messageVars(ctx);
-  const payload = templateMessage({
-    to: msg.to_phone, templateName: template.wa_template_name, language: template.language, body: template.body_preview, vars,
-  });
-  const sent = await sendWhatsApp(payload);
+  let sent: { id: string };
+  let wording: string;
+  if (sms) {
+    if (!template.sms_template_id || !template.sms_body) throw new Error(`The ${msg.template_key} message has no SMS template`);
+    wording = template.sms_body;
+    sent = await sendSms(smsRequest({ templateId: template.sms_template_id, to: msg.to_phone, body: wording, vars }), env("MSG91_AUTH_KEY"));
+  } else {
+    wording = template.body_preview;
+    sent = await sendWhatsApp(templateMessage({
+      to: msg.to_phone, templateName: template.wa_template_name, language: template.language, body: wording, vars,
+    }));
+  }
   // The rendered body keeps the link out of the log: it is a key to the patient's page.
-  const body = renderTemplate(template.body_preview, { ...vars, ...(vars.link ? { link: "[link]" } : {}) });
+  const body = renderTemplate(wording, { ...vars, ...(vars.link ? { link: "[link]" } : {}) });
   await db.from("message_log").update({
     status: "sent", provider_message_id: sent.id || null, body, error: null, updated_at: new Date().toISOString(),
   }).eq("id", msg.id);

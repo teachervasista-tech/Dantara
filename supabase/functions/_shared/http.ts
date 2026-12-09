@@ -34,6 +34,11 @@ export function dbErrorMessage(err: { code?: string; message?: string }): string
   return statusForDbError(err.code) === 500 ? "Something went wrong. Please try again." : (err.message ?? "Not allowed");
 }
 
+/** An optional setting: undefined when unset or empty. */
+export function optionalEnv(name: string): string | undefined {
+  return (globalThis as any).Deno?.env.get(name) || undefined;
+}
+
 export function env(name: string): string {
   const value = (globalThis as any).Deno?.env.get(name);
   if (!value) throw new Error(`Missing environment variable ${name}`);

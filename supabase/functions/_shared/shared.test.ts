@@ -7,7 +7,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { hmacSha256Hex, randomOtp, randomToken, sha256Hex, timingSafeEqual } from "./crypto.ts";
 import { firstName, formatInr, formatIst, maskPhone } from "./format.ts";
 import { renderTemplate, templateVariables } from "./templates.ts";
-import { isConfirm, isStop, parseInbound, statusFor, templateMessage, toWhatsAppNumber, verifyMetaSignature } from "./whatsapp.ts";
+import {
+  isConfirm, isPermanentFailure, isStop, parseInbound, statusFor, templateMessage, toWhatsAppNumber, verifyMetaSignature,
+  WhatsAppError,
+} from "./whatsapp.ts";
+import { parseSmsResponse, smsRequest } from "./sms.ts";
 import { parseWebhook, paymentLinkRequest, verifyWebhookSignature } from "./razorpay.ts";
 import { canResend, checkOtp, OTP_MAX_ATTEMPTS, otpHash } from "./otp.ts";
 import { consentSha256, consentText } from "./consent.ts";
@@ -328,6 +332,45 @@ test("documents link view: nothing until the code, then after-care, prescription
   assert.equal(v.documents.invoices[0].seller.gstin, "29ABCDE1234F1Z5");
   assert.equal(addressLine(null), "");
   matchFixture("documents_link_view.json", v);
+});
+
+test("SMS: MSG91 template request with only the variables the wording uses", () => {
+  const body = "Reminder: {{name}}, your visit at {{clinic}} is on {{datetime}}. Confirm or change: {{link}}";
+  const vars = {
+    name: "Asha", clinic: "Smile Dental", datetime: "Wed 9 Dec, 5:00 PM", link: "https://p.example/p/abc",
+    phone: "080 4000 1234", amount: "₹500",
+  };
+  assert.deepEqual(smsRequest({ templateId: "65f1c0a2", to: "+91 98765 43210", body, vars }), {
+    template_id: "65f1c0a2",
+    short_url: "0",
+    recipients: [{
+      mobiles: "919876543210", name: "Asha", clinic: "Smile Dental", datetime: "Wed 9 Dec, 5:00 PM", link: "https://p.example/p/abc",
+    }],
+  });
+  // Values are one line and kept short for DLT.
+  const long = smsRequest({ templateId: "t1", to: "9876543210", body: "{{reason}}", vars: { reason: `a\n b ${"x".repeat(200)}` } });
+  assert.equal((long.recipients as any)[0].reason.length, 100);
+  assert.ok((long.recipients as any)[0].reason.startsWith("a b x"));
+  assert.throws(() => smsRequest({ templateId: "t1", to: "9876543210", body: "{{amount}}", vars: {} }), /Missing SMS value: amount/);
+  assert.throws(() => smsRequest({ templateId: "t1", to: "12345", body: "hi", vars: {} }), /Not an Indian mobile/);
+  // The one-time code template has a single ##otp## variable.
+  assert.deepEqual((smsRequest({ templateId: "otp1", to: "9876543210", body: "{{otp}}", vars: { otp: "123456" } }).recipients as any)[0],
+    { mobiles: "919876543210", otp: "123456" });
+});
+
+test("SMS: MSG91 answers", () => {
+  assert.deepEqual(parseSmsResponse(200, { type: "success", message: "3663686f6e6531363238" }), { id: "3663686f6e6531363238" });
+  assert.throws(() => parseSmsResponse(200, { type: "error", message: "Template id is not valid" }), /SMS not sent: Template id is not valid/);
+  assert.throws(() => parseSmsResponse(401, {}), /SMS not sent: HTTP 401/);
+});
+
+test("WhatsApp failures that go straight to SMS instead of retrying", () => {
+  assert.ok(isPermanentFailure(new WhatsAppError("Message undeliverable", 131026)));
+  assert.ok(isPermanentFailure(new WhatsAppError("Recipient phone number not in allowed list", 131030)));
+  assert.ok(isPermanentFailure(new Error("Not an Indian mobile number: 12345")));
+  assert.ok(!isPermanentFailure(new WhatsAppError("Rate limit hit", 130429)));
+  assert.ok(!isPermanentFailure(new WhatsAppError("Unknown")));
+  assert.ok(!isPermanentFailure(new Error("fetch failed")));
 });
 
 test("database errors: our messages shown, internals hidden", () => {

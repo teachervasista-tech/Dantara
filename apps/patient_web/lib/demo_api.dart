@@ -29,6 +29,9 @@ class DemoPatientLinkApi implements PatientLinkApi {
   var _planStatus = PlanStatus.presented;
   var _outstanding = const Money(350000);
   PlanDecision? lastDecision;
+
+  /// How the demo "sends" the code: 'whatsapp', or 'sms' as when WhatsApp cannot reach the patient.
+  String otpChannel = 'whatsapp';
   String? lastSignedName;
 
   static final plan = TreatmentPlan(
@@ -196,9 +199,10 @@ class DemoPatientLinkApi implements PatientLinkApi {
   Future<PatientLinkView> view(String token) async => _view(token);
 
   @override
-  Future<void> sendOtp(String token) async {
+  Future<String> sendOtp(String token) async {
     _purpose(token);
     _otpSent = true;
+    return otpChannel;
   }
 
   @override

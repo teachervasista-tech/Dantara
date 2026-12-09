@@ -3,6 +3,25 @@
 import { hmacSha256Hex, timingSafeEqual } from "./crypto.ts";
 import { templateVariables } from "./templates.ts";
 
+/** A refusal from the WhatsApp Cloud API, with Meta's error code. */
+export class WhatsAppError extends Error {
+  readonly code?: number;
+  constructor(message: string, code?: number) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/**
+ * Errors that will not go away on retry, so the message fails at once (and
+ * falls back to SMS): the number cannot get WhatsApp messages (131026), or is
+ * not on a test number's allowed list (131030). Also numbers we cannot dial.
+ */
+export function isPermanentFailure(e: unknown): boolean {
+  if (e instanceof WhatsAppError) return e.code === 131026 || e.code === 131030;
+  return e instanceof Error && e.message.startsWith("Not an Indian mobile number");
+}
+
 /** 91XXXXXXXXXX for a 10-digit Indian mobile. */
 export function toWhatsAppNumber(phone: string): string {
   const digits = phone.replace(/\D/g, "");

@@ -71,7 +71,7 @@ class SupabaseRepository implements ClinicRepository {
 
   static const _patientCols =
       'id, patient_code, full_name, phone, email, gender, date_of_birth, age_years_at_registration, created_at, state_code, '
-      'medical_alerts(kind, description, severity, active), consents(purpose, withdrawn_at)';
+      'medical_alerts(kind, description, severity, active), consents(purpose, version, withdrawn_at)';
 
   Patient _patient(Map<String, dynamic> r) {
     final consents = (r['consents'] as List? ?? const []).cast<Map<String, dynamic>>();
@@ -96,6 +96,10 @@ class SupabaseRepository implements ClinicRepository {
             ),
       ],
       whatsappConsent: consents.any((c) => c['purpose'] == 'whatsapp_messages' && c['withdrawn_at'] == null),
+      // Wording v1 named only WhatsApp; later versions also cover SMS.
+      smsConsent: consents.any(
+        (c) => c['purpose'] == 'whatsapp_messages' && c['withdrawn_at'] == null && c['version'] != 'v1',
+      ),
     );
   }
 
@@ -142,7 +146,7 @@ class SupabaseRepository implements ClinicRepository {
     final id = row['id'] as String;
     await db.from('consents').insert([
       _consent(id, 'data_processing', consent.version),
-      if (consent.whatsapp) _consent(id, 'whatsapp_messages', consent.version),
+      if (consent.whatsapp) _consent(id, 'whatsapp_messages', consent.messagesVersion),
     ]);
     if (p.alerts.isNotEmpty) {
       await db.from('medical_alerts').insert([
@@ -1321,6 +1325,8 @@ class SupabaseRepository implements ClinicRepository {
           language: r['language'] as String,
           body: r['body_preview'] as String,
           active: r['active'] as bool,
+          smsTemplateId: r['sms_template_id'] as String?,
+          smsBody: r['sms_body'] as String?,
         ),
     ]..sort((a, b) => a.kind.index.compareTo(b.kind.index));
     return templates;
@@ -1337,6 +1343,8 @@ class SupabaseRepository implements ClinicRepository {
             'wa_template_name': template.waTemplateName,
             'body_preview': template.body,
             'active': template.active,
+            'sms_template_id': template.smsTemplateId,
+            'sms_body': template.smsBody,
           })
           .eq('id', template.id),
     );
@@ -1384,6 +1392,8 @@ class SupabaseRepository implements ClinicRepository {
           toPhone: r['to_phone'] as String,
           createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
           error: r['error'] as String?,
+          channel: r['channel'] == 'sms' ? MessageChannel.sms : MessageChannel.whatsapp,
+          fallbackFor: r['fallback_for'] as String?,
         ),
     ];
   }

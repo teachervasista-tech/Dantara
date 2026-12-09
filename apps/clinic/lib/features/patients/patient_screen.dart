@@ -79,7 +79,11 @@ class _PatientHeader extends StatelessWidget {
               if (age != null) '$age y',
               if (patient.gender != null) patient.gender!.name,
               '+91 ${patient.phone}',
-              patient.whatsappConsent ? 'WhatsApp ✓' : 'No WhatsApp consent',
+              switch (patient) {
+                Patient(smsConsent: true) => 'WhatsApp + SMS ✓',
+                Patient(whatsappConsent: true) => 'WhatsApp ✓',
+                _ => 'No consent to messages',
+              },
             ].join(' · '),
             style: Theme.of(context).textTheme.bodySmall,
           ),

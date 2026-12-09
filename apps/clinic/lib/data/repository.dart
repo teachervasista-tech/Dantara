@@ -22,12 +22,24 @@ class NewPatient {
 }
 
 /// Consent captured at registration. The data-processing consent is required;
-/// WhatsApp messaging is optional and can be withdrawn later.
+/// messaging (WhatsApp, with SMS as a fallback) is optional and can be withdrawn later.
 class RegistrationConsent {
-  const RegistrationConsent({required this.dataProcessing, required this.whatsapp, this.version = 'v1'});
+  const RegistrationConsent({
+    required this.dataProcessing,
+    required this.whatsapp,
+    this.version = 'v1',
+    this.messagesVersion = currentMessagesVersion,
+  });
   final bool dataProcessing;
   final bool whatsapp;
+
+  /// Wording version of the data-processing consent.
   final String version;
+
+  /// Wording version of the messaging consent; v2 on also covers SMS.
+  final String messagesVersion;
+
+  static const currentMessagesVersion = 'v2';
 }
 
 class NewAppointment {

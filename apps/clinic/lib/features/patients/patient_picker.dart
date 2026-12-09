@@ -136,7 +136,11 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: _whatsapp,
                 onChanged: (v) => setState(() => _whatsapp = v!),
-                title: const Text('WhatsApp messages'),
+                title: const Text('WhatsApp or SMS messages'),
+                subtitle: Text(
+                  ConsentTexts.text('whatsapp_messages', RegistrationConsent.currentMessagesVersion),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ],
           ),

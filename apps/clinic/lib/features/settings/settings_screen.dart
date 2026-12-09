@@ -40,8 +40,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.chat_outlined),
-            title: const Text('WhatsApp messages'),
-            subtitle: const Text('Templates, reminders and what was sent'),
+            title: const Text('WhatsApp and SMS messages'),
+            subtitle: const Text('Templates, SMS fallback, reminders and what was sent'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/messages'),
           ),

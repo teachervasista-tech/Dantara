@@ -19,7 +19,8 @@ class LinkException implements Exception {
 /// Everything the patient page can do. The token is the only credential.
 abstract interface class PatientLinkApi {
   Future<PatientLinkView> view(String token);
-  Future<void> sendOtp(String token);
+  /// Sends the one-time code; answers how it went: 'whatsapp' or 'sms'.
+  Future<String> sendOtp(String token);
   Future<PatientLinkView> verifyOtp(String token, String code);
 
   /// [action] is confirm, cancel or reschedule.
@@ -61,7 +62,7 @@ class HttpPatientLinkApi implements PatientLinkApi {
   Future<PatientLinkView> view(String token) async => PatientLinkView.fromJson(await _post(token, 'view'));
 
   @override
-  Future<void> sendOtp(String token) => _post(token, 'send_otp');
+  Future<String> sendOtp(String token) async => (await _post(token, 'send_otp'))['channel'] as String? ?? 'whatsapp';
 
   @override
   Future<PatientLinkView> verifyOtp(String token, String code) async =>

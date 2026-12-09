@@ -3,7 +3,8 @@ import 'package:meta/meta.dart';
 import '../records/records.dart';
 import '../scheduling/appointments.dart';
 
-/// WhatsApp templates the clinic can send. Keys match `message_templates.key`.
+/// Messages the clinic can send, on WhatsApp or (as a fallback) by SMS.
+/// Keys match `message_templates.key`.
 enum MessageKind {
   appointmentConfirmation('appointment_confirmation', 'Appointment booked'),
   appointmentReminder('appointment_reminder', 'Appointment reminder'),
@@ -23,6 +24,9 @@ enum MessageKind {
 
 enum MessageStatus { queued, sent, delivered, read, failed, skippedNoConsent }
 
+/// WhatsApp first; SMS when WhatsApp fails and the patient's consent covers SMS.
+enum MessageChannel { whatsapp, sms }
+
 @immutable
 class MessageTemplate {
   const MessageTemplate({
@@ -32,6 +36,8 @@ class MessageTemplate {
     this.id = '',
     this.language = 'en',
     this.active = true,
+    this.smsTemplateId,
+    this.smsBody,
   });
   final String id;
   final MessageKind kind;
@@ -44,16 +50,31 @@ class MessageTemplate {
   final String body;
   final bool active;
 
+  /// The MSG91 template id of the DLT-approved SMS; null: never sent by SMS.
+  final String? smsTemplateId;
+
+  /// The SMS wording with {{variables}}, exactly as registered on DLT.
+  final String? smsBody;
+
   List<String> get variables => templateVariables(body);
 
-  MessageTemplate copyWith({String? waTemplateName, String? body, bool? active}) => MessageTemplate(
-        id: id,
-        kind: kind,
-        language: language,
-        waTemplateName: waTemplateName ?? this.waTemplateName,
-        body: body ?? this.body,
-        active: active ?? this.active,
-      );
+  /// Whether a failed WhatsApp message of this kind can go out by SMS.
+  bool get smsReady => smsTemplateId != null && smsBody != null;
+
+  /// An empty [smsTemplateId] or [smsBody] clears it (no SMS for this message).
+  MessageTemplate copyWith({String? waTemplateName, String? body, bool? active, String? smsTemplateId, String? smsBody}) {
+    String? blankToNull(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
+    return MessageTemplate(
+      id: id,
+      kind: kind,
+      language: language,
+      waTemplateName: waTemplateName ?? this.waTemplateName,
+      body: body ?? this.body,
+      active: active ?? this.active,
+      smsTemplateId: smsTemplateId == null ? this.smsTemplateId : blankToNull(smsTemplateId),
+      smsBody: smsBody == null ? this.smsBody : blankToNull(smsBody),
+    );
+  }
 }
 
 @immutable
@@ -66,6 +87,8 @@ class MessageLogEntry {
     required this.createdAt,
     this.patientId,
     this.error,
+    this.channel = MessageChannel.whatsapp,
+    this.fallbackFor,
   });
   final String id;
   final String? patientId;
@@ -74,6 +97,10 @@ class MessageLogEntry {
   final String toPhone;
   final DateTime createdAt;
   final String? error;
+  final MessageChannel channel;
+
+  /// The failed WhatsApp message this SMS replaces.
+  final String? fallbackFor;
 }
 
 final _variable = RegExp(r'\{\{\s*([a-z_]+)\s*\}\}');
@@ -98,13 +125,54 @@ String? templateProblem(MessageTemplate t) {
   if (t.body.trim().isEmpty) return 'The message cannot be empty';
   final unknown = t.variables.where((v) => !knownVariables.contains(v)).toList();
   if (unknown.isNotEmpty) return 'Unknown placeholders: ${unknown.map((v) => '{{$v}}').join(', ')}';
+  final smsId = t.smsTemplateId;
+  if (smsId != null) {
+    if (!RegExp(r'^[A-Za-z0-9_-]{4,64}$').hasMatch(smsId)) {
+      return 'Use the SMS template id exactly as MSG91 shows it';
+    }
+    if (t.smsBody == null) return 'Add the SMS wording, exactly as registered on DLT';
+  }
+  final sms = t.smsBody;
+  if (sms != null) {
+    if (sms.length > 1000) return 'The SMS wording is too long';
+    final unknownSms = templateVariables(sms).where((v) => !knownVariables.contains(v)).toList();
+    if (unknownSms.isNotEmpty) return 'Unknown placeholders in the SMS: ${unknownSms.map((v) => '{{$v}}').join(', ')}';
+  }
   return null;
+}
+
+/// Characters of the basic SMS alphabet (GSM 03.38); the second set counts twice.
+const _gsm7 = '@£\$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡'
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+const _gsm7Extended = '^{}\\[~]|€';
+
+/// How many SMS parts [text] takes, which is what it costs: up to 160
+/// characters in one part (153 each when longer), or 70 (67) once it has a
+/// character outside the basic SMS alphabet, such as Hindi or ₹.
+int smsParts(String text) {
+  var gsm = true;
+  var length = 0;
+  for (final c in text.split('')) {
+    if (_gsm7.contains(c)) {
+      length += 1;
+    } else if (_gsm7Extended.contains(c)) {
+      length += 2;
+    } else {
+      gsm = false;
+      break;
+    }
+  }
+  if (!gsm) length = text.runes.length;
+  final single = gsm ? 160 : 70;
+  final part = gsm ? 153 : 67;
+  return length <= single ? 1 : (length / part).ceil();
 }
 
 /// Placeholders the WhatsApp sender fills in.
 const knownVariables = {'name', 'clinic', 'datetime', 'dentist', 'link', 'procedure', 'phone', 'amount', 'reason'};
 
-/// Why a WhatsApp message must not be sent, or null when it may be.
+/// Why a WhatsApp message must not be sent, or null when it may be. (SMS,
+/// as a fallback, also needs [Patient.smsConsent].)
 String? whatsappBlock(Patient patient, {bool optedOut = false}) {
   if (optedOut) return '${patient.fullName} replied STOP to WhatsApp messages';
   if (!patient.whatsappConsent) return '${patient.fullName} has not agreed to WhatsApp messages';

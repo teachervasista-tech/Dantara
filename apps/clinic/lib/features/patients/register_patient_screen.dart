@@ -156,10 +156,13 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
                 CheckboxListTile(
+                  key: const Key('consent-messages'),
                   value: _whatsappConsent,
                   onChanged: (v) => setState(() => _whatsappConsent = v ?? false),
-                  title: const Text('WhatsApp messages (optional)'),
-                  subtitle: Text(ConsentTexts.text('whatsapp_messages', 'v1')),
+                  title: const Text('WhatsApp or SMS messages (optional)'),
+                  subtitle: Text(
+                    ConsentTexts.text('whatsapp_messages', RegistrationConsent.currentMessagesVersion),
+                  ),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
                 const SizedBox(height: 24),

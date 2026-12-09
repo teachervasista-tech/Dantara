@@ -37,6 +37,9 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
   late var _lang = widget.lang ?? Lang.en;
   PatientLinkView? _view;
   LinkException? _error;
+
+  /// How the last one-time code went out: 'whatsapp' or 'sms'.
+  var _otpChannel = 'whatsapp';
   var _busy = false;
 
   S get s => S(_lang);
@@ -124,8 +127,10 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
             s: s,
             phone: view.otpPhone ?? '',
             busy: _busy,
+            sentBy: _otpChannel,
             onSend: () => _run(() async {
-              await widget.api.sendOtp(token);
+              final channel = await widget.api.sendOtp(token);
+              if (mounted) setState(() => _otpChannel = channel);
               return null;
             }),
             onVerify: (code) => _run(() => widget.api.verifyOtp(token, code)),
@@ -190,9 +195,17 @@ class _Done extends StatelessWidget {
 }
 
 class _OtpGate extends StatefulWidget {
-  const _OtpGate({required this.s, required this.phone, required this.busy, required this.onSend, required this.onVerify});
+  const _OtpGate({
+    required this.s,
+    required this.phone,
+    required this.busy,
+    required this.onSend,
+    required this.onVerify,
+    this.sentBy = 'whatsapp',
+  });
   final S s;
   final String phone;
+  final String sentBy;
   final bool busy;
   final Future<void> Function() onSend;
   final Future<void> Function(String code) onVerify;
@@ -223,7 +236,7 @@ class _OtpGateState extends State<_OtpGate> {
           Text(s.otpExplain(widget.phone)),
           const SizedBox(height: 16),
           if (_sent) ...[
-            Text(s.codeSent),
+            Text(s.codeSent(widget.sentBy), key: const Key('code-sent')),
             const SizedBox(height: 8),
             TextField(
               key: const Key('otp-field'),

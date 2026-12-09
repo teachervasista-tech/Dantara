@@ -236,6 +236,19 @@ void main() {
     expect(find.text('Your documents'), findsOneWidget);
   });
 
+  testWidgets('the page says when the code went by SMS because WhatsApp could not reach the patient', (tester) async {
+    final h = await open(tester, 'demo-documents');
+    expect(find.textContaining('or by SMS if WhatsApp does not reach you'), findsOneWidget);
+    h.api.otpChannel = 'sms';
+    await tester.tap(find.byKey(const Key('send-code')));
+    await tester.pumpAndSettle();
+    expect(find.text('We could not reach you on WhatsApp, so the code was sent by SMS. It is valid for 10 minutes.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('otp-field')), DemoPatientLinkApi.code);
+    await tester.tap(find.byKey(const Key('verify-code')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your documents'), findsOneWidget);
+  });
+
   testWidgets('documents: after-care to read, prescription and bill to download', (tester) async {
     final h = await unlockedDocuments(tester);
     expect(find.text('After your Simple extraction'), findsOneWidget);

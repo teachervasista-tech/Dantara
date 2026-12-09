@@ -223,7 +223,7 @@ void main() {
     final h = await pumpApp(tester);
     await tester.tap(find.text('Settings').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('WhatsApp messages'));
+    await tester.tap(find.text('WhatsApp and SMS messages'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('template-recall')));
     await tester.pumpAndSettle();
@@ -235,6 +235,32 @@ void main() {
     await tester.tap(find.byKey(const Key('template-save')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Unknown placeholders: {{nickname}}'), findsOneWidget);
+  });
+
+  testWidgets('set up the SMS sent when WhatsApp fails', (tester) async {
+    final h = await pumpApp(tester);
+    await tester.tap(find.text('Settings').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WhatsApp and SMS messages'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('reminder_v1 · no SMS'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('edit-template-appointment_reminder')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Confirm or change: {{link}}'), findsOneWidget, reason: 'suggested DLT wording');
+    expect(find.textContaining('1 SMS before placeholders'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('template-sms-id')), 'not valid!');
+    await tester.tap(find.byKey(const Key('template-save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('exactly as MSG91 shows it'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('template-sms-id')), '65f1c0a2d6fc0512');
+    await tester.tap(find.byKey(const Key('template-save')));
+    await tester.pumpAndSettle();
+    final t = (await h.repo.messageTemplates()).firstWhere((t) => t.kind == MessageKind.appointmentReminder);
+    expect((t.smsTemplateId, t.smsReady), ('65f1c0a2d6fc0512', true));
+    expect(find.textContaining('reminder_v1 · SMS 65f1c0a2d6fc0512'), findsOneWidget);
   });
 
   testWidgets('billing tab, payment dialog and cash-up fit a phone screen', (tester) async {

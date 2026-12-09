@@ -10,10 +10,11 @@ import { linkForInvoice, outstanding, type InvoiceRow } from "../_shared/billing
 import { consentSha256 } from "../_shared/consent.ts";
 import { randomOtp, sha256Hex } from "../_shared/crypto.ts";
 import { serviceClient, must } from "../_shared/db.ts";
-import { dbErrorMessage, fail, json, preflight, statusForDbError } from "../_shared/http.ts";
+import { dbErrorMessage, env, fail, json, optionalEnv, preflight, statusForDbError } from "../_shared/http.ts";
 import { buildLinkView, needsOtp, type BranchRow, type DocumentRows, type LinkRows, type Purpose } from "../_shared/link_view.ts";
 import { looksLikeToken } from "../_shared/links.ts";
 import { otpMessage, sendWhatsApp } from "../_shared/meta.ts";
+import { sendSms, smsRequest } from "../_shared/sms.ts";
 import { canResend, checkOtp, OTP_MINUTES, otpHash } from "../_shared/otp.ts";
 import { toWhatsAppNumber } from "../_shared/whatsapp.ts";
 
@@ -54,8 +55,17 @@ Deno.serve(async (req) => {
           otp_expires_at: new Date(now.getTime() + OTP_MINUTES * 60_000).toISOString(),
           otp_attempts: 0,
         }).eq("id", t.id);
-        await sendWhatsApp(otpMessage(toWhatsAppNumber(p.phone), code, p.preferred_language));
-        return json({ sent: true });
+        // The patient asked for the code, so it may go by SMS when WhatsApp cannot take it.
+        const smsTemplate = optionalEnv("MSG91_OTP_TEMPLATE_ID");
+        try {
+          await sendWhatsApp(otpMessage(toWhatsAppNumber(p.phone), code, p.preferred_language));
+          return json({ sent: true, channel: "whatsapp" });
+        } catch (e) {
+          if (!smsTemplate) throw e;
+          console.warn("patient-link otp: WhatsApp failed, sending SMS", (e as Error).message);
+        }
+        await sendSms(smsRequest({ templateId: smsTemplate, to: p.phone, body: "{{otp}}", vars: { otp: code } }), env("MSG91_AUTH_KEY"));
+        return json({ sent: true, channel: "sms" });
       }
 
       case "verify_otp": {

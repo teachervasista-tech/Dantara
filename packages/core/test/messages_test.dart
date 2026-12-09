@@ -21,6 +21,36 @@ void main() {
     expect(MessageKind.fromKey('plan_share'), MessageKind.planShare);
   });
 
+  test('SMS fallback settings on a template', () {
+    const t = MessageTemplate(kind: MessageKind.recall, waTemplateName: 'recall_v1', body: 'Hi {{name}}, time for {{reason}}');
+    expect(t.smsReady, isFalse);
+    final sms = t.copyWith(smsTemplateId: ' 65f1c0a2d6fc05 ', smsBody: 'Hi {{name}}, time for {{reason}} at {{clinic}}.');
+    expect(sms.smsTemplateId, '65f1c0a2d6fc05');
+    expect(sms.smsReady, isTrue);
+    expect(templateProblem(sms), isNull);
+    expect(templateProblem(sms.copyWith(smsTemplateId: 'has space')), contains('MSG91'));
+    expect(templateProblem(t.copyWith(smsTemplateId: '65f1c0a2d6fc05')), contains('SMS wording'));
+    expect(templateProblem(sms.copyWith(smsBody: 'Hi {{nick}}')), contains('{{nick}}'));
+    expect(templateProblem(sms.copyWith(smsBody: 'x' * 1001)), contains('too long'));
+    // An empty id turns SMS off; the suggested wording stays for later.
+    final off = sms.copyWith(smsTemplateId: '');
+    expect((off.smsTemplateId, off.smsReady, off.smsBody), (null, false, sms.smsBody));
+    expect(templateProblem(off), isNull);
+  });
+
+  test('SMS parts: 160 plain characters, 70 once Hindi or the rupee sign appears', () {
+    expect(smsParts('a' * 160), 1);
+    expect(smsParts('a' * 161), 2);
+    expect(smsParts('a' * 306), 2);
+    expect(smsParts('a' * 307), 3);
+    expect(smsParts('{' * 80), 1, reason: 'braces count twice');
+    expect(smsParts('{' * 81), 2);
+    expect(smsParts('Pay ₹500'), 1);
+    expect(smsParts('₹' * 70), 1);
+    expect(smsParts('₹' * 71), 2);
+    expect(smsParts('नमस्ते ' * 12), 2);
+  });
+
   test('WhatsApp needs consent and no opt-out', () {
     const p = Patient(id: 'p', code: 'P1', fullName: 'Asha Rao', phone: '9876543210', whatsappConsent: true);
     expect(whatsappBlock(p), isNull);

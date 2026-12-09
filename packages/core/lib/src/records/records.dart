@@ -29,6 +29,7 @@ class Patient {
     this.stateCode,
     this.alerts = const [],
     this.whatsappConsent = false,
+    this.smsConsent = false,
   });
 
   final String id;
@@ -43,6 +44,10 @@ class Patient {
   final String? stateCode;
   final List<MedicalAlert> alerts;
   final bool whatsappConsent;
+
+  /// The patient's messaging consent also covers SMS (wording v2 on), so a
+  /// message WhatsApp cannot deliver goes by SMS instead.
+  final bool smsConsent;
 
   /// Age today, from DOB if known, otherwise estimated from age at registration.
   int? ageOn(DateTime today) {

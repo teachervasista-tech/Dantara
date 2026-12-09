@@ -54,6 +54,7 @@ Map<String, Object?> patientToJson(Patient p) => {
     for (final a in p.alerts) {'kind': a.kind, 'description': a.description, 'severity': a.severity},
   ],
   'whatsappConsent': p.whatsappConsent,
+  'smsConsent': p.smsConsent,
 };
 
 Patient patientFromJson(Map<String, Object?> j) => Patient(
@@ -76,6 +77,7 @@ Patient patientFromJson(Map<String, Object?> j) => Patient(
       ),
   ],
   whatsappConsent: j['whatsappConsent'] as bool? ?? false,
+  smsConsent: j['smsConsent'] as bool? ?? false,
 );
 
 Map<String, Object?> encounterToJson(Encounter e) => {

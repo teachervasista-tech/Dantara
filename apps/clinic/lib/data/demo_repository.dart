@@ -217,6 +217,7 @@ class DemoRepository implements ClinicRepository {
         registeredOn: _today,
         alerts: alerts,
         whatsappConsent: true,
+        // Registered before the SMS wording (v2), so no SMS until they agree again.
       );
     }
     final ids = _patients.keys.toList();
@@ -432,6 +433,7 @@ class DemoRepository implements ClinicRepository {
       email: p.email,
       alerts: p.alerts,
       whatsappConsent: consent.whatsapp,
+      smsConsent: consent.whatsapp && consent.messagesVersion != 'v1',
     );
     _patients[id] = patient;
     return patient;
@@ -1168,46 +1170,56 @@ class DemoRepository implements ClinicRepository {
 
   // ---------------------------------------------------------------- messaging
 
-  /// The wording seeded for every new clinic (see 20261208000003_org_defaults.sql).
+  /// The wording seeded for every new clinic (see 20261208000003_org_defaults.sql;
+  /// the suggested SMS wording is in 20270202000001_sms_fallback.sql). No SMS
+  /// template ids: each clinic registers its own on DLT.
   static const defaultTemplates = [
     MessageTemplate(
       kind: MessageKind.appointmentConfirmation,
       waTemplateName: 'appt_confirm_v1',
+      smsBody: 'Hi {{name}}, your appointment at {{clinic}} is on {{datetime}}. Confirm or change: {{link}}',
       body: 'Hi {{name}}, your appointment at {{clinic}} is booked for {{datetime}}. Reply 1 to confirm, 2 to reschedule.',
     ),
     MessageTemplate(
       kind: MessageKind.appointmentReminder,
       waTemplateName: 'appt_reminder_v1',
+      smsBody: 'Reminder: {{name}}, your dental appointment at {{clinic}} is on {{datetime}}. Confirm or change: {{link}}',
       body: 'Reminder: {{name}}, you have a dental appointment at {{clinic}} on {{datetime}}. Reply 1 to confirm.',
     ),
     MessageTemplate(
       kind: MessageKind.planShare,
       waTemplateName: 'plan_share_v1',
+      smsBody: 'Hi {{name}}, your treatment plan from {{clinic}} is ready: {{link}}',
       body: 'Hi {{name}}, Dr. {{dentist}} has shared your treatment plan. View options and costs: {{link}}',
     ),
     MessageTemplate(
       kind: MessageKind.postOp,
       waTemplateName: 'post_op_v1',
+      smsBody: 'Care instructions after your {{procedure}} at {{clinic}}: {{link}} Call {{phone}} if you have concerns.',
       body: 'Care instructions after your {{procedure}} today: {{link}}. Call {{phone}} if you have concerns.',
     ),
     MessageTemplate(
       kind: MessageKind.paymentLink,
       waTemplateName: 'payment_link_v1',
+      smsBody: 'Hi {{name}}, pay {{amount}} to {{clinic}} securely: {{link}}',
       body: 'Hi {{name}}, pay {{amount}} to {{clinic}} securely via UPI or card: {{link}}',
     ),
     MessageTemplate(
       kind: MessageKind.receipt,
       waTemplateName: 'receipt_v1',
+      smsBody: 'Thank you {{name}}. {{clinic}} received {{amount}}. Receipt: {{link}}',
       body: 'Thank you {{name}}. We received {{amount}}. Your receipt: {{link}}',
     ),
     MessageTemplate(
       kind: MessageKind.reviewRequest,
       waTemplateName: 'review_request_v1',
+      smsBody: 'Hi {{name}}, how was your visit to {{clinic}}? Tell us: {{link}}',
       body: 'Hi {{name}}, how was your visit to {{clinic}}? Tell us here: {{link}}',
     ),
     MessageTemplate(
       kind: MessageKind.recall,
       waTemplateName: 'recall_v2',
+      smsBody: 'Hi {{name}}, it is time for your {{reason}} at {{clinic}}. Call {{phone}} to book a visit.',
       body: 'Hi {{name}}, it is time for your {{reason}} at {{clinic}}. Call {{phone}} to book a visit.',
     ),
   ];
