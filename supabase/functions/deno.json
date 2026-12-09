@@ -1,4 +1,5 @@
 {
   "compilerOptions": { "strict": true, "noImplicitAny": false },
+  "nodeModulesDir": "none",
   "tasks": { "test": "deno test --allow-read --allow-write --allow-env _shared/" }
 }

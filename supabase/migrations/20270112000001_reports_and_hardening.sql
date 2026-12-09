@@ -54,9 +54,9 @@ drop policy if exists patient_access_tokens_read on public.patient_access_tokens
 -- What is paid, credited and still due per issued invoice (RLS of the caller applies).
 create view public.invoice_balances_v with (security_invoker = true) as
   select i.id, i.org_id, i.branch_id, i.patient_id, i.number, i.invoice_date, i.total_paise,
-         coalesce(p.paid, 0) as paid_paise,
-         coalesce(c.credited, 0) as credited_paise,
-         greatest(i.total_paise - coalesce(p.paid, 0) - coalesce(c.credited, 0), 0) as outstanding_paise
+         coalesce(p.paid, 0)::bigint as paid_paise,
+         coalesce(c.credited, 0)::bigint as credited_paise,
+         greatest(i.total_paise - coalesce(p.paid, 0) - coalesce(c.credited, 0), 0)::bigint as outstanding_paise
     from public.invoices i
     left join lateral (
       select sum(pp.amount_paise - coalesce((select sum(r.amount_paise) from public.refunds r where r.payment_id = pp.id), 0)) as paid

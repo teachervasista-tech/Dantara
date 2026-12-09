@@ -62,7 +62,7 @@ select throws_ok(
 
 select is(
   public.record_plan_decision((select v from ctx where k = 'plan'), 2, '{}', array[(select v from ctx where k = 'rct')],
-    'Asha Rao', (select v from ctx where k = 'org') || '/' || (select v from ctx where k = 'patient') || '/sig.svg', 'v1', 'abc'),
+    'Asha Rao', (select v from ctx where k = 'org') || '/' || (select v from ctx where k = 'patient') || '/sig.svg', 'v1', repeat('ab', 32)),
   'partially_accepted', 'accepting the RCT but not whitening is a partial acceptance');
 select is((select status from public.plan_items where id = (select v from ctx where k = 'wht')), 'declined', 'the declined item is marked');
 select is((select count(*)::int from public.consents where purpose = 'treatment_plan'), 1, 'treatment consent is recorded with the signature');

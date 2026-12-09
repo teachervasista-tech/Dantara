@@ -67,7 +67,7 @@ begin
       'create policy %I on public.%I for select to authenticated using (org_id in (select private.my_org_ids()))',
       t || '_read', t);
     if write_roles ? t then
-      roles := (select string_agg(quote_literal(r), ',') from jsonb_array_elements_text(write_roles -> t) r);
+      roles := (select string_agg(quote_literal(r), ',') from jsonb_array_elements_text((write_roles ->> t)::jsonb) r);
       execute format(
         'create policy %I on public.%I for insert to authenticated with check (private.has_role(org_id, array[%s]))',
         t || '_insert', t, roles);

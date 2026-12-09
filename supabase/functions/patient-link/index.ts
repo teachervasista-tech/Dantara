@@ -9,7 +9,7 @@
 import { linkForInvoice, outstanding, type InvoiceRow } from "../_shared/billing.ts";
 import { consentSha256 } from "../_shared/consent.ts";
 import { randomOtp, sha256Hex } from "../_shared/crypto.ts";
-import { serviceClient } from "../_shared/db.ts";
+import { serviceClient, must } from "../_shared/db.ts";
 import { dbErrorMessage, fail, json, preflight, statusForDbError } from "../_shared/http.ts";
 import { buildLinkView, needsOtp, type LinkRows, type Purpose } from "../_shared/link_view.ts";
 import { looksLikeToken } from "../_shared/links.ts";
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       case "send_otp": {
         if (!needsOtp(t.purpose)) return fail("No code is needed for this link");
         if (!canResend(t, now)) return fail("Please wait a minute before asking for another code", 429);
-        const { data: p } = await db.from("patients").select("phone, preferred_language").eq("id", t.patient_id).single();
+        const p = must(await db.from("patients").select("phone, preferred_language").eq("id", t.patient_id).single(), "Patient");
         const code = randomOtp();
         await db.from("patient_access_tokens").update({
           otp_sha256: await otpHash(tokenSha, code),
@@ -129,7 +129,7 @@ async function openInvoices(db: Db, patientId: string): Promise<(InvoiceRow & { 
 
 async function view(db: Db, t: any): Promise<Record<string, unknown>> {
   const purpose = t.purpose as Purpose;
-  const { data: patient } = await db.from("patients").select("full_name, phone, home_branch_id").eq("id", t.patient_id).single();
+  const patient = must(await db.from("patients").select("full_name, phone, home_branch_id").eq("id", t.patient_id).single(), "Patient");
   const rows: LinkRows = {
     purpose,
     clinic: { name: "", phone: null },
@@ -140,20 +140,20 @@ async function view(db: Db, t: any): Promise<Record<string, unknown>> {
   const unlocked = !needsOtp(purpose) || rows.otpVerified;
 
   if (purpose === "appointment") {
-    const { data: a } = await db.from("appointments")
+    const a = must(await db.from("appointments")
       .select("id, branch_id, starts_at, ends_at, status, reschedule_requested_at, staff_members(display_name), procedures(name)")
-      .eq("id", t.entity_id).single();
+      .eq("id", t.entity_id).single(), "Appointment");
     branchId = a.branch_id;
     rows.appointment = {
       id: a.id, starts_at: a.starts_at, ends_at: a.ends_at, status: a.status, reschedule_requested_at: a.reschedule_requested_at,
       dentist: (a as any).staff_members?.display_name ?? null, procedure: (a as any).procedures?.name ?? null,
     };
   } else if (purpose === "plan") {
-    const { data: p } = await db.from("treatment_plans").select("branch_id, status, current_version").eq("id", t.entity_id).single();
+    const p = must(await db.from("treatment_plans").select("branch_id, status, current_version").eq("id", t.entity_id).single(), "Treatment plan");
     branchId = p.branch_id;
     if (unlocked) {
-      const { data: v } = await db.from("treatment_plan_versions").select("snapshot")
-        .eq("plan_id", t.entity_id).eq("version", p.current_version).single();
+      const v = must(await db.from("treatment_plan_versions").select("snapshot")
+        .eq("plan_id", t.entity_id).eq("version", p.current_version).single(), "Plan version");
       rows.plan = { current_version: p.current_version, status: p.status, snapshot: v.snapshot };
     }
   } else if (purpose === "payment") {
@@ -161,7 +161,7 @@ async function view(db: Db, t: any): Promise<Record<string, unknown>> {
   }
 
   const branchQuery = db.from("branches").select("name, phone").eq("org_id", t.org_id);
-  const { data: branch } = await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single();
+  const branch = must(await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single(), "Clinic branch");
   rows.clinic = { name: branch.name, phone: branch.phone };
   return buildLinkView(rows);
 }

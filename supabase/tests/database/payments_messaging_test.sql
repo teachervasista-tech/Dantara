@@ -89,7 +89,10 @@ select is((select count(*)::int from public.message_log where template_key = 'ap
   'a new booking queues a confirmation');
 
 reset role;
-select is(private.queue_due_reminders(now()), 1, 'the day-before reminder is queued');
+select private.queue_due_reminders(now());
+select is((select count(*)::int from public.message_log
+            where template_key = 'appointment_reminder' and related_id = (select v from ctx where k = 'appt')), 1,
+  'the day-before reminder is queued');
 select is(private.queue_due_reminders(now()), 0, 'and only once');
 
 -- Patient links: only the service role may act, and only with a live token.

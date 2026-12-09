@@ -1,7 +1,7 @@
 // Drains the message queue. Called every minute by pg_cron (see README) with
 // the service role key. For each queued message: re-check consent, create the
 // patient link if the template carries one, fill in the template, send.
-import { serviceClient } from "../_shared/db.ts";
+import { serviceClient, must } from "../_shared/db.ts";
 import { env, fail, json } from "../_shared/http.ts";
 import { linkExpiry, linkUrl, newLinkToken } from "../_shared/links.ts";
 import { linkPurposeFor, messageVars, type MessageContext } from "../_shared/message_vars.ts";
@@ -47,8 +47,8 @@ Deno.serve(async (req) => {
 });
 
 async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
-  const { data: patient } = await db.from("patients")
-    .select("id, org_id, full_name, phone, preferred_language, home_branch_id").eq("id", msg.patient_id).single();
+  const patient = must(await db.from("patients")
+    .select("id, org_id, full_name, phone, preferred_language, home_branch_id").eq("id", msg.patient_id).single(), "Patient");
 
   // Consent may have been withdrawn, or the patient may have replied STOP, since queuing.
   const [{ count: consents }, { count: optOuts }] = await Promise.all([
@@ -72,27 +72,27 @@ async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
   let branchId: string | null = patient.home_branch_id;
 
   if (msg.related_type === "appointment" && msg.related_id) {
-    const { data: a } = await db.from("appointments")
-      .select("starts_at, branch_id, staff_members(display_name), procedures(name)").eq("id", msg.related_id).single();
+    const a = must(await db.from("appointments")
+      .select("starts_at, branch_id, staff_members(display_name), procedures(name)").eq("id", msg.related_id).single(), "Appointment");
     ctx.appointment = { starts_at: a.starts_at, dentist: (a as any).staff_members?.display_name, procedure: (a as any).procedures?.name };
     branchId = a.branch_id;
   } else if (msg.related_type === "treatment_plan" && msg.related_id) {
-    const { data: p } = await db.from("treatment_plans")
-      .select("branch_id, staff_members(display_name)").eq("id", msg.related_id).single();
+    const p = must(await db.from("treatment_plans")
+      .select("branch_id, staff_members(display_name)").eq("id", msg.related_id).single(), "Treatment plan");
     branchId = p.branch_id;
     ctx.dentist = (p as any).staff_members?.display_name ?? null;
   } else if (msg.related_type === "payment" && msg.related_id) {
-    const { data: p } = await db.from("payments").select("branch_id, amount_paise").eq("id", msg.related_id).single();
+    const p = must(await db.from("payments").select("branch_id, amount_paise").eq("id", msg.related_id).single(), "Payment");
     branchId = p.branch_id;
     ctx.amountPaise = Number(p.amount_paise);
   } else if (msg.related_type === "invoice" && msg.related_id) {
-    const { data: i } = await db.from("invoices").select("branch_id, total_paise").eq("id", msg.related_id).single();
+    const i = must(await db.from("invoices").select("branch_id, total_paise").eq("id", msg.related_id).single(), "Invoice");
     branchId = i.branch_id;
     ctx.amountPaise = Number(i.total_paise);
   }
 
   const branchQuery = db.from("branches").select("name, phone").eq("org_id", msg.org_id);
-  const { data: branch } = await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single();
+  const branch = must(await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single(), "Clinic branch");
   ctx.clinicName = branch.name;
   ctx.clinicPhone = branch.phone ?? "";
 
