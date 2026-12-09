@@ -1,5 +1,7 @@
 # Dantara
 
+Run your dental clinic, grow your practice.
+
 Revenue-operating system for Indian dental clinics. It turns a diagnosis into an accepted, paid and completed treatment plan.
 
 The approved build plan is in the project's planning notes. This repo covers the **Core MVP**: Flutter clinic app (Android + Web), a patient web page reached through WhatsApp links, and a Supabase backend (Mumbai region).
