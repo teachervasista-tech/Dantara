@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../common/pdf_theme.dart';
+import 'pdf_fonts.dart';
 
 /// A4 tax invoice / bill of supply with the details GST rules ask for:
 /// supplier GSTIN, number and date, place of supply, SAC per line, and the

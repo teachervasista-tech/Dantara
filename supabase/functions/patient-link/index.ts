@@ -11,7 +11,7 @@ import { consentSha256 } from "../_shared/consent.ts";
 import { randomOtp, sha256Hex } from "../_shared/crypto.ts";
 import { serviceClient, must } from "../_shared/db.ts";
 import { dbErrorMessage, fail, json, preflight, statusForDbError } from "../_shared/http.ts";
-import { buildLinkView, needsOtp, type LinkRows, type Purpose } from "../_shared/link_view.ts";
+import { buildLinkView, needsOtp, type BranchRow, type DocumentRows, type LinkRows, type Purpose } from "../_shared/link_view.ts";
 import { looksLikeToken } from "../_shared/links.ts";
 import { otpMessage, sendWhatsApp } from "../_shared/meta.ts";
 import { canResend, checkOtp, OTP_MINUTES, otpHash } from "../_shared/otp.ts";
@@ -160,10 +160,45 @@ async function view(db: Db, t: any): Promise<Record<string, unknown>> {
     rows.invoices = (await openInvoices(db, t.patient_id)).filter((i) => i.outstanding_paise !== 0 || i.invoice_date >= recent());
   }
 
-  const branchQuery = db.from("branches").select("name, phone").eq("org_id", t.org_id);
+  const branchQuery = db.from("branches").select(BRANCH_COLS).eq("org_id", t.org_id);
   const branch = must(await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single(), "Clinic branch");
   rows.clinic = { name: branch.name, phone: branch.phone };
+  if (purpose === "documents" && unlocked) rows.documents = await documents(db, t.patient_id, branch as unknown as BranchRow);
   return buildLinkView(rows);
+}
+
+const BRANCH_COLS = "name, phone, address, gstin, state_code, organizations(name)";
+
+/**
+ * Everything on the documents page, for the patient the link was sent to
+ * (entity_id is the patient): after-care for visits completed in the last
+ * 30 days, and prescriptions and bills from the last year.
+ */
+async function documents(db: Db, patientId: string, branch: BranchRow): Promise<DocumentRows> {
+  const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const [patient, visits, prescriptions, invoices] = await Promise.all([
+    db.from("patients")
+      .select("id, patient_code, full_name, gender, date_of_birth, medical_alerts(kind, description, active)")
+      .eq("id", patientId).single(),
+    db.from("appointments").select("starts_at, procedures(name, aftercare)")
+      .eq("patient_id", patientId).eq("status", "completed").gte("starts_at", since(30))
+      .order("starts_at", { ascending: false }).limit(10),
+    db.from("prescriptions")
+      .select("id, created_at, notes, staff_members(display_name, registration_number), prescription_items(drug, dose, frequency, duration, instructions)")
+      .eq("patient_id", patientId).gte("created_at", since(365))
+      .order("created_at", { ascending: false }).limit(20),
+    db.from("invoices")
+      .select(`id, number, invoice_date, supply_type, place_of_supply, customer_gstin, branches(${BRANCH_COLS}), invoice_lines(description, sac_hsn, quantity, unit_price_paise, discount_paise, gst_rate_bps, taxable_paise, cgst_paise, sgst_paise, igst_paise)`)
+      .eq("patient_id", patientId).eq("status", "issued").gte("invoice_date", since(365).slice(0, 10))
+      .order("invoice_date", { ascending: false }).limit(20),
+  ]);
+  return {
+    branch,
+    patient: must(patient, "Patient") as unknown as DocumentRows["patient"],
+    aftercare: (must(visits, "Visits") as unknown as DocumentRows["aftercare"]),
+    prescriptions: must(prescriptions, "Prescriptions") as unknown as DocumentRows["prescriptions"],
+    invoices: must(invoices, "Invoices") as unknown as DocumentRows["invoices"],
+  };
 }
 
 /** Paid invoices from the last 90 days are still listed, so patients can see what they paid. */

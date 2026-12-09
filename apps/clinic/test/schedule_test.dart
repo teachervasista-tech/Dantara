@@ -171,6 +171,27 @@ void main() {
     expect((await repo.recalls()).any((r) => r.patientName == 'Rahul Mehta' && r.dueDate == DateTime(2027, 6, 6)), isTrue);
   });
 
+  testWidgets('a completed visit can send after-care instructions on WhatsApp', (tester) async {
+    final repo = await pumpApp(tester);
+    await openSchedule(tester);
+    final rahul = (await repo.appointmentsOn(now)).firstWhere((a) => a.patientName == 'Rahul Mehta');
+    await tester.tap(find.byKey(ValueKey('appt-${rahul.id}')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('send-aftercare')), findsNothing, reason: 'only once the visit is completed');
+    await tester.tap(find.byKey(const Key('move-completed')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('appt-${rahul.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-aftercare')));
+    await tester.pumpAndSettle();
+    final msg = (await repo.messageLog(patientId: rahul.patientId)).first;
+    expect(msg.kind, MessageKind.postOp);
+    expect(repo.messageVars(msg.id), {'procedure': rahul.procedureName ?? 'visit'});
+    expect(find.byKey(const Key('send-aftercare')), findsNothing, reason: 'the sheet closes');
+    expect(find.textContaining('After-care link'), findsOneWidget);
+  });
+
   testWidgets('week view opens a day', (tester) async {
     await pumpApp(tester);
     await openSchedule(tester);
@@ -216,6 +237,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('₹1,800'), findsOneWidget);
     expect((await repo.procedures()).firstWhere((p) => p.code == 'SCL').price, Money.rupees(1800));
+  });
+
+  testWidgets('catalogue: write after-care instructions for patients', (tester) async {
+    final repo = await pumpApp(tester);
+    await tester.tap(find.text('Settings').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Procedure catalogue'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('proc-EXT')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('proc-EXT')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Keep biting on the gauze'), findsOneWidget, reason: 'the current advice is shown');
+    await tester.enterText(find.byKey(const Key('proc-aftercare')), '  Bite on the gauze.\n\nNo straws today.  ');
+    await tester.ensureVisible(find.byKey(const Key('proc-save')));
+    await tester.tap(find.byKey(const Key('proc-save')));
+    await tester.pumpAndSettle();
+    final ext = (await repo.procedures()).firstWhere((p) => p.code == 'EXT');
+    expect(ext.aftercareSteps, ['Bite on the gauze.', 'No straws today.']);
   });
 
   testWidgets('schedule fits a phone screen', (tester) async {

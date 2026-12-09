@@ -122,6 +122,10 @@ class DemoRepository implements ClinicRepository {
       price: Money(600000),
       minutes: 60,
       followUpDays: 14,
+      aftercare: 'Do not eat until the numbness wears off.\n'
+          'Avoid chewing hard food on this tooth until the crown or final filling is done.\n'
+          'Mild soreness for a few days is normal.\n'
+          'Call the clinic if the temporary filling falls out, or if you have swelling or severe pain.',
     ),
     Procedure(
       id: 'p-zrc',
@@ -138,6 +142,11 @@ class DemoRepository implements ClinicRepository {
       category: 'surgical',
       price: Money(100000),
       followUpDays: 7,
+      aftercare: 'Keep biting on the gauze for 30–45 minutes, then remove it gently.\n'
+          'Do not spit, rinse or use a straw for 24 hours.\n'
+          'Eat soft, cool food today and chew on the other side.\n'
+          'From tomorrow, rinse gently with warm salt water after meals.\n'
+          'Call the clinic if bleeding is heavy, or if pain or swelling gets worse after 3 days.',
     ),
     Procedure(
       id: 'p-imp',
@@ -606,6 +615,7 @@ class DemoRepository implements ClinicRepository {
             tax: p.tax,
             followUpDays: p.followUpDays,
             toothLevel: p.toothLevel,
+            aftercare: p.aftercare,
           )
         : p;
     _procedures[saved.id] = saved;

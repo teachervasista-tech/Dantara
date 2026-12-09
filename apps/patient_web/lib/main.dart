@@ -11,10 +11,10 @@ export 'link_screen.dart' show PatientLinkScreen;
 
 /// Patient pages opened from WhatsApp links: `/p/<token>`. Every call goes
 /// through the patient-link edge function, which checks the token (and a
-/// one-time code for plans); this app never reads tables directly.
+/// one-time code for plans and documents); this app never reads tables directly.
 ///
 /// Build with --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...;
-/// without them it runs on demo data (try /p/demo-plan, code 123456).
+/// without them it runs on demo data (try /p/demo-plan or /p/demo-documents, code 123456).
 void main() {
   usePathUrlStrategy(); // /p/<token>, not /#/p/<token>
   installErrorHandlers();

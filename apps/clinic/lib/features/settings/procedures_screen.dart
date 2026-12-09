@@ -93,12 +93,13 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
   late final _minutes = TextEditingController(text: '${p?.minutes ?? 30}');
   late final _followUp = TextEditingController(text: p?.followUpDays?.toString() ?? '');
   late final _sac = TextEditingController(text: p?.tax.code ?? '999312');
+  late final _aftercare = TextEditingController(text: p?.aftercare ?? '');
   late int _rateBps = p?.tax.rateBps ?? 0;
   late bool _toothLevel = p?.toothLevel ?? true;
 
   @override
   void dispose() {
-    for (final c in [_code, _name, _category, _price, _minutes, _followUp, _sac]) {
+    for (final c in [_code, _name, _category, _price, _minutes, _followUp, _sac, _aftercare]) {
       c.dispose();
     }
     super.dispose();
@@ -223,6 +224,20 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                     ),
                   ],
                 ),
+                gap,
+                TextFormField(
+                  key: const Key('proc-aftercare'),
+                  controller: _aftercare,
+                  minLines: 3,
+                  maxLines: 8,
+                  maxLength: 4000,
+                  decoration: const InputDecoration(
+                    labelText: 'After-care for the patient',
+                    hintText: 'One instruction per line',
+                    helperText: 'Shown on the patient documents page after a completed visit.',
+                    alignLabelWithHint: true,
+                  ),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Done on a specific tooth'),
@@ -260,6 +275,7 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                 followUpDays: (followUp ?? 0) > 0 ? followUp : null,
                 toothLevel: _toothLevel,
                 tax: tax,
+                aftercare: _aftercare.text.trim(),
               ),
             );
           },

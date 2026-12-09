@@ -1,4 +1,5 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/pdf.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +10,6 @@ import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
 import '../patients/patient_picker.dart';
 import '../plans/plan_dialogs.dart';
-import 'invoice_pdf.dart';
 
 /// Prints an issued invoice with the clinic letterhead.
 Future<void> printInvoice(WidgetRef ref, Invoice invoice) async {

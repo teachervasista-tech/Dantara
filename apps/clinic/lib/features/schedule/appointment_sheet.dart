@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
+import '../billing/payment_dialogs.dart' show sendOnWhatsApp;
 import '../common/formatting.dart';
 
-/// Details and actions for one appointment: status changes and opening the patient.
+/// Details and actions for one appointment: status changes, opening the
+/// patient and, once the visit is completed, sending after-care instructions.
 Future<void> showAppointmentSheet(BuildContext context, Appointment a) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
@@ -60,6 +62,26 @@ class _AppointmentSheet extends ConsumerWidget {
                       invalidateSchedule(ref);
                     },
                     child: Text(actionLabel(s)),
+                  ),
+                if (a.status == AppointmentStatus.completed)
+                  OutlinedButton.icon(
+                    key: const Key('send-aftercare'),
+                    icon: const Icon(Icons.healing_outlined),
+                    label: const Text('Send after-care on WhatsApp'),
+                    onPressed: () async {
+                      // Close only after queueing: the sheet's ref is gone once it closes.
+                      await sendOnWhatsApp(
+                        context,
+                        ref,
+                        patientId: a.patientId,
+                        kind: MessageKind.postOp,
+                        what: 'After-care link',
+                        relatedType: 'appointment',
+                        relatedId: a.id,
+                        vars: {'procedure': a.procedureName ?? 'visit'},
+                      );
+                      if (context.mounted) Navigator.pop(context);
+                    },
                   ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.person_outline),

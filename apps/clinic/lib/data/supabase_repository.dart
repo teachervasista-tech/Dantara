@@ -379,6 +379,7 @@ class SupabaseRepository implements ClinicRepository {
     minutes: r['default_minutes'] as int,
     followUpDays: r['followup_days'] as int?,
     toothLevel: r['tooth_level'] as bool,
+    aftercare: r['aftercare'] as String? ?? '',
     tax: r['tax_treatment'] == 'taxable'
         ? TaxProfile.taxable(rateBps: r['gst_rate_bps'] as int, code: r['sac_hsn'] as String)
         : TaxProfile.exempt(code: r['sac_hsn'] as String),
@@ -401,6 +402,8 @@ class SupabaseRepository implements ClinicRepository {
       'default_minutes': p.minutes,
       'followup_days': p.followUpDays,
       'tooth_level': p.toothLevel,
+      // Empty on a new procedure lets the database fill in its default advice.
+      if (p.id.isNotEmpty || p.aftercare.trim().isNotEmpty) 'aftercare': p.aftercare.trim().isEmpty ? null : p.aftercare.trim(),
       'tax_treatment': p.tax.treatment.name,
       'gst_rate_bps': p.tax.rateBps,
       'sac_hsn': p.tax.code,

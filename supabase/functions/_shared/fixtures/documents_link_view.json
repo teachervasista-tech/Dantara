@@ -1,0 +1,104 @@
+{
+  "purpose": "documents",
+  "clinic": {
+    "name": "Koramangala",
+    "phone": "080 4000 1234"
+  },
+  "patient_first_name": "Asha",
+  "documents": {
+    "clinic": {
+      "name": "Smile Dental",
+      "branch": "Koramangala",
+      "address": "12, 5th Block, Bengaluru, 560095",
+      "phone": "080 4000 1234",
+      "gstin": null,
+      "state_code": "29"
+    },
+    "patient": {
+      "id": "p1",
+      "code": "P-0042",
+      "full_name": "Asha Rao",
+      "gender": "female",
+      "date_of_birth": "1990-04-12",
+      "allergies": [
+        "Penicillin"
+      ]
+    },
+    "aftercare": [
+      {
+        "procedure": "Simple extraction",
+        "date": "2026-12-09",
+        "text": "Bite on the gauze.\n\nNo straws for 24 hours."
+      }
+    ],
+    "prescriptions": [
+      {
+        "id": "rx1",
+        "date": "2026-12-09T05:10:00Z",
+        "prescriber": "Dr. Meera Iyer",
+        "registration": "KA-12345",
+        "notes": "",
+        "items": [
+          {
+            "drug": "Amoxicillin 500 mg",
+            "dose": "1 capsule",
+            "frequency": "three times a day",
+            "duration": "5 days",
+            "instructions": "after food"
+          },
+          {
+            "drug": "Ibuprofen 400 mg",
+            "dose": "",
+            "frequency": "",
+            "duration": "",
+            "instructions": ""
+          }
+        ]
+      }
+    ],
+    "invoices": [
+      {
+        "id": "i1",
+        "number": "KRMC/26-27/0007",
+        "date": "2026-12-09",
+        "supply": "intra_state",
+        "place_of_supply": "29",
+        "customer_gstin": null,
+        "seller": {
+          "name": "Smile Dental",
+          "branch": "Koramangala",
+          "address": "12, 5th Block, Bengaluru, 560095",
+          "phone": "080 4000 1234",
+          "gstin": "29ABCDE1234F1Z5",
+          "state_code": "29"
+        },
+        "lines": [
+          {
+            "description": "Simple extraction (36)",
+            "sac_hsn": "999312",
+            "quantity": 1,
+            "unit_price_paise": 100000,
+            "discount_paise": 0,
+            "gst_rate_bps": 0,
+            "taxable_paise": 100000,
+            "cgst_paise": 0,
+            "sgst_paise": 0,
+            "igst_paise": 0
+          },
+          {
+            "description": "Teeth whitening",
+            "sac_hsn": "999722",
+            "quantity": 1,
+            "unit_price_paise": 1000000,
+            "discount_paise": 100000,
+            "gst_rate_bps": 1800,
+            "taxable_paise": 900000,
+            "cgst_paise": 81000,
+            "sgst_paise": 81000,
+            "igst_paise": 0
+          }
+        ]
+      }
+    ]
+  }
+}

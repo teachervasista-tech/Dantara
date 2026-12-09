@@ -73,6 +73,7 @@ class Procedure {
     this.tax = const TaxProfile.exempt(),
     this.followUpDays,
     this.toothLevel = true,
+    this.aftercare = '',
   });
 
   final String id;
@@ -85,6 +86,13 @@ class Procedure {
   final int? followUpDays;
   final bool toothLevel;
 
+  /// Care instructions for the patient after this procedure, one per line.
+  /// Shown on the patient documents page; empty when there are none.
+  final String aftercare;
+
+  /// Lines of [aftercare] with blanks dropped.
+  List<String> get aftercareSteps => aftercareLines(aftercare);
+
   /// Pass [clearFollowUp] to remove the follow-up interval.
   Procedure copyWith({
     String? name,
@@ -95,6 +103,7 @@ class Procedure {
     int? followUpDays,
     bool clearFollowUp = false,
     bool? toothLevel,
+    String? aftercare,
   }) =>
       Procedure(
         id: id,
@@ -106,6 +115,7 @@ class Procedure {
         tax: tax ?? this.tax,
         followUpDays: clearFollowUp ? null : (followUpDays ?? this.followUpDays),
         toothLevel: toothLevel ?? this.toothLevel,
+        aftercare: aftercare ?? this.aftercare,
       );
 
   @override
@@ -338,3 +348,7 @@ String? billingSettingsProblem({String? gstin, required String stateCode, requir
   if (gstinStateCode(g) != stateCode) return 'The GSTIN is registered in state ${gstinStateCode(g)}, not $stateCode';
   return null;
 }
+
+/// Splits after-care text into its instructions, one per non-blank line.
+List<String> aftercareLines(String text) =>
+    [for (final l in text.split('\n')) if (l.trim().isNotEmpty) l.trim()];

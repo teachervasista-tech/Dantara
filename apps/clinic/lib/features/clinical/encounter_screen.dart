@@ -1,4 +1,5 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/pdf.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,7 +7,6 @@ import '../../data/printing.dart';
 import '../../data/providers.dart';
 import '../common/pdf_theme.dart';
 import 'files_tab.dart';
-import 'prescription_pdf.dart';
 import 'prescription_sheet.dart';
 import 'visits_tab.dart';
 

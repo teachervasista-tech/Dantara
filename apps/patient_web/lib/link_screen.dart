@@ -1,19 +1,33 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/pdf.dart' show loadPdfTheme;
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'documents_view.dart';
+import 'save_file.dart' as files;
 import 'strings.dart';
 
 typedef OpenUrl = Future<void> Function(Uri url);
 
 /// The page behind `/p/<token>`.
 class PatientLinkScreen extends StatefulWidget {
-  const PatientLinkScreen({super.key, required this.token, required this.api, required this.openUrl, this.clock, this.lang});
+  const PatientLinkScreen({
+    super.key,
+    required this.token,
+    required this.api,
+    required this.openUrl,
+    this.clock,
+    this.lang,
+    this.saveFile = files.saveFile,
+    this.loadPdfFonts = loadPdfTheme,
+  });
   final String? token;
   final PatientLinkApi api;
   final OpenUrl openUrl;
   final DateTime Function()? clock;
   final Lang? lang;
+  final files.SaveFile saveFile;
+  final LoadPdfTheme loadPdfFonts;
 
   @override
   State<PatientLinkScreen> createState() => _PatientLinkScreenState();
@@ -144,7 +158,14 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
                   return null;
                 }),
               ),
-            _ => _Done(text: s.documents),
+            LinkPurpose.documents when view.documents != null => DocumentsView(
+                s: s,
+                documents: view.documents!,
+                now: _now,
+                saveFile: widget.saveFile,
+                loadTheme: widget.loadPdfFonts,
+              ),
+            _ => _Done(text: s.noDocuments),
           },
         if (view.clinicPhone.isNotEmpty) ...[
           const SizedBox(height: 24),

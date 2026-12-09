@@ -11,7 +11,7 @@ import { isConfirm, isStop, parseInbound, statusFor, templateMessage, toWhatsApp
 import { parseWebhook, paymentLinkRequest, verifyWebhookSignature } from "./razorpay.ts";
 import { canResend, checkOtp, OTP_MAX_ATTEMPTS, otpHash } from "./otp.ts";
 import { consentSha256, consentText } from "./consent.ts";
-import { buildLinkView, needsOtp } from "./link_view.ts";
+import { addressLine, buildLinkView, needsOtp, type BranchRow } from "./link_view.ts";
 import { linkPurposeFor, messageVars } from "./message_vars.ts";
 import { linkExpiry, linkUrl, looksLikeToken, newLinkToken } from "./links.ts";
 import { dbErrorMessage, statusForDbError } from "./http.ts";
@@ -246,6 +246,88 @@ test("link view fixtures read by the patient web (Dart contract test)", () => {
       { number: "KRMC/26-27/0003", invoice_date: "2026-11-20", total_paise: 150000, outstanding_paise: -2000 },
     ],
   }));
+});
+
+const branch: BranchRow = {
+  name: "Koramangala",
+  phone: "080 4000 1234",
+  address: { line1: "12, 5th Block", line2: "", city: "Bengaluru", pin: "560095" },
+  gstin: null,
+  state_code: "29",
+  organizations: { name: "Smile Dental" },
+};
+const documentRows = {
+  purpose: "documents" as const,
+  clinic: { name: "Koramangala", phone: "080 4000 1234" },
+  patient: { full_name: "Asha Rao", phone: "9876543210" },
+  otpVerified: true,
+  documents: {
+    branch,
+    patient: {
+      id: "p1", patient_code: "P-0042", full_name: "Asha Rao", gender: "female", date_of_birth: "1990-04-12",
+      medical_alerts: [
+        { kind: "allergy", description: "Penicillin", active: true },
+        { kind: "allergy", description: "Latex", active: false },
+        { kind: "condition", description: "Diabetes", active: true },
+      ],
+    },
+    aftercare: [
+      // 19:30 UTC is the next morning in India.
+      { starts_at: "2026-12-08T19:30:00Z", procedures: { name: "Simple extraction", aftercare: "Bite on the gauze.\n\nNo straws for 24 hours.\n" } },
+      { starts_at: "2026-12-09T04:00:00Z", procedures: { name: "Simple extraction", aftercare: "Bite on the gauze." } },
+      { starts_at: "2026-12-07T05:00:00Z", procedures: { name: "Consultation", aftercare: null } },
+      { starts_at: "2026-12-07T05:00:00Z", procedures: null },
+    ],
+    prescriptions: [
+      {
+        id: "rx1", created_at: "2026-12-09T05:10:00Z", notes: null,
+        staff_members: { display_name: "Dr. Meera Iyer", registration_number: "KA-12345" },
+        prescription_items: [
+          { drug: "Amoxicillin 500 mg", dose: "1 capsule", frequency: "three times a day", duration: "5 days", instructions: "after food" },
+          { drug: "Ibuprofen 400 mg", dose: null, frequency: null, duration: null, instructions: null },
+        ],
+      },
+      { id: "rx-empty", created_at: "2026-12-01T05:10:00Z", notes: "draft", staff_members: null, prescription_items: [] },
+    ],
+    invoices: [
+      {
+        id: "i1", number: "KRMC/26-27/0007", invoice_date: "2026-12-09", supply_type: "intra_state", place_of_supply: "29",
+        customer_gstin: null, branches: { ...branch, gstin: "29ABCDE1234F1Z5" },
+        invoice_lines: [
+          {
+            description: "Simple extraction (36)", sac_hsn: "999312", quantity: 1, unit_price_paise: 100000, discount_paise: 0,
+            gst_rate_bps: 0, taxable_paise: 100000, cgst_paise: 0, sgst_paise: 0, igst_paise: 0,
+          },
+          {
+            description: "Teeth whitening", sac_hsn: "999722", quantity: 1, unit_price_paise: 1000000, discount_paise: 100000,
+            gst_rate_bps: 1800, taxable_paise: 900000, cgst_paise: 81000, sgst_paise: 81000, igst_paise: 0,
+          },
+        ],
+      },
+    ],
+  },
+};
+
+test("documents link view: nothing until the code, then after-care, prescriptions and bills", () => {
+  assert.ok(needsOtp("documents"));
+  const locked = buildLinkView({ ...documentRows, otpVerified: false });
+  assert.equal(locked.otp_required, true);
+  assert.equal(locked.documents, undefined);
+
+  const v = buildLinkView(documentRows) as any;
+  assert.deepEqual(v.documents.clinic, {
+    name: "Smile Dental", branch: "Koramangala", address: "12, 5th Block, Bengaluru, 560095",
+    phone: "080 4000 1234", gstin: null, state_code: "29",
+  });
+  assert.deepEqual(v.documents.patient.allergies, ["Penicillin"]);
+  // One note per procedure per day (India time); procedures without after-care are left out.
+  assert.deepEqual(v.documents.aftercare, [
+    { procedure: "Simple extraction", date: "2026-12-09", text: "Bite on the gauze.\n\nNo straws for 24 hours." },
+  ]);
+  assert.deepEqual(v.documents.prescriptions.map((p: any) => p.id), ["rx1"]);
+  assert.equal(v.documents.invoices[0].seller.gstin, "29ABCDE1234F1Z5");
+  assert.equal(addressLine(null), "");
+  matchFixture("documents_link_view.json", v);
 });
 
 test("database errors: our messages shown, internals hidden", () => {

@@ -3,7 +3,7 @@ import 'package:dantara_core/dantara_core.dart';
 import 'api.dart';
 
 /// Works without a server, for demos and tests. Links: /p/demo-appointment,
-/// /p/demo-plan (code 123456) and /p/demo-payment.
+/// /p/demo-plan and /p/demo-documents (code 123456 for both) and /p/demo-payment.
 class DemoPatientLinkApi implements PatientLinkApi {
   DemoPatientLinkApi({DateTime? now}) : _now = now ?? DateTime.now() {
     _appointment = LinkAppointment(
@@ -94,12 +94,13 @@ class DemoPatientLinkApi implements PatientLinkApi {
         'demo-appointment' => LinkPurpose.appointment,
         'demo-plan' => LinkPurpose.plan,
         'demo-payment' => LinkPurpose.payment,
+        'demo-documents' => LinkPurpose.documents,
         _ => throw const LinkException('This link has expired. Please ask the clinic to send a new one.', status: 410),
       };
 
   PatientLinkView _view(String token) {
     final purpose = _purpose(token);
-    final locked = purpose == LinkPurpose.plan && !_otpVerified;
+    final locked = (purpose == LinkPurpose.plan || purpose == LinkPurpose.documents) && !_otpVerified;
     return PatientLinkView(
       purpose: purpose,
       clinicName: 'Dantara Demo Dental Clinic',
@@ -121,6 +122,73 @@ class DemoPatientLinkApi implements PatientLinkApi {
               LinkInvoice(number: 'DEMO/26-27/00003', date: _now.subtract(const Duration(days: 20)), total: const Money(150000), outstanding: Money.none),
             ])
           : null,
+      documents: purpose == LinkPurpose.documents && !locked ? documents : null,
+    );
+  }
+
+  static const _clinic = ClinicProfile(
+    clinicName: 'Dantara Demo Dental Clinic',
+    branchName: 'Indiranagar',
+    address: '100 Feet Road, Indiranagar, Bengaluru 560038',
+    phone: '080 4000 0000',
+    gstin: '29ABCDE1234F1Z5',
+  );
+
+  /// What the documents link shows once the code is entered.
+  LinkDocuments get documents {
+    final yesterday = DateTime(_now.year, _now.month, _now.day - 1);
+    const patient = Patient(
+      id: 'p1',
+      code: 'DEMO-0042',
+      fullName: 'Asha Rao',
+      phone: '',
+      gender: Gender.female,
+      alerts: [MedicalAlert(kind: 'allergy', description: 'Penicillin')],
+    );
+    return LinkDocuments(
+      clinic: _clinic,
+      patient: patient,
+      aftercare: [
+        AfterCareNote(procedure: 'Simple extraction', date: yesterday, steps: const [
+          'Keep biting on the gauze for 30–45 minutes, then remove it gently.',
+          'Do not spit, rinse or use a straw for 24 hours.',
+          'Eat soft, cool food today and chew on the other side.',
+          'From tomorrow, rinse gently with warm salt water after meals.',
+          'Call the clinic if bleeding is heavy, or if pain or swelling gets worse after 3 days.',
+        ]),
+      ],
+      prescriptions: [
+        Prescription(
+          id: 'rx1',
+          patientId: patient.id,
+          date: yesterday.add(const Duration(hours: 11)),
+          prescriberName: 'Dr. Kavya Rao',
+          prescriberRegistration: 'KA-12345',
+          items: const [
+            PrescriptionItem(drug: 'Metronidazole 400 mg', dose: '1 tablet', frequency: 'three times a day', duration: '5 days', instructions: 'after food; no alcohol'),
+            PrescriptionItem(drug: 'Ibuprofen 400 mg', dose: '1 tablet', frequency: 'three times a day', duration: '3 days', instructions: 'after food'),
+          ],
+        ),
+      ],
+      invoices: [
+        LinkInvoiceDocument(
+          seller: _clinic,
+          invoice: Invoice(
+            id: 'inv7',
+            number: 'DEMO/26-27/00007',
+            date: yesterday,
+            patientId: patient.id,
+            patientName: patient.fullName,
+            patientCode: patient.code,
+            supply: SupplyType.intraState,
+            placeOfSupply: '29',
+            lines: const [
+              InvoiceLine(description: 'Simple extraction (36)', sacHsn: '999312', unitPrice: Money(100000), taxableValue: Money(100000)),
+              InvoiceLine(description: 'IOPA X-ray (36)', sacHsn: '999312', unitPrice: Money(30000), taxableValue: Money(30000)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

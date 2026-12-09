@@ -4,7 +4,7 @@ import 'package:dantara_clinic/data/demo_repository.dart';
 import 'package:dantara_clinic/data/file_source.dart';
 import 'package:dantara_clinic/data/printing.dart';
 import 'package:dantara_clinic/data/providers.dart';
-import 'package:dantara_clinic/features/clinical/prescription_pdf.dart';
+import 'package:dantara_ui/pdf.dart';
 import 'package:dantara_clinic/main.dart';
 import 'package:dantara_core/dantara_core.dart';
 import 'package:flutter/material.dart';

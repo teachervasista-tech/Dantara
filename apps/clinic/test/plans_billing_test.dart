@@ -1,7 +1,7 @@
 import 'package:dantara_clinic/data/demo_repository.dart';
 import 'package:dantara_clinic/data/printing.dart';
 import 'package:dantara_clinic/data/providers.dart';
-import 'package:dantara_clinic/features/billing/invoice_pdf.dart';
+import 'package:dantara_ui/pdf.dart';
 import 'package:dantara_clinic/features/common/pdf_theme.dart';
 import 'package:dantara_clinic/features/plans/plan_pdf.dart';
 import 'package:dantara_clinic/main.dart';
@@ -168,14 +168,8 @@ void main() {
     const clinic = ClinicProfile(clinicName: 'Test Clinic', branchName: 'Main', gstin: '29ABCDE1234F1Z5');
     const patient = Patient(id: 'p', code: 'P0001', fullName: 'आशा राव', phone: '9876543210');
 
-    Future<pw.ThemeData> theme() async {
-      Future<pw.Font> load(String n) async => pw.Font.ttf(await rootBundle.load('assets/fonts/$n.ttf'));
-      return pw.ThemeData.withFont(
-        base: await load('NotoSans-Regular'),
-        bold: await load('NotoSans-Bold'),
-        fontFallback: [await load('NotoSansDevanagari-Regular')],
-      );
-    }
+    // The fonts come from dantara_ui; null would mean they are missing from the bundle.
+    Future<pw.ThemeData> theme() async => (await loadPdfTheme())!;
 
     final plan = TreatmentPlan(id: 'tp', items: [
       PlanItem(id: 'a', procedureCode: 'RCT', description: 'Root canal', tooth: Tooth(36), price: Money.rupees(6000), optionGroup: '36', optionKey: 'A', optionLabel: 'Save the tooth'),

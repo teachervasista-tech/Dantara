@@ -58,4 +58,42 @@ void main() {
     expect(v.plan, isNull);
     expect(v.otpPhone, '********3210');
   });
+
+  test('documents link view: after-care, prescriptions and bills ready to print', () {
+    final v = PatientLinkView.fromJson(fixture('documents_link_view.json'));
+    expect(v.purpose, LinkPurpose.documents);
+    final d = v.documents!;
+    expect(d.isEmpty, isFalse);
+    expect(d.clinic.clinicName, 'Smile Dental');
+    expect(d.clinic.address, '12, 5th Block, Bengaluru, 560095');
+    expect(d.patient.fullName, 'Asha Rao');
+    expect(d.patient.code, 'P-0042');
+    expect(d.patient.gender, Gender.female);
+    expect(d.patient.ageOn(DateTime(2026, 12, 9)), 36);
+    expect(d.patient.alerts.map((a) => a.description), ['Penicillin']);
+
+    expect(d.aftercare.single.procedure, 'Simple extraction');
+    expect(d.aftercare.single.date, DateTime(2026, 12, 9));
+    expect(d.aftercare.single.steps, ['Bite on the gauze.', 'No straws for 24 hours.']);
+
+    final rx = d.prescriptions.single;
+    expect(rx.prescriberName, 'Dr. Meera Iyer');
+    expect(rx.prescriberRegistration, 'KA-12345');
+    expect(rx.items.map((i) => i.drug), ['Amoxicillin 500 mg', 'Ibuprofen 400 mg']);
+    expect(rx.items.last.dose, '');
+
+    final bill = d.invoices.single;
+    expect(bill.seller.gstRegistered, isTrue);
+    expect(bill.invoice.number, 'KRMC/26-27/0007');
+    expect(bill.invoice.patientName, 'Asha Rao');
+    expect(bill.invoice.hasTaxableLines, isTrue);
+    expect(bill.invoice.total, const Money(100000 + 900000 + 162000));
+  });
+
+  test('after-care text is split into its instructions', () {
+    expect(aftercareLines(' One. \n\n  Two.\r\n'), ['One.', 'Two.']);
+    const p = Procedure(id: 'x', code: 'EXT', name: 'Extraction', price: Money(100), aftercare: 'A\nB');
+    expect(p.aftercareSteps, ['A', 'B']);
+    expect(p.copyWith(name: 'Simple extraction').aftercare, 'A\nB');
+  });
 }

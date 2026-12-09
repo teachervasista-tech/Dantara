@@ -3,6 +3,7 @@ import 'package:dantara_patient_web/api.dart';
 import 'package:dantara_patient_web/demo_api.dart';
 import 'package:dantara_patient_web/link_screen.dart';
 import 'package:dantara_patient_web/main.dart' show PatientWebApp;
+import 'package:dantara_patient_web/save_file.dart';
 import 'package:dantara_patient_web/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,18 +13,40 @@ import 'package:http/testing.dart';
 final now = DateTime(2026, 12, 8, 10, 40);
 
 class Harness {
-  final api = DemoPatientLinkApi(now: now);
+  Harness([DemoPatientLinkApi? api]) : api = api ?? DemoPatientLinkApi(now: now);
+  final DemoPatientLinkApi api;
   final opened = <Uri>[];
+
+  /// Files the page handed to the browser, by name.
+  final saved = <String, List<int>>{};
+  var failSave = false;
+
+  Future<void> save(String name, List<int> bytes, {String mimeType = 'application/pdf'}) async {
+    if (failSave) throw StateError('disk full');
+    saved[name] = bytes;
+  }
+
+  Widget screen(String? token, {Lang lang = Lang.en, Key? key}) => MaterialApp(
+        home: PatientLinkScreen(
+          key: key,
+          token: token,
+          api: api,
+          openUrl: (u) async => opened.add(u),
+          clock: () => now,
+          lang: lang,
+          saveFile: save,
+          // The built-in PDF font: no font assets to load in tests.
+          loadPdfFonts: () async => null,
+        ),
+      );
 }
 
-Future<Harness> open(WidgetTester tester, String? token, {Lang lang = Lang.en, Size size = const Size(400, 900)}) async {
+Future<Harness> open(WidgetTester tester, String? token, {Lang lang = Lang.en, Size size = const Size(400, 900), DemoPatientLinkApi? api}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final h = Harness();
-  await tester.pumpWidget(MaterialApp(
-    home: PatientLinkScreen(token: token, api: h.api, openUrl: (u) async => h.opened.add(u), clock: () => now, lang: lang),
-  ));
+  final h = Harness(api);
+  await tester.pumpWidget(h.screen(token, lang: lang));
   await tester.pumpAndSettle();
   return h;
 }
@@ -173,6 +196,95 @@ void main() {
     expect(find.text('Confirm'), findsOneWidget);
   });
 
+  Future<Harness> unlockedDocuments(WidgetTester tester, {Lang lang = Lang.en, DemoPatientLinkApi? api}) async {
+    final h = await open(tester, 'demo-documents', lang: lang, api: api);
+    await h.api.sendOtp('demo-documents');
+    await h.api.verifyOtp('demo-documents', DemoPatientLinkApi.code);
+    await tester.pumpWidget(h.screen('demo-documents', lang: lang, key: const ValueKey('unlocked')));
+    await tester.pumpAndSettle();
+    return h;
+  }
+
+  /// Taps a download button and lets the PDF be made (real async work).
+  Future<void> download(WidgetTester tester, String key) async {
+    final button = find.byKey(ValueKey('download-$key'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(button);
+      await tester.pump();
+      // The button is disabled while the PDF is being made.
+      for (var i = 0; i < 100 && tester.widget<OutlinedButton>(button).onPressed == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('documents stay hidden until the one-time code is entered', (tester) async {
+    await open(tester, 'demo-documents');
+    expect(find.text('Confirm it is you'), findsOneWidget);
+    expect(find.text('Your documents'), findsNothing);
+    expect(find.textContaining('Simple extraction'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('send-code')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('otp-field')), DemoPatientLinkApi.code);
+    await tester.tap(find.byKey(const Key('verify-code')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your documents'), findsOneWidget);
+  });
+
+  testWidgets('documents: after-care to read, prescription and bill to download', (tester) async {
+    final h = await unlockedDocuments(tester);
+    expect(find.text('After your Simple extraction'), findsOneWidget);
+    expect(find.text('Mon 7 Dec 2026'), findsWidgets);
+    expect(find.text('Do not spit, rinse or use a straw for 24 hours.'), findsOneWidget);
+    expect(find.textContaining('Follow what your dentist told you first'), findsOneWidget);
+    expect(find.text('By Dr. Kavya Rao'), findsOneWidget);
+    expect(find.textContaining('Metronidazole 400 mg · 1 tablet'), findsOneWidget);
+    expect(find.text('DEMO/26-27/00007'), findsOneWidget);
+    expect(find.text('₹1,300'), findsOneWidget);
+
+    await download(tester, 'rx-rx1');
+    expect(h.saved.keys, ['Prescription-2026-12-07.pdf']);
+    expect(String.fromCharCodes(h.saved.values.single.take(5)), '%PDF-');
+    expect(find.text('Saved to your downloads.'), findsOneWidget);
+
+    await download(tester, 'bill-inv7');
+    expect(h.saved.keys, contains('Bill-DEMO-26-27-00007.pdf'), reason: 'slashes are not allowed in file names');
+    expect(String.fromCharCodes(h.saved['Bill-DEMO-26-27-00007.pdf']!.take(5)), '%PDF-');
+  });
+
+  testWidgets('a download that fails says so and can be tried again', (tester) async {
+    final h = await unlockedDocuments(tester);
+    h.failSave = true;
+    await download(tester, 'rx-rx1');
+    expect(find.text('Could not make the PDF. Please try again.'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('download-rx-rx1'))).onPressed, isNotNull);
+    expect(h.saved, isEmpty);
+  });
+
+  testWidgets('documents with nothing to show yet', (tester) async {
+    await unlockedDocuments(tester, api: _NoDocumentsApi());
+    expect(find.byKey(const Key('no-documents')), findsOneWidget);
+    expect(find.text('Prescriptions'), findsNothing);
+  });
+
+  testWidgets('documents in Hindi: the clinic\'s instructions are marked as English', (tester) async {
+    await unlockedDocuments(tester, lang: Lang.hi);
+    expect(find.text('आपके दस्तावेज़'), findsOneWidget);
+    expect(find.text('Simple extraction के बाद'), findsOneWidget);
+    expect(find.text('क्लिनिक द्वारा अंग्रेज़ी में लिखा गया:'), findsOneWidget);
+    expect(find.text('PDF डाउनलोड करें'), findsNWidgets(2));
+  });
+
+  test('downloaded file names keep to safe characters', () {
+    expect(safeFileName('Bill-KRM/26-27/00042.pdf'), 'Bill-KRM-26-27-00042.pdf');
+    expect(safeFileName('Prescription 2026:12:09.pdf'), 'Prescription-2026-12-09.pdf');
+  });
+
   group('HTTP client', () {
     test('posts the token and action, and reads the page', () async {
       late http.Request sent;
@@ -224,4 +336,14 @@ void main() {
       expect(sent.body, contains('"version":2'));
     });
   });
+}
+
+class _NoDocumentsApi extends DemoPatientLinkApi {
+  _NoDocumentsApi() : super(now: now);
+
+  @override
+  LinkDocuments get documents => const LinkDocuments(
+        clinic: ClinicProfile(clinicName: 'Smile', branchName: 'Main'),
+        patient: Patient(id: 'p1', code: 'P1', fullName: 'Asha Rao', phone: ''),
+      );
 }

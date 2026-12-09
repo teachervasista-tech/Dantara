@@ -6,7 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 /// A5 prescription on clinic letterhead, as Indian clinics hand to patients.
-/// Pass [theme] (from `pdfThemeProvider`) to print names in Indian scripts.
+/// Pass [theme] (from [loadPdfTheme]) to print names in Indian scripts.
 Future<Uint8List> buildPrescriptionPdf({
   required ClinicProfile clinic,
   required Patient patient,

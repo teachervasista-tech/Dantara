@@ -10,6 +10,7 @@ export 'src/billing/invoice_number.dart';
 export 'src/billing/ledger.dart';
 export 'src/billing/payments.dart';
 export 'src/common/money.dart';
+export 'src/links/link_documents.dart';
 export 'src/links/patient_link.dart';
 export 'src/messaging/messages.dart';
 export 'src/plans/plan_decision.dart';

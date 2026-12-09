@@ -4,6 +4,7 @@ import '../common/money.dart';
 import '../plans/plan_decision.dart';
 import '../plans/treatment_plan.dart';
 import '../scheduling/appointments.dart';
+import 'link_documents.dart';
 
 /// What a patient link (`/p/<token>`) opens.
 enum LinkPurpose { appointment, plan, payment, documents }
@@ -23,6 +24,7 @@ class PatientLinkView {
     this.appointment,
     this.plan,
     this.payment,
+    this.documents,
   });
 
   factory PatientLinkView.fromJson(Map<String, Object?> j) {
@@ -30,6 +32,7 @@ class PatientLinkView {
     final appt = (j['appointment'] as Map?)?.cast<String, Object?>();
     final plan = (j['plan'] as Map?)?.cast<String, Object?>();
     final pay = (j['payment'] as Map?)?.cast<String, Object?>();
+    final docs = (j['documents'] as Map?)?.cast<String, Object?>();
     return PatientLinkView(
       purpose: LinkPurpose.values.byName(j['purpose']! as String),
       clinicName: clinic['name']! as String,
@@ -40,6 +43,7 @@ class PatientLinkView {
       appointment: appt == null ? null : LinkAppointment.fromJson(appt),
       plan: plan == null ? null : LinkPlan.fromJson(plan),
       payment: pay == null ? null : LinkPayment.fromJson(pay),
+      documents: docs == null ? null : LinkDocuments.fromJson(docs),
     );
   }
 
@@ -54,6 +58,7 @@ class PatientLinkView {
   final LinkAppointment? appointment;
   final LinkPlan? plan;
   final LinkPayment? payment;
+  final LinkDocuments? documents;
 }
 
 @immutable

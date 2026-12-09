@@ -90,7 +90,20 @@ class S {
   String get payNote => _t('You pay securely by UPI or card on Razorpay. Your receipt comes on WhatsApp.',
       'आप Razorpay पर UPI या कार्ड से सुरक्षित भुगतान करते हैं। रसीद WhatsApp पर आएगी।');
 
-  String get documents => _t('Your clinic will share documents with you here.', 'आपका क्लिनिक यहाँ आपके साथ दस्तावेज़ साझा करेगा।');
+  // Documents
+  String get yourDocuments => _t('Your documents', 'आपके दस्तावेज़');
+  String get noDocuments => _t('There is nothing here yet. Your clinic will send you a link when there is.',
+      'अभी यहाँ कुछ नहीं है। जब कुछ होगा, आपका क्लिनिक आपको लिंक भेजेगा।');
+  String afterCare(String procedure) => _t('After your $procedure', '$procedure के बाद');
+  String get afterCareNote => _t('Follow what your dentist told you first. Call the clinic if you are worried.',
+      'पहले वही करें जो आपके डेंटिस्ट ने बताया है। कोई चिंता हो तो क्लिनिक को कॉल करें।');
+  String get inEnglish => _t('', 'क्लिनिक द्वारा अंग्रेज़ी में लिखा गया:');
+  String get prescriptions => _t('Prescriptions', 'प्रिस्क्रिप्शन');
+  String get bills => _t('Bills', 'बिल');
+  String prescribedBy(String name) => _t('By $name', '$name द्वारा');
+  String get download => _t('Download PDF', 'PDF डाउनलोड करें');
+  String get downloaded => _t('Saved to your downloads.', 'आपके डाउनलोड में सेव हो गया।');
+  String get pdfFailed => _t('Could not make the PDF. Please try again.', 'PDF नहीं बन सका। कृपया फिर से कोशिश करें।');
 
   static const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   static const _monthsHi = ['जन', 'फ़र', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुला', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
