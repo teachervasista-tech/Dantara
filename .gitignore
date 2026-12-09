@@ -1,0 +1,24 @@
+# Dart / Flutter
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+pubspec_overrides.yaml
+
+# Android release signing
+key.properties
+*.jks
+*.keystore
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db

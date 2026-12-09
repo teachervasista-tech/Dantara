@@ -1,0 +1,256 @@
+// Run with: node --experimental-strip-types --test supabase/functions/_shared/
+// (or `deno test`). Set UPDATE_FIXTURES=1 to rewrite the contract fixtures.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+
+import { hmacSha256Hex, randomOtp, randomToken, sha256Hex, timingSafeEqual } from "./crypto.ts";
+import { firstName, formatInr, formatIst, maskPhone } from "./format.ts";
+import { renderTemplate, templateVariables } from "./templates.ts";
+import { isConfirm, isStop, parseInbound, statusFor, templateMessage, toWhatsAppNumber, verifyMetaSignature } from "./whatsapp.ts";
+import { parseWebhook, paymentLinkRequest, verifyWebhookSignature } from "./razorpay.ts";
+import { canResend, checkOtp, OTP_MAX_ATTEMPTS, otpHash } from "./otp.ts";
+import { consentSha256, consentText } from "./consent.ts";
+import { buildLinkView, needsOtp } from "./link_view.ts";
+import { linkPurposeFor, messageVars } from "./message_vars.ts";
+import { linkExpiry, linkUrl, looksLikeToken, newLinkToken } from "./links.ts";
+import { dbErrorMessage, statusForDbError } from "./http.ts";
+
+const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
+const update = (globalThis as any).process?.env?.UPDATE_FIXTURES === "1";
+
+function matchFixture(name: string, value: unknown) {
+  const text = JSON.stringify(value, null, 2) + "\n";
+  if (update) writeFileSync(fixture(name), text);
+  assert.deepEqual(JSON.parse(readFileSync(fixture(name), "utf8")), value);
+}
+
+test("sha256 and hmac match known vectors", async () => {
+  assert.equal(await sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.equal(
+    await hmacSha256Hex("key", "The quick brown fox jumps over the lazy dog"),
+    "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8",
+  );
+  assert.ok(timingSafeEqual("abc", "abc"));
+  assert.ok(!timingSafeEqual("abc", "abd"));
+  assert.ok(!timingSafeEqual("abc", "ab"));
+});
+
+test("tokens and codes look right", async () => {
+  const t = randomToken();
+  assert.ok(looksLikeToken(t), t);
+  assert.notEqual(t, randomToken());
+  assert.match(randomOtp(), /^\d{6}$/);
+  const { token, sha256 } = await newLinkToken();
+  assert.equal(sha256, await sha256Hex(token));
+  assert.equal(linkUrl("https://p.example.in/", "abc"), "https://p.example.in/p/abc");
+  assert.equal(linkExpiry("payment", new Date("2026-12-08T00:00:00Z")).toISOString(), "2026-12-23T00:00:00.000Z");
+  assert.ok(!looksLikeToken("../etc"));
+});
+
+test("formatting for messages", () => {
+  assert.equal(formatIst("2026-12-09T11:30:00Z"), "Wed 9 Dec, 5:00 PM");
+  assert.equal(formatIst("2026-12-08T18:45:00Z"), "Wed 9 Dec, 12:15 AM");
+  assert.equal(formatIst("2026-12-09T06:30:00Z"), "Wed 9 Dec, 12:00 PM");
+  assert.equal(formatInr(600000), "₹6,000");
+  assert.equal(formatInr(12345678), "₹1,23,456.78");
+  assert.equal(formatInr(100), "₹1");
+  assert.equal(formatInr(-5050), "-₹50.50");
+  assert.equal(formatInr(1234567800), "₹1,23,45,678");
+  assert.equal(firstName("  Asha  Rao "), "Asha");
+  assert.equal(maskPhone("+91 98765 43210"), "********3210");
+});
+
+test("templates: variables in order of first use, rendering", () => {
+  const body = "Hi {{name}}, your visit at {{clinic}} is on {{datetime}}. {{name}}, reply 1 to confirm.";
+  assert.deepEqual(templateVariables(body), ["name", "clinic", "datetime"]);
+  assert.equal(
+    renderTemplate(body, { name: "Asha", clinic: "Smile", datetime: "Wed 9 Dec" }),
+    "Hi Asha, your visit at Smile is on Wed 9 Dec. Asha, reply 1 to confirm.",
+  );
+});
+
+test("message values", () => {
+  const v = messageVars({
+    patientName: "Asha Rao",
+    clinicName: "Smile Dental",
+    clinicPhone: "080 4000 1234",
+    appointment: { starts_at: "2026-12-09T11:30:00Z", dentist: "Dr. Meera Iyer", procedure: "Root canal" },
+    amountPaise: 600000,
+    link: "https://p.example.in/p/x",
+    extra: { reason: "6-month check-up" },
+  });
+  assert.deepEqual(v, {
+    name: "Asha",
+    clinic: "Smile Dental",
+    phone: "080 4000 1234",
+    datetime: "Wed 9 Dec, 5:00 PM",
+    dentist: "Meera Iyer",
+    procedure: "Root canal",
+    amount: "₹6,000",
+    link: "https://p.example.in/p/x",
+    reason: "6-month check-up",
+  });
+  assert.equal(linkPurposeFor("plan_share"), "plan");
+  assert.equal(linkPurposeFor("appointment_reminder"), "appointment");
+  assert.equal(linkPurposeFor("recall"), null);
+});
+
+test("WhatsApp template message uses positional parameters", () => {
+  const msg = templateMessage({
+    to: "+91 98765 43210",
+    templateName: "dantara_reminder",
+    language: "hi",
+    body: "Hi {{name}}, see you {{datetime}} at {{clinic}}. Hi again {{name}}",
+    vars: { name: "Asha", datetime: "Wed 9 Dec,\n5:00 PM", clinic: "Smile" },
+  }) as any;
+  assert.equal(msg.to, "919876543210");
+  assert.equal(msg.template.language.code, "hi");
+  assert.deepEqual(
+    msg.template.components[0].parameters.map((p: any) => p.text),
+    ["Asha", "Wed 9 Dec, 5:00 PM", "Smile"],
+  );
+  assert.throws(() => templateMessage({ to: "9876543210", templateName: "t", language: "en", body: "{{amount}}", vars: {} }));
+  assert.throws(() => toWhatsAppNumber("12345"));
+});
+
+test("WhatsApp webhooks: signature, statuses, replies", async () => {
+  const raw = JSON.stringify({
+    entry: [{
+      changes: [{
+        value: {
+          statuses: [{ id: "wamid.1", status: "delivered" }, { id: "wamid.2", status: "failed", errors: [{ title: "Re-engagement" }] }],
+          messages: [{ from: "919876543210", text: { body: " STOP " } }, { from: "919876543210", button: { text: "1" } }],
+        },
+      }],
+    }],
+  });
+  const sig = "sha256=" + (await hmacSha256Hex("app-secret", raw));
+  assert.ok(await verifyMetaSignature(raw, sig, "app-secret"));
+  assert.ok(!(await verifyMetaSignature(raw, sig, "other")));
+  assert.ok(!(await verifyMetaSignature(raw, null, "app-secret")));
+  const u = parseInbound(JSON.parse(raw));
+  assert.deepEqual(u.statuses, [
+    { providerId: "wamid.1", status: "delivered", error: undefined },
+    { providerId: "wamid.2", status: "failed", error: "Re-engagement" },
+  ]);
+  assert.ok(isStop(u.messages[0].text));
+  assert.ok(isConfirm(u.messages[1].text));
+  assert.ok(!isStop("stop please"));
+  assert.equal(statusFor("read"), "read");
+  assert.equal(statusFor("deleted"), null);
+});
+
+test("Razorpay payment links and webhooks", async () => {
+  const body = paymentLinkRequest({
+    amountPaise: 600000,
+    invoiceId: "inv-1",
+    invoiceNumber: "KRMC/26-27/0007",
+    patientName: "Asha Rao",
+    phone: "+91 98765 43210",
+    clinicName: "Smile Dental",
+    expireBy: new Date("2026-12-23T00:00:00Z"),
+  }) as any;
+  assert.equal(body.amount, 600000);
+  assert.equal(body.customer.contact, "+919876543210");
+  assert.equal(body.notes.invoice_id, "inv-1");
+  assert.equal(body.expire_by, 1797984000);
+  assert.deepEqual(body.notify, { sms: false, email: false });
+  assert.throws(() => paymentLinkRequest({ ...body, amountPaise: 50 } as any));
+
+  const raw = JSON.stringify({
+    event: "payment_link.paid",
+    payload: {
+      payment_link: { entity: { id: "plink_1", amount: 600000, amount_paid: 600000, status: "paid" } },
+      payment: { entity: { id: "pay_1", amount: 600000, method: "upi" } },
+    },
+  });
+  const sig = await hmacSha256Hex("whsec", raw);
+  assert.ok(await verifyWebhookSignature(raw, sig, "whsec"));
+  assert.ok(!(await verifyWebhookSignature(raw, sig.replace(/.$/, "0"), "whsec")) || sig.endsWith("0"));
+  assert.ok(!(await verifyWebhookSignature(raw, null, "whsec")));
+  assert.deepEqual(parseWebhook(JSON.parse(raw)), {
+    kind: "paid", paymentLinkId: "plink_1", paymentId: "pay_1", amountPaise: 600000, method: "upi",
+  });
+  assert.deepEqual(
+    parseWebhook({ event: "payment_link.expired", payload: { payment_link: { entity: { id: "plink_2", status: "expired" } } } }),
+    { kind: "closed", paymentLinkId: "plink_2", status: "expired" },
+  );
+  assert.deepEqual(parseWebhook({ event: "payment.captured" }), { kind: "ignored", event: "payment.captured" });
+});
+
+test("one-time codes", async () => {
+  const now = new Date("2026-12-08T05:00:00Z");
+  const row = {
+    otp_sha256: await otpHash("tok", "123456"),
+    otp_expires_at: new Date(now.getTime() + 10 * 60_000).toISOString(),
+    otp_attempts: 0,
+  };
+  assert.equal(await checkOtp(row, "tok", " 123456 ", now), "ok");
+  assert.equal(await checkOtp(row, "tok", "654321", now), "wrong");
+  assert.equal(await checkOtp(row, "other-token", "123456", now), "wrong", "codes are bound to their link");
+  assert.equal(await checkOtp({ ...row, otp_attempts: OTP_MAX_ATTEMPTS }, "tok", "123456", now), "locked");
+  assert.equal(await checkOtp(row, "tok", "123456", new Date(now.getTime() + 11 * 60_000)), "expired");
+  assert.equal(await checkOtp({ otp_sha256: null, otp_expires_at: null, otp_attempts: 0 }, "tok", "1", now), "none");
+  assert.ok(!canResend(row, new Date(now.getTime() + 30_000)));
+  assert.ok(canResend(row, new Date(now.getTime() + 61_000)));
+  assert.ok(canResend({ otp_expires_at: null }, now));
+});
+
+test("consent text matches the clinic app (shared hash fixture)", async () => {
+  assert.match(consentText("treatment_plan", "v1"), /^The dentist has explained/);
+  assert.throws(() => consentText("treatment_plan", "v9"));
+  matchFixture("consent_hashes.json", { "treatment_plan/v1": await consentSha256("treatment_plan", "v1") });
+});
+
+const snapshot = JSON.parse(readFileSync(fixture("plan_snapshot.json"), "utf8"));
+const rows = {
+  purpose: "plan" as const,
+  clinic: { name: "Smile Dental", phone: "080 4000 1234" },
+  patient: { full_name: "Asha Rao", phone: "+919876543210" },
+  otpVerified: true,
+  plan: { current_version: 1, status: "presented", snapshot },
+};
+
+test("link view hides the plan until the code is entered", () => {
+  assert.ok(needsOtp("plan"));
+  assert.ok(!needsOtp("appointment"));
+  assert.deepEqual(buildLinkView({ ...rows, otpVerified: false }), {
+    purpose: "plan",
+    clinic: { name: "Smile Dental", phone: "080 4000 1234" },
+    patient_first_name: "Asha",
+    otp_required: true,
+    otp_phone: "********3210",
+  });
+});
+
+test("link view fixtures read by the patient web (Dart contract test)", () => {
+  matchFixture("plan_link_view.json", buildLinkView(rows));
+  matchFixture("appointment_link_view.json", buildLinkView({
+    purpose: "appointment",
+    clinic: { name: "Smile Dental", phone: null },
+    patient: { full_name: "Asha Rao", phone: "9876543210" },
+    otpVerified: false,
+    appointment: {
+      id: "a1", starts_at: "2026-12-09T11:30:00Z", ends_at: "2026-12-09T12:00:00Z", status: "booked",
+      dentist: "Dr. Meera Iyer", procedure: "Root canal", reschedule_requested_at: null,
+    },
+  }));
+  matchFixture("payment_link_view.json", buildLinkView({
+    purpose: "payment",
+    clinic: { name: "Smile Dental", phone: "080 4000 1234" },
+    patient: { full_name: "Asha Rao", phone: "9876543210" },
+    otpVerified: false,
+    invoices: [
+      { number: "KRMC/26-27/0007", invoice_date: "2026-12-08", total_paise: 600000, outstanding_paise: 350000 },
+      { number: "KRMC/26-27/0003", invoice_date: "2026-11-20", total_paise: 150000, outstanding_paise: -2000 },
+    ],
+  }));
+});
+
+test("database errors: our messages shown, internals hidden", () => {
+  assert.equal(statusForDbError("42501"), 403);
+  assert.equal(statusForDbError("22000"), 409);
+  assert.equal(dbErrorMessage({ code: "22000", message: "this link has expired" }), "this link has expired");
+  assert.equal(dbErrorMessage({ code: "XX000", message: "relation foo" }), "Something went wrong. Please try again.");
+});

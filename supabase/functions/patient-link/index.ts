@@ -1,0 +1,172 @@
+// The API behind /p/<token> (apps/patient_web). Public: the token is the key,
+// and plans and bills also need a one-time code sent to the patient's phone.
+//
+// POST { token, action, ...args } where action is one of
+//   view | send_otp | verify_otp {code} | confirm | cancel | reschedule
+//   | decide_plan {version, selection, accepted, signed_name}
+//   | pay {invoice?}
+// Every successful action answers with the page (PatientLinkView JSON) or {url} for pay.
+import { linkForInvoice, outstanding, type InvoiceRow } from "../_shared/billing.ts";
+import { consentSha256 } from "../_shared/consent.ts";
+import { randomOtp, sha256Hex } from "../_shared/crypto.ts";
+import { serviceClient } from "../_shared/db.ts";
+import { dbErrorMessage, fail, json, preflight, statusForDbError } from "../_shared/http.ts";
+import { buildLinkView, needsOtp, type LinkRows, type Purpose } from "../_shared/link_view.ts";
+import { looksLikeToken } from "../_shared/links.ts";
+import { otpMessage, sendWhatsApp } from "../_shared/meta.ts";
+import { canResend, checkOtp, OTP_MINUTES, otpHash } from "../_shared/otp.ts";
+import { toWhatsAppNumber } from "../_shared/whatsapp.ts";
+
+type Db = ReturnType<typeof serviceClient>;
+const expired = () => fail("This link has expired. Please ask the clinic to send a new one.", 410);
+
+Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
+  if (req.method !== "POST") return fail("POST only", 405);
+
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return fail("Send JSON");
+  }
+  if (!looksLikeToken(body?.token)) return expired();
+
+  const db = serviceClient();
+  const tokenSha = await sha256Hex(body.token);
+  const { data: t } = await db.from("patient_access_tokens").select("*").eq("token_sha256", tokenSha).maybeSingle();
+  const now = new Date();
+  if (!t || t.revoked_at || new Date(t.expires_at) < now) return expired();
+
+  try {
+    switch (body.action) {
+      case "view":
+        return json(await view(db, t));
+
+      case "send_otp": {
+        if (!needsOtp(t.purpose)) return fail("No code is needed for this link");
+        if (!canResend(t, now)) return fail("Please wait a minute before asking for another code", 429);
+        const { data: p } = await db.from("patients").select("phone, preferred_language").eq("id", t.patient_id).single();
+        const code = randomOtp();
+        await db.from("patient_access_tokens").update({
+          otp_sha256: await otpHash(tokenSha, code),
+          otp_expires_at: new Date(now.getTime() + OTP_MINUTES * 60_000).toISOString(),
+          otp_attempts: 0,
+        }).eq("id", t.id);
+        await sendWhatsApp(otpMessage(toWhatsAppNumber(p.phone), code, p.preferred_language));
+        return json({ sent: true });
+      }
+
+      case "verify_otp": {
+        const result = await checkOtp(t, tokenSha, String(body.code ?? ""), now);
+        if (result === "ok") {
+          await db.from("patient_access_tokens")
+            .update({ otp_verified_at: now.toISOString(), otp_sha256: null, otp_expires_at: null }).eq("id", t.id);
+          return json(await view(db, { ...t, otp_verified_at: now.toISOString() }));
+        }
+        if (result === "wrong") await db.from("patient_access_tokens").update({ otp_attempts: t.otp_attempts + 1 }).eq("id", t.id);
+        const messages = {
+          wrong: "That code is not right. Please check and try again.",
+          expired: "That code has expired. Ask for a new one.",
+          locked: "Too many tries. Ask for a new code.",
+          none: "Ask for a code first.",
+        };
+        return fail(messages[result], 422);
+      }
+
+      case "confirm":
+      case "cancel":
+      case "reschedule": {
+        const { error } = await db.rpc("appointment_action_via_link", { p_token_sha256: tokenSha, p_action: body.action });
+        if (error) return fail(dbErrorMessage(error), statusForDbError(error.code));
+        return json(await view(db, t));
+      }
+
+      case "decide_plan": {
+        const accepted: string[] = Array.isArray(body.accepted) ? body.accepted : [];
+        const { error } = await db.rpc("decide_plan_via_link", {
+          p_token_sha256: tokenSha,
+          p_version: body.version,
+          p_selection: body.selection ?? {},
+          p_accepted: accepted,
+          p_signed_name: body.signed_name ?? null,
+          p_consent_version: accepted.length ? "v1" : null,
+          p_consent_sha256: accepted.length ? await consentSha256("treatment_plan", "v1") : null,
+          p_ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+          p_user_agent: req.headers.get("user-agent")?.slice(0, 300) ?? null,
+        });
+        if (error) return fail(dbErrorMessage(error), statusForDbError(error.code));
+        return json(await view(db, t));
+      }
+
+      case "pay": {
+        if (t.purpose !== "payment") return fail("This link is not for payments");
+        const invoices = await openInvoices(db, t.patient_id);
+        const target = invoices.find((i) => (body.invoice ? i.number === body.invoice : i.outstanding_paise > 0));
+        if (!target || target.outstanding_paise < 100) return fail("Nothing is due", 409);
+        const link = await linkForInvoice(db, target, target.outstanding_paise, now);
+        return json({ url: link.url, amount_paise: link.amountPaise });
+      }
+
+      default:
+        return fail("Unknown action");
+    }
+  } catch (e) {
+    console.error("patient-link", body.action, e);
+    return fail("Something went wrong. Please try again, or call the clinic.", 500);
+  }
+});
+
+async function openInvoices(db: Db, patientId: string): Promise<(InvoiceRow & { outstanding_paise: number })[]> {
+  const { data, error } = await db.from("invoices")
+    .select("id, org_id, branch_id, patient_id, number, invoice_date, total_paise, status")
+    .eq("patient_id", patientId).eq("status", "issued").order("invoice_date", { ascending: false }).limit(20);
+  if (error) throw error;
+  const due = await outstanding(db, data ?? []);
+  return (data ?? []).map((i) => ({ ...i, outstanding_paise: due.get(i.id)! }));
+}
+
+async function view(db: Db, t: any): Promise<Record<string, unknown>> {
+  const purpose = t.purpose as Purpose;
+  const { data: patient } = await db.from("patients").select("full_name, phone, home_branch_id").eq("id", t.patient_id).single();
+  const rows: LinkRows = {
+    purpose,
+    clinic: { name: "", phone: null },
+    patient: { full_name: patient.full_name, phone: patient.phone },
+    otpVerified: t.otp_verified_at !== null,
+  };
+  let branchId: string | null = patient.home_branch_id;
+  const unlocked = !needsOtp(purpose) || rows.otpVerified;
+
+  if (purpose === "appointment") {
+    const { data: a } = await db.from("appointments")
+      .select("id, branch_id, starts_at, ends_at, status, reschedule_requested_at, staff_members(display_name), procedures(name)")
+      .eq("id", t.entity_id).single();
+    branchId = a.branch_id;
+    rows.appointment = {
+      id: a.id, starts_at: a.starts_at, ends_at: a.ends_at, status: a.status, reschedule_requested_at: a.reschedule_requested_at,
+      dentist: (a as any).staff_members?.display_name ?? null, procedure: (a as any).procedures?.name ?? null,
+    };
+  } else if (purpose === "plan") {
+    const { data: p } = await db.from("treatment_plans").select("branch_id, status, current_version").eq("id", t.entity_id).single();
+    branchId = p.branch_id;
+    if (unlocked) {
+      const { data: v } = await db.from("treatment_plan_versions").select("snapshot")
+        .eq("plan_id", t.entity_id).eq("version", p.current_version).single();
+      rows.plan = { current_version: p.current_version, status: p.status, snapshot: v.snapshot };
+    }
+  } else if (purpose === "payment") {
+    rows.invoices = (await openInvoices(db, t.patient_id)).filter((i) => i.outstanding_paise !== 0 || i.invoice_date >= recent());
+  }
+
+  const branchQuery = db.from("branches").select("name, phone").eq("org_id", t.org_id);
+  const { data: branch } = await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single();
+  rows.clinic = { name: branch.name, phone: branch.phone };
+  return buildLinkView(rows);
+}
+
+/** Paid invoices from the last 90 days are still listed, so patients can see what they paid. */
+function recent(): string {
+  return new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+}

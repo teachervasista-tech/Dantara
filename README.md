@@ -1,0 +1,122 @@
+# Dantara
+
+Revenue-operating system for Indian dental clinics. It turns a diagnosis into an accepted, paid and completed treatment plan.
+
+The approved build plan is in the project's planning notes. This repo covers the **Core MVP**: Flutter clinic app (Android + Web), a patient web page reached through WhatsApp links, and a Supabase backend (Mumbai region).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `packages/core` | Pure-Dart domain rules: visit note signing, BP checks, prescription safety warnings, attachment validation, FDI tooth parsing, clinic hours with morning/evening sessions, free slots, chair conflicts, soonest free chair for walk-ins, chair utilisation, recall buckets, money in paise, GST (exempt/taxable, CGST+SGST vs IGST, tax-inclusive), GSTIN check digit, FY invoice numbers, FDI teeth, treatment plans with phases/options/discounts, plan versions and patient decisions (accepted / accepted in part / declined), invoices from completed plan items (plan discount shared so visit-by-visit bills add up to the accepted total), Bill of Supply vs Tax Invoice, amount in words (lakh/crore), GST state codes, appointment state machine, recalls, ledger, part payments / refunds / credit notes with invoice balances, daily cash-up with variance, WhatsApp templates and placeholders, reminder timing, consent checks before messaging, the patient-link page model, reports (appointments and no-shows, chair utilisation, revenue by procedure, collections, plan acceptance, outstanding by age, recall conversion, CSV export) and readable audit-log entries |
+| `packages/ui` | Theme, adaptive breakpoints, FDI odontogram widget (adult/primary/mixed, surface tap hit-testing) |
+| `apps/clinic` | Staff app: Today dashboard and walk-ins, patients and registration with consent, charting, treatment plan estimate, schedule (day grid by chair or dentist with tap-to-book and drag-to-reschedule, week overview, waitlist, recall queue), procedure catalogue editor, visit notes (draft → signed → addenda) with plan items ticked off into the chart, prescriptions with allergy/blood-thinner warnings and A5 PDF printing, photo/X-ray/scan files tagged to teeth with before/after compare, treatment plan builder (visits, alternative options, item and plan discounts), patient-facing presentation with option choice, per-item decline, consent and on-screen signature, plan estimate and signed-plan PDFs, billing (invoice from completed treatment plus catalogue items, GST split, A4 invoice PDF), patient Billing tab with what is due, counter payments (cash/UPI/card/bank, part or advance) with A5 receipts, Razorpay payment links shown as a QR at the desk or sent on WhatsApp, refunds, credit notes, end-of-day cash-up, "Send on WhatsApp" for plans and recalls, WhatsApp template settings with a message log, invoice series and GSTIN settings, staff and roles (invite by email, change roles, switch people off), chairs (add, rename, retire) and opening hours (sessions, slot length, closed days), reports with period presets and CSV copy, an owner-only audit log viewer, and offline working for the front desk (today's appointments, patients and visit notes cached on the device; status changes, draft edits and addenda queued and sent on reconnect, with a banner showing what is waiting). PDFs embed Noto Sans (+ Devanagari fallback) for ₹ and Hindi names. Other screens show the week they are planned for. |
+| `apps/patient_web` | `/p/<token>` patient pages in English and Hindi, no login: confirm, cancel or ask to move an appointment; view a treatment plan after a one-time WhatsApp code, pick options, untick items, agree to the consent and type a name to approve (or decline); see bills and pay what is due on Razorpay. Runs on demo data without a backend (`/p/demo-appointment`, `/p/demo-plan` with code 123456, `/p/demo-payment`). |
+| `supabase/functions` | Edge Functions (Deno): `payment-link` (staff create or cancel Razorpay links), `payment-webhook` (Razorpay paid/expired → payment captured or failed, receipt queued), `whatsapp-send` (drains the message queue: re-checks consent, creates patient links, fills templates, retries 3 times), `whatsapp-webhook` (delivery statuses, STOP → opt-out, "1" → confirm the next visit), `patient-link` (the API behind `/p/<token>`). Shared pure modules in `_shared/` are tested with Node. |
+| `supabase/` | Migrations (schema, RLS by org and role, append-only audit log, chair double-booking guard, atomic invoice numbering, default catalogue, recalls opened on completion, appointment status transitions enforced, signed notes locked, immutable prescriptions and addenda, supersede-only findings, org-scoped file paths, `present_plan` / `record_plan_decision` RPCs, plans locked once decided, invoices only for completed treatment and each item billed once, per-line GST re-checked, GSTIN required for taxable lines, issued invoices immutable, counter payments capped at what is due, only the gateway marks a link paid, refunds capped and immutable, credit-note series, cash-up close that links the day's payments, a message queue with consent and STOP checks, booking confirmations, reminders 24 h and 2 h before, weekly recalls, one-time codes and patient-link actions as service-only RPCs, functions closed to anonymous callers, staff unable to read link tokens, older links revoked when a new one is sent, a balances view for reports, staff invitations accepted on first sign-in, a clinic always keeps an active owner, nobody changes their own role or switches themselves off, chairs with bookings ahead cannot be retired, opening hours checked) and pgTAP tests. `seed.sql` loads made-up pilot data for local work. |
+
+## Run
+
+```sh
+# Demo mode: in-memory sample data, no backend needed
+cd apps/clinic
+flutter run -d chrome
+
+# Against Supabase
+flutter run -d chrome \
+  --dart-define=SUPABASE_URL=https://YOUR-REF.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
+
+# Patient pages (demo data without the defines)
+cd apps/patient_web
+flutter run -d chrome --web-port 8080   # then open http://localhost:8080/p/demo-plan
+```
+
+The patient web build uses path URLs (`/p/<token>`), so the host must serve `index.html` for every path.
+
+### Local backend with pilot data
+
+```sh
+supabase start          # applies migrations, then seed.sql
+supabase db reset       # start again from scratch
+```
+
+Sign in with email OTP as `owner@dantara.test`, `dentist@dantara.test` or `desk@dantara.test` (or `assistant@dantara.test`, who joins through a waiting invitation); the codes arrive in the local mail catcher (http://127.0.0.1:54324). The seed has a clinic, two chairs, eight made-up patients, last week's visits, a full Today screen and two bills.
+
+## Release
+
+**Android.** Create an upload key once and keep it out of git:
+
+```sh
+keytool -genkey -v -keystore ~/dantara-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias dantara
+```
+
+Then write `apps/clinic/android/key.properties` (gitignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, and build:
+
+```sh
+cd apps/clinic
+flutter build appbundle --release   --dart-define=SUPABASE_URL=https://YOUR-REF.supabase.co   --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
+```
+
+Without `key.properties` the release is signed with the debug key: it installs on a test phone but the Play Store refuses it. The app turns off Android cloud backup so the offline cache never leaves the device.
+
+**Web.** `SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... scripts/build_web.sh` builds both apps with the Flutter engine served from the site itself. Each `build/web` folder includes `_headers` (Content-Security-Policy, no referrer, no framing, noindex) and `_redirects` (every path → `index.html`), which Cloudflare Pages and Netlify read as-is. Host the patient pages on their own domain (e.g. `patients.example.in`) and set `PATIENT_WEB_URL` to it. Add that domain and the clinic's to Supabase Auth → URL configuration.
+
+**CI.** `.github/workflows/ci.yml` runs analysis and tests for every package, the edge-function helpers, and the migrations with pgTAP.
+
+### Edge Functions
+
+```sh
+supabase functions deploy payment-link payment-webhook whatsapp-send whatsapp-webhook patient-link
+supabase secrets set \
+  RAZORPAY_KEY_ID=... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=... \
+  WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... WHATSAPP_APP_SECRET=... WHATSAPP_VERIFY_TOKEN=... \
+  WHATSAPP_OTP_TEMPLATE=dantara_otp \
+  PATIENT_WEB_URL=https://patients.example.in
+```
+
+- Razorpay dashboard → Webhooks: `https://YOUR-REF.supabase.co/functions/v1/payment-webhook`, events `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled`.
+- Meta app → WhatsApp → Configuration: callback `.../functions/v1/whatsapp-webhook` with `WHATSAPP_VERIFY_TOKEN`; subscribe to `messages`.
+- Templates: get each one in Settings → WhatsApp messages approved in WhatsApp Business Manager under the same name and wording, plus an Authentication template (`WHATSAPP_OTP_TEMPLATE`) for one-time codes.
+- Schedules: enable `pg_cron` and `pg_net` before running migrations, and reminders (every 10 min) and recalls (09:00 IST) are scheduled by the migration. Sending runs every minute; store the URL and service key in Vault, then:
+
+```sql
+select vault.create_secret('https://YOUR-REF.supabase.co', 'project_url');
+select vault.create_secret('YOUR-SERVICE-ROLE-KEY', 'service_role_key');
+select cron.schedule('dantara-whatsapp-send', '* * * * *', $
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/whatsapp-send',
+    headers := jsonb_build_object('authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key'))
+  )
+$);
+```
+
+## Test
+
+```sh
+(cd packages/core && dart test)        # domain rules
+(cd packages/ui && flutter test)       # odontogram geometry + widget
+(cd apps/clinic && flutter test)       # app flows on tablet and phone sizes
+(cd apps/patient_web && flutter test)  # patient pages, Hindi, HTTP client
+node --experimental-strip-types --test supabase/functions/_shared/shared.test.ts   # edge-function helpers (or: cd supabase/functions && deno task test)
+supabase start && supabase test db     # RLS, audit, booking, invoices, payments, messaging (needs Supabase CLI + Docker)
+```
+
+## Notes for the pilot
+
+- **GST:** dental treatment defaults to exempt (SAC 999312), and cosmetic work (whitening, veneers) to 18%. A CA must confirm each procedure's setting before go-live.
+- **Invoices:** a clinic without a GSTIN cannot charge GST, so taxable items are blocked until one is entered in Settings → Invoice series and GSTIN. A registered clinic prints "Tax Invoice" when anything is taxable and "Bill of Supply" when everything is exempt; an unregistered one prints "Bill". Exempt lines cite Notification 12/2017-CT (Rate) entry 74; the CA should confirm this wording.
+- **Signed plans:** the patient signs on screen; the signature is stored as SVG in the private `clinical` bucket and linked to a `treatment_plan` consent record and the accepted version.
+- **PDF fonts:** `apps/clinic/assets/fonts` (Noto Sans, SIL Open Font License). The `pdf` package does not shape complex scripts fully, so Devanagari conjuncts may print imperfectly.
+- **Production Supabase project:** create it in `ap-south-1` (Mumbai) for data residency.
+- **WhatsApp and Razorpay secrets** live only in Edge Function environment variables, never in the app.
+- **Payments:** staff record what they receive at the counter; it cannot be more than what is due on the invoice (take the rest as an advance). Razorpay links are recorded as pending and become payments only when Razorpay's signed webhook says they were paid, so a link is never counted twice. A refund or credit note never edits the original record. Cancelling a link cancels it at Razorpay first, so a late payment cannot be lost.
+- **Cash-up:** each branch closes a day once. Cash is counted by hand; card, UPI and link totals are checked against bank and Razorpay settlements. A count that does not match needs a note.
+- **WhatsApp:** messages go only to patients who gave WhatsApp consent and have not replied STOP; both are checked when a message is queued and again when it is sent. Message bodies in the log have their links masked, because a link opens the patient's page.
+- **Patient links:** only the SHA-256 of a link token is stored. Links expire (15 days for payments, 30 for others). Plans need a 6-digit WhatsApp code (10 minutes, 5 tries, one a minute), bound to that link. Plan approval on a link stores the typed name, consent wording hash, IP and browser with the accepted version.
+- **Offline:** the clinic app keeps today's appointments, patients it has opened and visit notes on the device, so the front desk keeps working when the connection drops. Status changes, draft edits and addenda wait in an outbox and are sent in order on reconnect; the latest status wins if the move is still allowed, and anything the server refuses is shown in a banner. New patients, bookings, bills and payments need a connection. Signing out clears everything stored on the device, including changes not yet sent.
+- **Reports** count appointments by start date, bills by invoice date and payments by the day received (net of refunds). Outstanding is every unpaid bill, whatever its date. Copy as CSV pastes into Excel or Sheets.
+- **Staff:** owners and managers invite people from Settings → Staff and roles with the email they will sign in with; Dantara sends no email, so tell them to sign in. Invitations last 14 days. Only owners can make or change owners, and a clinic always keeps one active owner. A role change takes effect the next time that person opens the app. Switching someone off stops them signing in; their records stay.
+- **Chairs and hours:** retire a chair instead of deleting it; one with bookings ahead must be emptied first. Changing opening hours never moves existing appointments.
+- **Audit log:** owners can see who changed or opened what. Entries cannot be edited or deleted, even by the owner.
+- **Recall wording changed** to `recall_v2` (asks the patient to call; there is no online booking yet). Existing clinics on the old default are updated by the week-5 migration.

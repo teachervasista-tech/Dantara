@@ -1,0 +1,86 @@
+import 'dart:convert';
+
+import 'package:dantara_core/dantara_core.dart';
+import 'package:http/http.dart' as http;
+
+/// A message from the server the patient can read (expired link, wrong code…).
+class LinkException implements Exception {
+  const LinkException(this.message, {this.status = 400});
+  final String message;
+  final int status;
+
+  /// The link itself is no good; nothing on the page can fix that.
+  bool get isFatal => status == 410;
+
+  @override
+  String toString() => message;
+}
+
+/// Everything the patient page can do. The token is the only credential.
+abstract interface class PatientLinkApi {
+  Future<PatientLinkView> view(String token);
+  Future<void> sendOtp(String token);
+  Future<PatientLinkView> verifyOtp(String token, String code);
+
+  /// [action] is confirm, cancel or reschedule.
+  Future<PatientLinkView> appointmentAction(String token, String action);
+  Future<PatientLinkView> decidePlan(String token, PlanDecision decision, {required String signedName});
+
+  /// A Razorpay page for what is due on [invoiceNumber].
+  Future<Uri> pay(String token, {String? invoiceNumber});
+}
+
+/// Calls the `patient-link` edge function.
+class HttpPatientLinkApi implements PatientLinkApi {
+  HttpPatientLinkApi({required this.supabaseUrl, required this.publishableKey, http.Client? client}) : _client = client ?? http.Client();
+
+  final String supabaseUrl;
+  /// Identifies the project to the Supabase gateway; it grants nothing by itself.
+  final String publishableKey;
+  final http.Client _client;
+
+  Future<Map<String, Object?>> _post(String token, String action, [Map<String, Object?> args = const {}]) async {
+    final http.Response res;
+    try {
+      res = await _client.post(
+        Uri.parse('$supabaseUrl/functions/v1/patient-link'),
+        headers: {'content-type': 'application/json', 'apikey': publishableKey},
+        body: jsonEncode({'token': token, 'action': action, ...args}),
+      );
+    } on Exception {
+      throw const LinkException('No internet connection. Please try again.', status: 0);
+    }
+    final body = res.body.isEmpty ? const <String, Object?>{} : (jsonDecode(res.body) as Map).cast<String, Object?>();
+    if (res.statusCode >= 400) {
+      throw LinkException(body['error'] as String? ?? 'Something went wrong. Please try again.', status: res.statusCode);
+    }
+    return body;
+  }
+
+  @override
+  Future<PatientLinkView> view(String token) async => PatientLinkView.fromJson(await _post(token, 'view'));
+
+  @override
+  Future<void> sendOtp(String token) => _post(token, 'send_otp');
+
+  @override
+  Future<PatientLinkView> verifyOtp(String token, String code) async =>
+      PatientLinkView.fromJson(await _post(token, 'verify_otp', {'code': code}));
+
+  @override
+  Future<PatientLinkView> appointmentAction(String token, String action) async =>
+      PatientLinkView.fromJson(await _post(token, action));
+
+  @override
+  Future<PatientLinkView> decidePlan(String token, PlanDecision decision, {required String signedName}) async =>
+      PatientLinkView.fromJson(await _post(token, 'decide_plan', {
+        'version': decision.version,
+        'selection': decision.selection,
+        'accepted': decision.acceptedItemIds.toList(),
+        'signed_name': decision.isAcceptance ? signedName.trim() : null,
+      }));
+
+  @override
+  Future<Uri> pay(String token, {String? invoiceNumber}) async =>
+      Uri.parse((await _post(token, 'pay', {'invoice': ?invoiceNumber}))['url']! as String);
+}

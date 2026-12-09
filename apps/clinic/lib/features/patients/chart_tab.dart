@@ -1,0 +1,310 @@
+import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/providers.dart';
+import '../common/formatting.dart';
+
+/// Suggested procedure for a planned condition, by catalogue code.
+const _suggestedProcedure = {
+  ToothCondition.caries: 'CMP',
+  ToothCondition.restoration: 'CMP',
+  ToothCondition.rootCanal: 'RCT',
+  ToothCondition.crown: 'ZRC',
+  ToothCondition.missing: 'IMP',
+  ToothCondition.implant: 'IMP',
+  ToothCondition.extractionIndicated: 'EXT',
+};
+
+class ChartTab extends ConsumerStatefulWidget {
+  const ChartTab({super.key, required this.patientId});
+  final String patientId;
+  @override
+  ConsumerState<ChartTab> createState() => _ChartTabState();
+}
+
+class _ChartTabState extends ConsumerState<ChartTab> {
+  var _dentition = Dentition.adult;
+
+  Future<void> _onTap(Tooth tooth, ToothSurface surface) async {
+    final result = await showModalBottomSheet<_ChartEntry>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _FindingSheet(tooth: tooth, initialSurface: surface),
+    );
+    if (result == null) return;
+    final repo = ref.read(repositoryProvider);
+    await repo.addFinding(widget.patientId, result.finding);
+    if (result.procedure case final proc?) {
+      await repo.addPlanItem(
+        widget.patientId,
+        PlanItem(
+          id: 'new-${DateTime.now().microsecondsSinceEpoch}',
+          procedureCode: proc.code,
+          description: proc.name,
+          tooth: tooth,
+          surfaces: result.finding.surfaces,
+          price: proc.price,
+          tax: proc.tax,
+          chairMinutes: proc.minutes,
+          phase: result.phase,
+        ),
+      );
+      ref.invalidate(planItemsProvider(widget.patientId));
+    }
+    ref.invalidate(findingsProvider(widget.patientId));
+  }
+
+  Future<void> _supersede(ToothFinding f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Remove ${f.label}?'),
+        content: const Text('The finding is hidden from the chart but kept in the record history.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            key: const Key('confirm-supersede'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await ref.read(repositoryProvider).supersedeFinding(widget.patientId, f);
+    ref.invalidate(findingsProvider(widget.patientId));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final findings = ref.watch(findingsProvider(widget.patientId));
+    return asyncView(
+      findings,
+      (list) => ListView(
+        key: const Key('chart-list'),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Align(
+            child: SegmentedButton<Dentition>(
+              segments: const [
+                ButtonSegment(value: Dentition.adult, label: Text('Adult')),
+                ButtonSegment(value: Dentition.mixed, label: Text('Mixed')),
+                ButtonSegment(value: Dentition.primary, label: Text('Primary')),
+              ],
+              selected: {_dentition},
+              onSelectionChanged: (s) => setState(() => _dentition = s.first),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Odontogram(findings: list, dentition: _dentition, onTap: _onTap, toothSize: 44),
+          const SizedBox(height: 12),
+          const _Legend(),
+          const Divider(height: 32),
+          Text('Findings', style: Theme.of(context).textTheme.titleMedium),
+          if (list.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Tap a tooth surface to chart.')),
+          for (final f in list.reversed)
+            ListTile(
+              dense: true,
+              leading: CircleAvatar(radius: 6, backgroundColor: findingColor(f)),
+              title: Text(f.label),
+              subtitle: Text('${f.tooth.name} · ${f.status.name}'),
+              trailing: f.id == null
+                  ? null
+                  : IconButton(
+                      key: ValueKey('supersede-${f.id}'),
+                      tooltip: 'Remove (charted in error)',
+                      icon: const Icon(Icons.remove_circle_outline),
+                      onPressed: () => _supersede(f),
+                    ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend();
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 16,
+    children: [
+      for (final (label, color) in [
+        ('Caries', DantaraColors.caries),
+        ('Existing work', DantaraColors.restoration),
+        ('Planned', DantaraColors.planned),
+        ('Completed', DantaraColors.completed),
+        ('Missing', DantaraColors.missing),
+      ])
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(radius: 5, backgroundColor: color),
+            const SizedBox(width: 4),
+            Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+    ],
+  );
+}
+
+class _ChartEntry {
+  const _ChartEntry(this.finding, this.procedure, this.phase);
+  final ToothFinding finding;
+  final Procedure? procedure;
+  final int phase;
+}
+
+class _FindingSheet extends ConsumerStatefulWidget {
+  const _FindingSheet({required this.tooth, required this.initialSurface});
+  final Tooth tooth;
+  final ToothSurface initialSurface;
+  @override
+  ConsumerState<_FindingSheet> createState() => _FindingSheetState();
+}
+
+class _FindingSheetState extends ConsumerState<_FindingSheet> {
+  late Set<ToothSurface> _surfaces = {widget.initialSurface};
+  var _condition = ToothCondition.caries;
+  var _status = FindingStatus.existing;
+  var _addToPlan = true;
+  var _phase = 1;
+  Procedure? _procedure;
+
+  void _suggest(List<Procedure> catalogue) {
+    final code = _suggestedProcedure[_condition];
+    _procedure = catalogue.where((p) => p.code == code).firstOrNull ?? _procedure;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final catalogue = ref.watch(proceduresProvider).value ?? const <Procedure>[];
+    final toothProcedures = catalogue.where((p) => p.toothLevel).toList();
+    _procedure ??= toothProcedures.where((p) => p.code == _suggestedProcedure[_condition]).firstOrNull;
+    final t = widget.tooth;
+    final text = Theme.of(context).textTheme;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${t.fdi} · ${t.name}', style: text.titleLarge),
+            const SizedBox(height: 16),
+            Text('Condition', style: text.labelLarge),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final c in ToothCondition.values)
+                  ChoiceChip(
+                    label: Text(c.label),
+                    selected: _condition == c,
+                    onSelected: (_) => setState(() {
+                      _condition = c;
+                      _suggest(toothProcedures);
+                    }),
+                  ),
+              ],
+            ),
+            if (_condition.surfaceLevel) ...[
+              const SizedBox(height: 16),
+              Text('Surfaces', style: text.labelLarge),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final s in ToothSurface.values)
+                    FilterChip(
+                      label: Text(s == ToothSurface.occlusal ? t.surfaceOcclusalLabel : s.code),
+                      tooltip: s.name,
+                      selected: _surfaces.contains(s),
+                      onSelected: (on) =>
+                          setState(() => _surfaces = on ? {..._surfaces, s} : ({..._surfaces}..remove(s))),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            SegmentedButton<FindingStatus>(
+              segments: const [
+                ButtonSegment(value: FindingStatus.existing, label: Text('Found')),
+                ButtonSegment(value: FindingStatus.planned, label: Text('Plan treatment')),
+                ButtonSegment(value: FindingStatus.completed, label: Text('Done today')),
+              ],
+              selected: {_status},
+              onSelectionChanged: (s) => setState(() => _status = s.first),
+            ),
+            if (_status == FindingStatus.planned) ...[
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Add to treatment plan'),
+                value: _addToPlan,
+                onChanged: (v) => setState(() => _addToPlan = v),
+              ),
+              if (_addToPlan)
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<Procedure>(
+                        initialValue: _procedure,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Procedure'),
+                        items: [
+                          for (final p in toothProcedures)
+                            DropdownMenuItem(
+                              value: p,
+                              child: Text('${p.name} · ${inr(p.price)}', overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                        onChanged: (p) => setState(() => _procedure = p),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 140,
+                      child: DropdownButtonFormField<int>(
+                        initialValue: _phase,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Visit'),
+                        items: [for (var i = 1; i <= 6; i++) DropdownMenuItem(value: i, child: Text('Visit $i'))],
+                        onChanged: (v) => setState(() => _phase = v ?? 1),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('save-finding'),
+                onPressed: _condition.surfaceLevel && _surfaces.isEmpty
+                    ? null
+                    : () => Navigator.pop(
+                        context,
+                        _ChartEntry(
+                          ToothFinding(
+                            tooth: t,
+                            condition: _condition,
+                            surfaces: _condition.surfaceLevel ? _surfaces : const {},
+                            status: _status,
+                          ),
+                          _status == FindingStatus.planned && _addToPlan ? _procedure : null,
+                          _phase,
+                        ),
+                      ),
+                child: const Text('Save'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

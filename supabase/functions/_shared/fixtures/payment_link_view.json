@@ -1,0 +1,25 @@
+{
+  "purpose": "payment",
+  "clinic": {
+    "name": "Smile Dental",
+    "phone": "080 4000 1234"
+  },
+  "patient_first_name": "Asha",
+  "payment": {
+    "amount_due_paise": 350000,
+    "invoices": [
+      {
+        "number": "KRMC/26-27/0007",
+        "date": "2026-12-08",
+        "total_paise": 600000,
+        "outstanding_paise": 350000
+      },
+      {
+        "number": "KRMC/26-27/0003",
+        "date": "2026-11-20",
+        "total_paise": 150000,
+        "outstanding_paise": -2000
+      }
+    ]
+  }
+}

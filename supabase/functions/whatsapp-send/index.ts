@@ -1,0 +1,125 @@
+// Drains the message queue. Called every minute by pg_cron (see README) with
+// the service role key. For each queued message: re-check consent, create the
+// patient link if the template carries one, fill in the template, send.
+import { serviceClient } from "../_shared/db.ts";
+import { env, fail, json } from "../_shared/http.ts";
+import { linkExpiry, linkUrl, newLinkToken } from "../_shared/links.ts";
+import { linkPurposeFor, messageVars, type MessageContext } from "../_shared/message_vars.ts";
+import { sendWhatsApp } from "../_shared/meta.ts";
+import { renderTemplate } from "../_shared/templates.ts";
+import { templateMessage } from "../_shared/whatsapp.ts";
+
+const BATCH = 50;
+const MAX_ATTEMPTS = 3;
+
+type Db = ReturnType<typeof serviceClient>;
+
+Deno.serve(async (req) => {
+  if (req.headers.get("authorization") !== `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`) return fail("Not allowed", 403);
+  const db = serviceClient();
+  const { data: queue, error } = await db.from("message_log")
+    .select("*").eq("status", "queued").lte("send_after", new Date().toISOString()).lt("attempts", MAX_ATTEMPTS)
+    .order("send_after").limit(BATCH);
+  if (error) return fail(error.message, 500);
+
+  const results: Record<string, number> = { sent: 0, failed: 0, skipped: 0, retry: 0 };
+  for (const msg of queue ?? []) {
+    // Claim the row so two runs never send it twice.
+    const { data: claimed } = await db.from("message_log")
+      .update({ attempts: msg.attempts + 1, updated_at: new Date().toISOString() })
+      .eq("id", msg.id).eq("status", "queued").eq("attempts", msg.attempts).select("id").maybeSingle();
+    if (!claimed) continue;
+    try {
+      results[await sendOne(db, msg)]++;
+    } catch (e) {
+      const attempts = msg.attempts + 1;
+      const final = attempts >= MAX_ATTEMPTS;
+      await db.from("message_log").update({
+        status: final ? "failed" : "queued",
+        error: String((e as Error).message ?? e).slice(0, 500),
+        send_after: new Date(Date.now() + 5 * 60_000 * attempts).toISOString(),
+        updated_at: new Date().toISOString(),
+      }).eq("id", msg.id);
+      results[final ? "failed" : "retry"]++;
+    }
+  }
+  return json(results);
+});
+
+async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
+  const { data: patient } = await db.from("patients")
+    .select("id, org_id, full_name, phone, preferred_language, home_branch_id").eq("id", msg.patient_id).single();
+
+  // Consent may have been withdrawn, or the patient may have replied STOP, since queuing.
+  const [{ count: consents }, { count: optOuts }] = await Promise.all([
+    db.from("consents").select("id", { count: "exact", head: true })
+      .eq("patient_id", patient.id).eq("purpose", "whatsapp_messages").is("withdrawn_at", null),
+    db.from("opt_outs").select("phone", { count: "exact", head: true })
+      .eq("org_id", patient.org_id).eq("phone", patient.phone).eq("channel", "whatsapp"),
+  ]);
+  if (!consents || optOuts) {
+    await db.from("message_log").update({ status: "skipped_no_consent", updated_at: new Date().toISOString() }).eq("id", msg.id);
+    return "skipped";
+  }
+
+  const templates = await db.from("message_templates").select("wa_template_name, language, body_preview, active")
+    .eq("org_id", msg.org_id).eq("key", msg.template_key);
+  const template = (templates.data ?? []).find((t) => t.active && t.language === patient.preferred_language)
+    ?? (templates.data ?? []).find((t) => t.active && t.language === "en");
+  if (!template) throw new Error(`The ${msg.template_key} template is switched off`);
+
+  const ctx: MessageContext = { patientName: patient.full_name, clinicName: "", clinicPhone: "", extra: msg.vars ?? {} };
+  let branchId: string | null = patient.home_branch_id;
+
+  if (msg.related_type === "appointment" && msg.related_id) {
+    const { data: a } = await db.from("appointments")
+      .select("starts_at, branch_id, staff_members(display_name), procedures(name)").eq("id", msg.related_id).single();
+    ctx.appointment = { starts_at: a.starts_at, dentist: (a as any).staff_members?.display_name, procedure: (a as any).procedures?.name };
+    branchId = a.branch_id;
+  } else if (msg.related_type === "treatment_plan" && msg.related_id) {
+    const { data: p } = await db.from("treatment_plans")
+      .select("branch_id, staff_members(display_name)").eq("id", msg.related_id).single();
+    branchId = p.branch_id;
+    ctx.dentist = (p as any).staff_members?.display_name ?? null;
+  } else if (msg.related_type === "payment" && msg.related_id) {
+    const { data: p } = await db.from("payments").select("branch_id, amount_paise").eq("id", msg.related_id).single();
+    branchId = p.branch_id;
+    ctx.amountPaise = Number(p.amount_paise);
+  } else if (msg.related_type === "invoice" && msg.related_id) {
+    const { data: i } = await db.from("invoices").select("branch_id, total_paise").eq("id", msg.related_id).single();
+    branchId = i.branch_id;
+    ctx.amountPaise = Number(i.total_paise);
+  }
+
+  const branchQuery = db.from("branches").select("name, phone").eq("org_id", msg.org_id);
+  const { data: branch } = await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single();
+  ctx.clinicName = branch.name;
+  ctx.clinicPhone = branch.phone ?? "";
+
+  // A link to the patient page, unless the message already carries one (Razorpay).
+  const purpose = linkPurposeFor(msg.template_key);
+  if (purpose && !msg.vars?.link) {
+    const entityId = purpose === "payment" || purpose === "documents" ? patient.id : msg.related_id;
+    if (entityId) {
+      const { token, sha256 } = await newLinkToken();
+      const { error } = await db.from("patient_access_tokens").insert({
+        org_id: msg.org_id, patient_id: patient.id, purpose, entity_id: entityId,
+        token_sha256: sha256, expires_at: linkExpiry(purpose, new Date()).toISOString(),
+      });
+      if (error) throw error;
+      ctx.link = linkUrl(env("PATIENT_WEB_URL"), token);
+    }
+  }
+
+  const vars = messageVars(ctx);
+  const payload = templateMessage({
+    to: msg.to_phone, templateName: template.wa_template_name, language: template.language, body: template.body_preview, vars,
+  });
+  const sent = await sendWhatsApp(payload);
+  // The rendered body keeps the link out of the log: it is a key to the patient's page.
+  const body = renderTemplate(template.body_preview, { ...vars, ...(vars.link ? { link: "[link]" } : {}) });
+  await db.from("message_log").update({
+    status: "sent", provider_message_id: sent.id || null, body, error: null, updated_at: new Date().toISOString(),
+  }).eq("id", msg.id);
+  return "sent";
+}

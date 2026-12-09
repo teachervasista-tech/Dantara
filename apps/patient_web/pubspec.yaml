@@ -1,0 +1,28 @@
+name: dantara_patient_web
+description: Dantara patient web pages opened from WhatsApp links (/p/<token>).
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  dantara_core:
+    path: ../../packages/core
+  dantara_ui:
+    path: ../../packages/ui
+  http: ^1.6.0
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

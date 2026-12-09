@@ -1,0 +1,36 @@
+# Minimal config; `supabase init` defaults fill in the rest.
+# Production project must be created in region ap-south-1 (Mumbai) for data residency.
+project_id = "dantara"
+
+[api]
+schemas = ["public", "graphql_public"]
+
+[db]
+major_version = 15
+
+# Local only: `supabase db reset` loads made-up pilot data (see seed.sql).
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+site_url = "http://localhost:3000"
+enable_signup = true
+
+[auth.sms]
+enable_signup = true
+
+# Edge functions reached without a Supabase session: the patient page (token +
+# one-time code) and the Razorpay / WhatsApp webhooks (signature checked).
+[functions.patient-link]
+verify_jwt = false
+
+[functions.payment-webhook]
+verify_jwt = false
+
+[functions.whatsapp-webhook]
+verify_jwt = false
+
+# Called by pg_cron; the function itself checks for the service role key.
+[functions.whatsapp-send]
+verify_jwt = false

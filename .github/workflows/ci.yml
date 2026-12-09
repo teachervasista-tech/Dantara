@@ -1,0 +1,69 @@
+# Checks every push and pull request: Dart/Flutter analysis and tests, the
+# edge-function helpers, and the database migrations with their pgTAP tests.
+# Pin these actions to commit SHAs before the repository goes public.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Core (pure Dart)
+        working-directory: packages/core
+        run: dart analyze --fatal-infos && dart test
+      - name: UI package
+        working-directory: packages/ui
+        run: flutter analyze --fatal-infos
+      - name: Clinic app
+        working-directory: apps/clinic
+        run: flutter analyze --fatal-infos && flutter test
+      - name: Patient web
+        working-directory: apps/patient_web
+        run: flutter analyze --fatal-infos && flutter test
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Shared helpers (signatures, tokens, phone numbers)
+        run: node --experimental-strip-types --test supabase/functions/_shared/shared.test.ts
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check the functions
+        run: deno check supabase/functions/*/index.ts
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start Postgres, apply migrations and seed
+        run: supabase db start
+      - name: pgTAP tests
+        run: supabase test db
