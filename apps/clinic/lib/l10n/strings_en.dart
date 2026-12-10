@@ -2358,6 +2358,21 @@ class L10nEn extends L10n {
   String get appLanguageHelp => 'For the staff app on this device. Bills and prescriptions stay in English.';
 
   @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get appearanceHelp => 'Light or dark screens on this device. Printed documents stay white.';
+
+  @override
+  String get appearanceDevice => 'Device';
+
+  @override
+  String get appearanceLight => 'Light';
+
+  @override
+  String get appearanceDark => 'Dark';
+
+  @override
   String pageNotFound(String address) {
     return 'Page not found: $address';
   }

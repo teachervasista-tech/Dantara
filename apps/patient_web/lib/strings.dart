@@ -19,6 +19,10 @@ class S {
   String _t(String en, String hi, String te) => switch (lang) { Lang.en => en, Lang.hi => hi, Lang.te => te };
 
   String get language => _t('Language', 'भाषा', 'భాష');
+  String get appearance => _t('Light or dark screen', 'लाइट या डार्क स्क्रीन', 'లైట్ లేదా డార్క్ స్క్రీన్');
+  String get appearanceDevice => _t('Same as device', 'डिवाइस जैसा', 'డివైస్ లాగా');
+  String get appearanceLight => _t('Light', 'लाइट', 'లైట్');
+  String get appearanceDark => _t('Dark', 'डार्क', 'డార్క్');
   String get noToken => _t('Please open the link your clinic sent you on WhatsApp.',
       'कृपया वह लिंक खोलें जो आपके क्लिनिक ने WhatsApp पर भेजा है।',
         'దయచేసి మీ క్లినిక్ WhatsAppలో పంపిన లింక్‌ను తెరవండి.');

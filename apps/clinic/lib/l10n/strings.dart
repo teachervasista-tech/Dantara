@@ -4253,6 +4253,36 @@ abstract class L10n {
   /// **'For the staff app on this device. Bills and prescriptions stay in English.'**
   String get appLanguageHelp;
 
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @appearanceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Light or dark screens on this device. Printed documents stay white.'**
+  String get appearanceHelp;
+
+  /// No description provided for @appearanceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get appearanceDevice;
+
+  /// No description provided for @appearanceLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceLight;
+
+  /// No description provided for @appearanceDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceDark;
+
   /// No description provided for @pageNotFound.
   ///
   /// In en, this message translates to:

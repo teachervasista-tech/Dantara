@@ -96,6 +96,10 @@ select cron.schedule('dantara-whatsapp-send', '* * * * *', $
 $);
 ```
 
+## Light and dark
+
+Both apps follow the device until someone chooses Light or Dark: staff in Settings → Appearance, patients from the sun or moon icon at the top of the page. The choice is kept on that device or browser only. Printed documents do not change.
+
 ## Languages
 
 Each patient has a language (English, Telugu or Hindi), chosen at registration and changeable on their record. It decides how patient pages open and which messages they get. Bills and all PDFs are in English.

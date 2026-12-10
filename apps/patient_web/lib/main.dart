@@ -15,9 +15,11 @@ export 'link_screen.dart' show PatientLinkScreen;
 ///
 /// Build with --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...;
 /// without them it runs on demo data (try /p/demo-plan or /p/demo-documents, code 123456).
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy(); // /p/<token>, not /#/p/<token>
   installErrorHandlers();
+  await loadThemeMode();
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
   final api = url.isEmpty ? DemoPatientLinkApi(names: DemoPatientLinkApi.teluguNames) : HttpPatientLinkApi(supabaseUrl: url, publishableKey: key);
@@ -38,15 +40,19 @@ class PatientWebApp extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Dantara',
-        theme: DantaraTheme.light(),
-        darkTheme: DantaraTheme.dark(),
-        debugShowCheckedModeBanner: false,
-        // One page per link. The default would also open "/" and "/p" under
-        // it, which put a back arrow on the page leading to an empty one.
-        onGenerateInitialRoutes: (route) => [_page(RouteSettings(name: route))],
-        onGenerateRoute: _page,
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: appThemeMode,
+        builder: (context, themeMode, _) => MaterialApp(
+          title: 'Dantara',
+          theme: DantaraTheme.light(),
+          darkTheme: DantaraTheme.dark(),
+          themeMode: themeMode,
+          debugShowCheckedModeBanner: false,
+          // One page per link. The default would also open "/" and "/p" under
+          // it, which put a back arrow on the page leading to an empty one.
+          onGenerateInitialRoutes: (route) => [_page(RouteSettings(name: route))],
+          onGenerateRoute: _page,
+        ),
       );
 
   Route<void> _page(RouteSettings settings) => MaterialPageRoute(

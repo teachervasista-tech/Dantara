@@ -1485,6 +1485,11 @@
   },
   "appLanguage": "Language",
   "appLanguageHelp": "For the staff app on this device. Bills and prescriptions stay in English.",
+  "appearance": "Appearance",
+  "appearanceHelp": "Light or dark screens on this device. Printed documents stay white.",
+  "appearanceDevice": "Device",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark",
   "pageNotFound": "Page not found: {address}",
   "@pageNotFound": {
     "placeholders": {

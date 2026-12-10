@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Every text of the patient pages, with X, Y as the filled-in values.
 List<String> texts(S s) => [
-  s.language, s.noToken, s.loading, s.tryAgain, s.hello(''), s.hello('X1'), s.callClinic('X1'),
+  s.language, s.appearance, s.appearanceDevice, s.appearanceLight, s.appearanceDark, s.noToken, s.loading, s.tryAgain, s.hello(''), s.hello('X1'), s.callClinic('X1'),
   s.otpTitle, s.otpExplain('X1'), s.sendCode, s.resendCode, s.codeSent('sms'), s.codeSent('whatsapp'), s.enterCode, s.verify,
   s.yourAppointment, s.withDentist('X1'), s.confirm, s.reschedule, s.cancel, s.cancelAsk, s.yesCancel, s.keep,
   s.rescheduleRequested, s.cannotChange,

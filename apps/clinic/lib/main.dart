@@ -14,6 +14,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installErrorHandlers();
   await loadAppLanguage();
+  await loadThemeMode();
   if (AppConfig.demoMode) {
     runApp(
       ProviderScope(overrides: [repositoryProvider.overrideWithValue(DemoRepository())], child: const DantaraApp()),
@@ -29,15 +30,19 @@ class _GatedApp extends StatelessWidget {
   const _GatedApp();
   @override
   Widget build(BuildContext context) => LanguageScope(
-    builder: (context, locale) => MaterialApp(
-      title: 'Dantara',
-      locale: locale,
-      localizationsDelegates: L10n.localizationsDelegates,
-      supportedLocales: L10n.supportedLocales,
-      theme: DantaraTheme.light(),
-      darkTheme: DantaraTheme.dark(),
-      debugShowCheckedModeBanner: false,
-      home: const AuthGate(child: DantaraApp()),
+    builder: (context, locale) => ValueListenableBuilder(
+      valueListenable: appThemeMode,
+      builder: (context, themeMode, _) => MaterialApp(
+        title: 'Dantara',
+        locale: locale,
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        theme: DantaraTheme.light(),
+        darkTheme: DantaraTheme.dark(),
+        themeMode: themeMode,
+        debugShowCheckedModeBanner: false,
+        home: const AuthGate(child: DantaraApp()),
+      ),
     ),
   );
 }
@@ -53,15 +58,19 @@ class _DantaraAppState extends State<DantaraApp> {
 
   @override
   Widget build(BuildContext context) => LanguageScope(
-    builder: (context, locale) => MaterialApp.router(
-      title: 'Dantara',
-      locale: locale,
-      localizationsDelegates: L10n.localizationsDelegates,
-      supportedLocales: L10n.supportedLocales,
-      theme: DantaraTheme.light(),
-      darkTheme: DantaraTheme.dark(),
-      debugShowCheckedModeBanner: false,
-      routerConfig: _router,
+    builder: (context, locale) => ValueListenableBuilder(
+      valueListenable: appThemeMode,
+      builder: (context, themeMode, _) => MaterialApp.router(
+        title: 'Dantara',
+        locale: locale,
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        theme: DantaraTheme.light(),
+        darkTheme: DantaraTheme.dark(),
+        themeMode: themeMode,
+        debugShowCheckedModeBanner: false,
+        routerConfig: _router,
+      ),
     ),
   );
 }
