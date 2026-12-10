@@ -1,6 +1,7 @@
 # Checks every push and pull request: Dart/Flutter analysis and tests, the
 # edge-function helpers, and the database migrations with their pgTAP tests.
-# Pin these actions to commit SHAs before the repository goes public.
+# Actions are pinned to commit SHAs: a tag can be moved to other code, a SHA
+# cannot. To update one, change the SHA and the version beside it together.
 name: CI
 
 on:
@@ -20,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           # Same version as development; bump both together.
           flutter-version: 3.47.2
@@ -33,7 +34,7 @@ jobs:
         run: dart analyze --fatal-infos && dart test
       - name: UI package
         working-directory: packages/ui
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --fatal-infos && flutter test
       - name: Clinic app
         working-directory: apps/clinic
         run: flutter analyze --fatal-infos && flutter test
@@ -45,13 +46,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
       - name: Shared helpers (signatures, tokens, phone numbers)
         run: node --experimental-strip-types --test supabase/functions/_shared/shared.test.ts
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
       - name: Type-check the functions
@@ -62,8 +63,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: latest
       - name: Start Postgres, apply migrations and seed
