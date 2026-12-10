@@ -41,10 +41,16 @@ class PatientWebApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'Dantara',
         theme: DantaraTheme.light(),
+        darkTheme: DantaraTheme.dark(),
         debugShowCheckedModeBanner: false,
-        onGenerateRoute: (settings) => MaterialPageRoute(
-          builder: (_) => PatientLinkScreen(token: tokenFrom(settings.name), api: api, openUrl: openUrl),
-          settings: settings,
-        ),
+        // One page per link. The default would also open "/" and "/p" under
+        // it, which put a back arrow on the page leading to an empty one.
+        onGenerateInitialRoutes: (route) => [_page(RouteSettings(name: route))],
+        onGenerateRoute: _page,
+      );
+
+  Route<void> _page(RouteSettings settings) => MaterialPageRoute(
+        builder: (_) => PatientLinkScreen(token: tokenFrom(settings.name), api: api, openUrl: openUrl),
+        settings: settings,
       );
 }

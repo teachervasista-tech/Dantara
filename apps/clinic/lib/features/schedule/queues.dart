@@ -1,4 +1,5 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -58,7 +59,11 @@ class WaitlistTab extends ConsumerWidget {
       body: asyncView(
         entries,
         (list) => list.isEmpty
-            ? const Center(child: Text('Nobody is waiting.'))
+            ? const EmptyState(
+                icon: Icons.playlist_add_check,
+                title: 'Nobody is waiting.',
+                message: 'Add patients who want an earlier slot, then book them when one opens.',
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
@@ -109,7 +114,7 @@ class RecallsTab extends ConsumerWidget {
     final today = ref.watch(clockProvider)();
     return asyncView(recalls, (list) {
       final open = list.where((r) => r.isOpen).toList();
-      if (open.isEmpty) return const Center(child: Text('No recalls due.'));
+      if (open.isEmpty) return const EmptyState(icon: Icons.notifications_none, title: 'No recalls due.');
       final groups = {
         for (final b in RecallBucket.values) b: open.where((r) => recallBucket(r.dueDate, today) == b).toList(),
       };

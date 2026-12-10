@@ -1,4 +1,5 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,7 +29,11 @@ class VisitsTab extends ConsumerWidget {
       body: asyncView(
         encounters,
         (list) => list.isEmpty
-            ? const Center(child: Text('No visit notes yet.'))
+            ? const EmptyState(
+                icon: Icons.note_alt_outlined,
+                title: 'No visit notes yet.',
+                message: 'Start a note to record the complaint, findings and treatment.',
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
@@ -53,10 +58,10 @@ class VisitsTab extends ConsumerWidget {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: Chip(
-                          label: Text(e.isSigned ? 'Signed' : 'Draft'),
-                          avatar: Icon(e.isSigned ? Icons.lock_outline : Icons.edit_outlined, size: 16),
-                          visualDensity: VisualDensity.compact,
+                        trailing: StatusPill(
+                          label: e.isSigned ? 'Signed' : 'Draft',
+                          tone: e.isSigned ? StatusTone.success : StatusTone.waiting,
+                          icon: e.isSigned ? Icons.lock_outline : Icons.edit_outlined,
                         ),
                         onTap: () => context.go('/patients/${patient.id}/visits/${e.id}'),
                       ),

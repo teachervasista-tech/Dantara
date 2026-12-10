@@ -82,6 +82,7 @@ class NewAttachment {
     this.teeth = const [],
     this.caption = '',
     this.encounterId,
+    this.thumbnail,
   });
   final String patientId;
   final String fileName;
@@ -90,6 +91,9 @@ class NewAttachment {
   final List<Tooth> teeth;
   final String caption;
   final String? encounterId;
+
+  /// A small PNG for lists, when one could be made. Losing it never fails the upload.
+  final Uint8List? thumbnail;
 }
 
 /// Everything the clinic app reads and writes. Implemented by [DemoRepository]
@@ -155,6 +159,9 @@ abstract interface class ClinicRepository {
   Future<List<Attachment>> attachments(String patientId);
   Future<Attachment> uploadAttachment(NewAttachment attachment);
   Future<Uint8List> attachmentBytes(Attachment attachment);
+
+  /// The small picture saved with the file, or null if it has none.
+  Future<Uint8List?> attachmentThumbnail(Attachment attachment);
 
   /// Marks a plan item done (optionally during a visit) and charts the result.
   Future<void> completePlanItem(String patientId, PlanItem item, {String? encounterId});

@@ -1,10 +1,12 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
 import '../common/formatting.dart';
+import '../common/page.dart';
 import 'booking_sheet.dart';
 import 'day_grid.dart';
 import 'queues.dart';
@@ -37,37 +39,35 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> with SingleTick
         ?.where((r) => r.isOpen && recallBucket(r.dueDate, today) != RecallBucket.later)
         .length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Schedule'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.invalidate(chairsProvider);
-              invalidateSchedule(ref);
-            },
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: [
-            const Tab(text: 'Day'),
-            const Tab(text: 'Week'),
-            Tab(text: 'Waitlist${waiting == null || waiting == 0 ? '' : ' ($waiting)'}'),
-            Tab(text: 'Recalls${recallsDue == null || recallsDue == 0 ? '' : ' ($recallsDue)'}'),
-          ],
+    return PageScaffold(
+      title: 'Schedule',
+      actions: [
+        IconButton(
+          tooltip: 'Refresh',
+          icon: const Icon(Icons.refresh),
+          onPressed: () {
+            ref.invalidate(chairsProvider);
+            invalidateSchedule(ref);
+          },
         ),
-      ),
-      floatingActionButton: _tabs.index <= 1
-          ? FloatingActionButton.extended(
-              heroTag: 'schedule-book',
+      ],
+      primary: _tabs.index <= 1
+          ? PageAction(
               onPressed: () => showBookingSheet(context, day: day.isBefore(dateOnly(today)) ? today : day),
-              icon: const Icon(Icons.add),
-              label: const Text('Book'),
+              icon: Icons.add,
+              label: 'Book',
             )
           : null,
+      bottom: TabBar(
+        controller: _tabs,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        tabs: [
+          const Tab(text: 'Day'),
+          const Tab(text: 'Week'),
+          Tab(text: 'Waitlist${waiting == null || waiting == 0 ? '' : ' ($waiting)'}'),
+          Tab(text: 'Recalls${recallsDue == null || recallsDue == 0 ? '' : ' ($recallsDue)'}'),
+        ],
+      ),
       body: TabBarView(
         controller: _tabs,
         physics: const NeverScrollableScrollPhysics(), // horizontal drags belong to the grid
@@ -157,10 +157,41 @@ class _DateBar extends ConsumerWidget {
               selected: {mode!},
               onSelectionChanged: (s) => onMode!(s.first),
             ),
+          if (mode != null && ScreenSize.of(context) == ScreenSize.expanded) const _ColourKey(),
         ],
       ),
     );
   }
+}
+
+/// What the block colours on the day grid mean.
+class _ColourKey extends StatelessWidget {
+  const _ColourKey();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 12),
+    child: Wrap(
+      spacing: 12,
+      children: [
+        for (final s in const [
+          AppointmentStatus.booked,
+          AppointmentStatus.confirmed,
+          AppointmentStatus.arrived,
+          AppointmentStatus.inChair,
+          AppointmentStatus.completed,
+        ])
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(statusIcon(s), size: 16, color: statusColors(context, s).foreground),
+              const SizedBox(width: 4),
+              Text(statusLabel(s), style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+      ],
+    ),
+  );
 }
 
 class _DayTab extends ConsumerWidget {

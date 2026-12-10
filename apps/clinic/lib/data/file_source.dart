@@ -16,6 +16,22 @@ typedef PickFile = Future<PickedFile?> Function(FileSourceKind source);
 
 final pickFileProvider = Provider<PickFile>((ref) => _pick);
 
+/// Saves a file where the user chooses; on the web, downloads it. False when
+/// they cancel. Overridden in tests.
+typedef SaveFile = Future<bool> Function(Uint8List bytes, String name, String mimeType);
+
+final saveFileProvider = Provider<SaveFile>((ref) => _save);
+
+Future<bool> _save(Uint8List bytes, String name, String mimeType) async {
+  final saved = await FilePicker.saveFile(fileName: safeFileName(name), bytes: bytes, mimeType: mimeType);
+  // Browsers do not say where a download went.
+  return kIsWeb || saved != null;
+}
+
+/// [name] without the characters Windows and Android refuse, such as the
+/// slashes in an invoice number.
+String safeFileName(String name) => name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]+'), '-').trim();
+
 /// The camera is offered on phones and tablets; the web console uses files.
 bool get cameraAvailable => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 

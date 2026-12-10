@@ -115,6 +115,9 @@ class DelegatingRepository implements ClinicRepository {
   Future<Uint8List> attachmentBytes(Attachment attachment) => inner.attachmentBytes(attachment);
 
   @override
+  Future<Uint8List?> attachmentThumbnail(Attachment attachment) => inner.attachmentThumbnail(attachment);
+
+  @override
   Future<void> completePlanItem(String patientId, PlanItem item, {String? encounterId}) =>
       inner.completePlanItem(patientId, item, encounterId: encounterId);
 

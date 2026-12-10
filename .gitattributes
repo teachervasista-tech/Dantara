@@ -1,0 +1,3 @@
+# Byte-exact files: line-ending conversion would damage them.
+*.pdf binary
+apps/clinic/web/pdfjs/** -text

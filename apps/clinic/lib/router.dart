@@ -26,9 +26,13 @@ GoRouter buildRouter() => GoRouter(
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AdaptiveShell(shell: shell),
+      // Same order as the destinations in AdaptiveShell.
       branches: [
         StatefulShellBranch(
           routes: [GoRoute(path: '/today', builder: (_, _) => const TodayScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen())],
         ),
         StatefulShellBranch(
           routes: [
@@ -39,7 +43,11 @@ GoRouter buildRouter() => GoRouter(
                 GoRoute(path: 'new', builder: (_, _) => const RegisterPatientScreen()),
                 GoRoute(
                   path: ':id',
-                  builder: (_, s) => PatientScreen(patientId: s.pathParameters['id']!),
+                  builder: (_, s) => PatientScreen(
+                    patientId: s.pathParameters['id']!,
+                    tab: PatientTab.values.asNameMap()[s.uri.queryParameters['tab']],
+                    request: s.extra,
+                  ),
                   routes: [
                     GoRoute(
                       path: 'visits/:eid',
@@ -66,9 +74,6 @@ GoRouter buildRouter() => GoRouter(
               ],
             ),
           ],
-        ),
-        StatefulShellBranch(
-          routes: [GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen())],
         ),
         StatefulShellBranch(
           routes: [

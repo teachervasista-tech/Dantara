@@ -3,11 +3,13 @@ import 'package:dantara_ui/pdf.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/printing.dart';
 import '../../data/providers.dart';
+import '../common/document_preview.dart';
+import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
 import 'files_tab.dart';
 import 'prescription_sheet.dart';
+import 'upload.dart';
 import 'visits_tab.dart';
 
 /// A visit note: complaint, diagnosis, treatment done (ticking plan items),
@@ -62,7 +64,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
       if (!mounted) return;
       setState(() => _show(enc, dentists));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
     }
   }
 
@@ -204,17 +206,17 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
     ref.invalidate(prescriptionsProvider(patient.id));
   }
 
-  Future<void> _print(Patient patient, Prescription rx) async {
-    final clinic = await ref.read(clinicProfileProvider.future);
-    final bytes = await buildPrescriptionPdf(
-      clinic: clinic,
+  Future<void> _print(Patient patient, Prescription rx) => previewDocument(
+    context,
+    name: 'Prescription ${patient.fullName}',
+    load: () async => buildPrescriptionPdf(
+      clinic: await ref.read(clinicProfileProvider.future),
       patient: patient,
       prescription: rx,
       today: ref.read(clockProvider)(),
       theme: await ref.read(pdfThemeProvider.future),
-    );
-    await ref.read(printPdfProvider)(bytes, 'Prescription ${patient.fullName}');
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -415,17 +417,18 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                 Row(
                   children: [
                     Expanded(child: Text('Photos and X-rays', style: text.titleMedium)),
-                    TextButton.icon(
-                      key: const Key('attach'),
-                      onPressed: () async {
-                        final id = await _ensureSaved();
-                        if (id != null && context.mounted) {
-                          await uploadFlow(context, ref, patientId: patient.id, encounterId: id);
-                        }
-                      },
-                      icon: const Icon(Icons.attach_file),
-                      label: const Text('Attach'),
-                    ),
+                    if (canAddFiles(ref.watch(meProvider).value?.role))
+                      TextButton.icon(
+                        key: const Key('attach'),
+                        onPressed: () async {
+                          final id = await _ensureSaved();
+                          if (id != null && context.mounted) {
+                            await uploadFlow(context, ref, patientId: patient.id, encounterId: id);
+                          }
+                        },
+                        icon: const Icon(Icons.attach_file),
+                        label: const Text('Attach'),
+                      ),
                   ],
                 ),
                 if (files.isNotEmpty)
@@ -433,7 +436,13 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                     height: 130,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
-                      children: [for (final f in files) SizedBox(width: 130, child: AttachmentTile(attachment: f))],
+                      children: [
+                        for (final f in files)
+                          SizedBox(
+                            width: 130,
+                            child: AttachmentTile(attachment: f, siblings: files),
+                          ),
+                      ],
                     ),
                   ),
                 if (enc.addenda.isNotEmpty) ...[

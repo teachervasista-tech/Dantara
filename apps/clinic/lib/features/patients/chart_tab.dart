@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../clinical/files_tab.dart';
 import '../common/formatting.dart';
 
 /// Suggested procedure for a planned condition, by catalogue code.
@@ -26,13 +27,20 @@ class ChartTab extends ConsumerStatefulWidget {
 
 class _ChartTabState extends ConsumerState<ChartTab> {
   var _dentition = Dentition.adult;
+  final _chartScroll = ScrollController();
+
+  @override
+  void dispose() {
+    _chartScroll.dispose();
+    super.dispose();
+  }
 
   Future<void> _onTap(Tooth tooth, ToothSurface surface) async {
     final result = await showModalBottomSheet<_ChartEntry>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _FindingSheet(tooth: tooth, initialSurface: surface),
+      builder: (_) => _FindingSheet(patientId: widget.patientId, tooth: tooth, initialSurface: surface),
     );
     if (result == null) return;
     final repo = ref.read(repositoryProvider);
@@ -99,7 +107,26 @@ class _ChartTabState extends ConsumerState<ChartTab> {
             ),
           ),
           const SizedBox(height: 16),
-          Odontogram(findings: list, dentition: _dentition, onTap: _onTap, toothSize: 44),
+          if (ScreenSize.of(context) == ScreenSize.compact) ...[
+            // Shrunk to fit a phone, a tooth is 20 px wide: too small to tap
+            // the right surface. Full size and swipe instead.
+            Scrollbar(
+              controller: _chartScroll,
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                controller: _chartScroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Odontogram(findings: list, dentition: _dentition, onTap: _onTap, toothSize: 44),
+              ),
+            ),
+            Text(
+              'Swipe the chart to see all teeth.',
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+          ] else
+            Odontogram(findings: list, dentition: _dentition, onTap: _onTap, toothSize: 44),
           const SizedBox(height: 12),
           const _Legend(),
           const Divider(height: 32),
@@ -110,7 +137,7 @@ class _ChartTabState extends ConsumerState<ChartTab> {
               dense: true,
               leading: CircleAvatar(radius: 6, backgroundColor: findingColor(f)),
               title: Text(f.label),
-              subtitle: Text('${f.tooth.name} · ${f.status.name}'),
+              subtitle: Text('${f.tooth.name} · ${_statusWords[f.status]}'),
               trailing: f.id == null
                   ? null
                   : IconButton(
@@ -126,12 +153,19 @@ class _ChartTabState extends ConsumerState<ChartTab> {
   }
 }
 
+const _statusWords = {
+  FindingStatus.existing: 'found',
+  FindingStatus.planned: 'treatment planned',
+  FindingStatus.completed: 'done',
+};
+
 class _Legend extends StatelessWidget {
   const _Legend();
   @override
   Widget build(BuildContext context) => Wrap(
     alignment: WrapAlignment.center,
     spacing: 16,
+    runSpacing: 4,
     children: [
       for (final (label, color) in [
         ('Caries', DantaraColors.caries),
@@ -160,7 +194,8 @@ class _ChartEntry {
 }
 
 class _FindingSheet extends ConsumerStatefulWidget {
-  const _FindingSheet({required this.tooth, required this.initialSurface});
+  const _FindingSheet({required this.patientId, required this.tooth, required this.initialSurface});
+  final String patientId;
   final Tooth tooth;
   final ToothSurface initialSurface;
   @override
@@ -195,6 +230,7 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${t.fdi} · ${t.name}', style: text.titleLarge),
+            _ToothFiles(patientId: widget.patientId, tooth: t),
             const SizedBox(height: 16),
             Text('Condition', style: text.labelLarge),
             Wrap(
@@ -305,6 +341,46 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The tooth's X-rays and photos, newest first, so they can be checked while
+/// charting. Nothing is shown when there are none.
+class _ToothFiles extends ConsumerWidget {
+  const _ToothFiles({required this.patientId, required this.tooth});
+  final String patientId;
+  final Tooth tooth;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final files = [
+      for (final a in ref.watch(attachmentsProvider(patientId)).value ?? const <Attachment>[])
+        if (a.teeth.contains(tooth)) a,
+    ];
+    if (files.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        Text('X-rays and photos', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 4),
+        SizedBox(
+          key: const Key('tooth-files'),
+          // Room for the two-line label at larger text sizes.
+          height: 96 + MediaQuery.textScalerOf(context).scale(64),
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final a in files)
+                SizedBox(
+                  width: 168,
+                  child: AttachmentTile(attachment: a, siblings: files),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dantara_core/dantara_core.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import 'repository.dart';
 
@@ -59,6 +60,10 @@ class DemoRepository implements ClinicRepository {
   final _prescriptions = <String, Prescription>{};
   final _attachments = <String, Attachment>{};
   final _files = <String, Uint8List>{};
+  final _thumbnails = <String, Uint8List>{};
+
+  /// Sample files loaded from the app's assets when first opened.
+  final _demoAssets = <String, String>{};
 
   /// 1×1 PNG used as a stand-in image in demo mode.
   static final samplePng = base64Decode(
@@ -122,7 +127,8 @@ class DemoRepository implements ClinicRepository {
       price: Money(600000),
       minutes: 60,
       followUpDays: 14,
-      aftercare: 'Do not eat until the numbness wears off.\n'
+      aftercare:
+          'Do not eat until the numbness wears off.\n'
           'Avoid chewing hard food on this tooth until the crown or final filling is done.\n'
           'Mild soreness for a few days is normal.\n'
           'Call the clinic if the temporary filling falls out, or if you have swelling or severe pain.',
@@ -142,7 +148,8 @@ class DemoRepository implements ClinicRepository {
       category: 'surgical',
       price: Money(100000),
       followUpDays: 7,
-      aftercare: 'Keep biting on the gauze for 30–45 minutes, then remove it gently.\n'
+      aftercare:
+          'Keep biting on the gauze for 30–45 minutes, then remove it gently.\n'
           'Do not spit, rinse or use a straw for 24 hours.\n'
           'Eat soft, cool food today and chew on the other side.\n'
           'From tomorrow, rinse gently with warm salt water after meals.\n'
@@ -325,20 +332,40 @@ class DemoRepository implements ClinicRepository {
       prescriberRegistration: 'A-12345',
       items: [drugTemplates[7], drugTemplates[2]],
     );
-    final att = _id('at');
-    _attachments[att] = Attachment(
-      id: att,
-      patientId: ids[0],
-      kind: AttachmentKind.iopa,
-      fileName: 'iopa-36-postop.png',
-      mimeType: 'image/png',
-      createdAt: _day(0, 10, 15),
+    void file(String name, AttachmentKind kind, DateTime at, String caption, int size, {List<Tooth> teeth = const []}) {
+      final id = _id('at');
+      _attachments[id] = Attachment(
+        id: id,
+        patientId: ids[0],
+        kind: kind,
+        fileName: name,
+        mimeType: mimeFromFileName(name),
+        createdAt: at,
+        teeth: teeth,
+        caption: caption,
+        encounterId: kind == AttachmentKind.iopa ? enc : null,
+        sizeBytes: size,
+      );
+      _demoAssets[id] = 'assets/demo/$name';
+    }
+
+    file(
+      'iopa-36-postop.jpg',
+      AttachmentKind.iopa,
+      _day(0, 10, 15),
+      'After root canal (sample)',
+      32529,
       teeth: [Tooth(36)],
-      caption: 'Post-obturation IOPA',
-      encounterId: enc,
-      sizeBytes: samplePng.length,
     );
-    _files[att] = samplePng;
+    file(
+      'iopa-36-preop.jpg',
+      AttachmentKind.iopa,
+      _day(0, 9, 35),
+      'Before root canal (sample)',
+      33040,
+      teeth: [Tooth(36)],
+    );
+    file('sample-blood-report.pdf', AttachmentKind.document, _day(-34, 16, 5), 'Blood report (sample)', 2914);
     // The RCT was planned, accepted and done today; it is ready to bill.
     final rctPlan = _id('tp');
     _planPatient[rctPlan] = ids[0];
@@ -788,11 +815,25 @@ class DemoRepository implements ClinicRepository {
     );
     _attachments[id] = a;
     _files[id] = n.bytes;
+    if (n.thumbnail case final small?) _thumbnails[id] = small;
     return a;
   }
 
   @override
-  Future<Uint8List> attachmentBytes(Attachment a) async => _files[a.id] ?? (throw StateError('File missing'));
+  Future<Uint8List> attachmentBytes(Attachment a) async {
+    if (_files[a.id] case final bytes?) return bytes;
+    final asset = _demoAssets[a.id] ?? (throw StateError('File missing'));
+    final data = await rootBundle.load(asset);
+    return _files[a.id] = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  @override
+  Future<Uint8List?> attachmentThumbnail(Attachment a) async {
+    if (_thumbnails[a.id] case final small?) return small;
+    if (a.isImage || !_demoAssets.containsKey(a.id)) return null;
+    final data = await rootBundle.load('${_demoAssets[a.id]}_thumb.png');
+    return _thumbnails[a.id] = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
 
   // ---------------------------------------------------------- treatment plans
 
@@ -1183,7 +1224,8 @@ class DemoRepository implements ClinicRepository {
     MessageTemplate(
       kind: MessageKind.appointmentReminder,
       waTemplateName: 'appt_reminder_v1',
-      smsBody: 'Reminder: {{name}}, your dental appointment at {{clinic}} is on {{datetime}}. Confirm or change: {{link}}',
+      smsBody:
+          'Reminder: {{name}}, your dental appointment at {{clinic}} is on {{datetime}}. Confirm or change: {{link}}',
       body: 'Reminder: {{name}}, you have a dental appointment at {{clinic}} on {{datetime}}. Reply 1 to confirm.',
     ),
     MessageTemplate(
@@ -1195,7 +1237,8 @@ class DemoRepository implements ClinicRepository {
     MessageTemplate(
       kind: MessageKind.postOp,
       waTemplateName: 'post_op_v1',
-      smsBody: 'Care instructions after your {{procedure}} at {{clinic}}: {{link}} Call {{phone}} if you have concerns.',
+      smsBody:
+          'Care instructions after your {{procedure}} at {{clinic}}: {{link}} Call {{phone}} if you have concerns.',
       body: 'Care instructions after your {{procedure}} today: {{link}}. Call {{phone}} if you have concerns.',
     ),
     MessageTemplate(

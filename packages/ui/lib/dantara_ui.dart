@@ -5,3 +5,4 @@ export 'src/odontogram/odontogram.dart';
 export 'src/odontogram/tooth_geometry.dart' show Side, sideOf, surfaceAt, surfaceForSide;
 export 'src/errors.dart';
 export 'src/theme.dart';
+export 'src/widgets.dart';

@@ -84,6 +84,17 @@ class S {
         _ => _t('The clinic is updating this plan. They will send you a new link.', 'क्लिनिक यह योजना बदल रहा है। वे आपको नया लिंक भेजेंगे।'),
       };
 
+  /// What is missing before the plan can be approved, or null when nothing is.
+  String? stillNeeded({required bool treatment, required bool agreement, required bool name}) {
+    if (treatment) return _t('Tick at least one treatment to approve.', 'मंज़ूरी के लिए कम से कम एक इलाज चुनें।');
+    if (agreement && name) {
+      return _t('To approve, tick "I agree" and type your full name.', 'मंज़ूरी के लिए "मैं सहमत हूँ" पर निशान लगाएँ और अपना पूरा नाम लिखें।');
+    }
+    if (agreement) return _t('To approve, tick "I agree".', 'मंज़ूरी के लिए "मैं सहमत हूँ" पर निशान लगाएँ।');
+    if (name) return _t('To approve, type your full name.', 'मंज़ूरी के लिए अपना पूरा नाम लिखें।');
+    return null;
+  }
+
   // Payment
   String get yourBills => _t('Your bills', 'आपके बिल');
   String amountDue(String amount) => _t('$amount due', '$amount बकाया');

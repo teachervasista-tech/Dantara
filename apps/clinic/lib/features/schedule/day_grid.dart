@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
 import '../common/formatting.dart';
@@ -14,7 +16,7 @@ enum GridMode { chairs, dentists }
 const _pxPerMinute = 2.0;
 const _gutter = 56.0;
 const _headerHeight = 40.0;
-const _minColumnWidth = 170.0;
+const _minColumnWidth = 150.0;
 
 class _GridColumn {
   const _GridColumn({required this.key, required this.label, required this.appointments, this.chair, this.dentist});
@@ -49,6 +51,11 @@ class DayGrid extends ConsumerStatefulWidget {
 class _DayGridState extends ConsumerState<DayGrid> {
   late final ScrollController _vertical;
 
+  // The chair names sit above the grid and follow it sideways, while the time
+  // column stays put.
+  final _headers = ScrollController();
+  final _across = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -56,15 +63,21 @@ class _DayGridState extends ConsumerState<DayGrid> {
     final now = ref.read(clockProvider)();
     var offset = 0.0;
     if (dateOnly(now) == widget.day) {
-      final minute = now.hour * 60 + now.minute - 45;
+      // Far enough back to show the names of visits under way.
+      final minute = now.hour * 60 + now.minute - 75;
       offset = math.max(0, (minute - hours.firstMinute) * _pxPerMinute);
     }
     _vertical = ScrollController(initialScrollOffset: offset);
+    _across.addListener(() {
+      if (_headers.hasClients) _headers.jumpTo(_across.offset);
+    });
   }
 
   @override
   void dispose() {
     _vertical.dispose();
+    _headers.dispose();
+    _across.dispose();
     super.dispose();
   }
 
@@ -128,13 +141,13 @@ class _DayGridState extends ConsumerState<DayGrid> {
     }
     try {
       await ref.read(repositoryProvider).reschedule(a, start, chair);
-      _snack('Moved ${a.patientName} to ${chair.name}, ${timeFormat.format(start)}.');
+      if (mounted) _snack('Moved ${a.patientName} to ${chair.name}, ${timeFormat.format(start)}.');
     } on SlotConflictException catch (e) {
-      _snack('$e');
-    } on StateError catch (e) {
-      _snack(e.message);
+      if (mounted) _snack('$e');
+    } catch (e) {
+      if (mounted) _snack(friendlyError(e));
     }
-    invalidateSchedule(ref);
+    if (mounted) invalidateSchedule(ref);
   }
 
   @override
@@ -146,69 +159,87 @@ class _DayGridState extends ConsumerState<DayGrid> {
     final scheme = Theme.of(context).colorScheme;
 
     if (!hours.isOpenOn(widget.day)) {
-      return const Center(child: Text('The clinic is closed on this day.'));
+      return const EmptyState(
+        icon: Icons.door_front_door_outlined,
+        title: 'The clinic is closed on this day.',
+        message: 'Opening days are in Settings → Chairs and opening hours.',
+      );
     }
 
     return LayoutBuilder(
       builder: (context, box) {
         final colWidth = math.max(_minColumnWidth, (box.maxWidth - _gutter) / math.max(1, columns.length));
-        final totalWidth = math.max(box.maxWidth, _gutter + colWidth * columns.length);
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: totalWidth,
-            height: box.maxHeight,
-            child: Column(
-              children: [
-                SizedBox(
-                  height: _headerHeight,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: _gutter),
-                      for (final c in columns)
-                        SizedBox(
-                          width: colWidth,
-                          child: Center(
-                            child: Text(
-                              '${c.label} · ${c.appointments.where((a) => a.status.blocksChair).length}',
-                              style: Theme.of(context).textTheme.titleSmall,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: scheme.outlineVariant),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _vertical,
-                    child: SizedBox(
-                      height: height,
+        final today = dateOnly(now) == widget.day ? now : null;
+        return Column(
+          children: [
+            SizedBox(
+              height: _headerHeight,
+              child: Row(
+                children: [
+                  const SizedBox(width: _gutter),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _headers,
+                      scrollDirection: Axis.horizontal,
+                      physics: const NeverScrollableScrollPhysics(),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _TimeGutter(hours: hours, height: height),
                           for (final c in columns)
-                            _ColumnView(
-                              key: ValueKey('col-${c.key}'),
-                              column: c,
+                            SizedBox(
                               width: colWidth,
-                              height: height,
-                              hours: hours,
-                              now: dateOnly(now) == widget.day ? now : null,
-                              canDrop: widget.mode == GridMode.chairs && c.chair != null,
-                              onTapMinute: (m) => _book(c, m),
-                              onDrop: (a, m) => _drop(c, a, m),
+                              child: Text(
+                                '${c.label} · ${c.appointments.where((a) => a.status.blocksChair).length}',
+                                style: Theme.of(context).textTheme.titleSmall,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                         ],
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            Divider(height: 1, color: scheme.outlineVariant),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _vertical,
+                child: SizedBox(
+                  height: height,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _TimeGutter(hours: hours, height: height, now: today),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          controller: _across,
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final c in columns)
+                                _ColumnView(
+                                  key: ValueKey('col-${c.key}'),
+                                  column: c,
+                                  width: colWidth,
+                                  height: height,
+                                  hours: hours,
+                                  now: today,
+                                  canDrop: widget.mode == GridMode.chairs && c.chair != null,
+                                  onTapMinute: (m) => _book(c, m),
+                                  onDrop: (a, m) => _drop(c, a, m),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -216,9 +247,10 @@ class _DayGridState extends ConsumerState<DayGrid> {
 }
 
 class _TimeGutter extends StatelessWidget {
-  const _TimeGutter({required this.hours, required this.height});
+  const _TimeGutter({required this.hours, required this.height, this.now});
   final ClinicHours hours;
   final double height;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
@@ -236,6 +268,26 @@ class _TimeGutter extends StatelessWidget {
           ),
         ),
       );
+    }
+    if (now case final now?) {
+      final minute = now.hour * 60 + now.minute;
+      if (minute >= first && minute < hours.lastMinute) {
+        final scheme = Theme.of(context).colorScheme;
+        labels.add(
+          Positioned(
+            top: (minute - first) * _pxPerMinute - 10,
+            right: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              decoration: BoxDecoration(color: scheme.error, borderRadius: BorderRadius.circular(6)),
+              child: Text(
+                DateFormat('h:mm').format(now),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onError),
+              ),
+            ),
+          ),
+        );
+      }
     }
     return SizedBox(
       width: _gutter,
@@ -315,6 +367,15 @@ class _ColumnViewState extends State<_ColumnView> {
                 ),
               ),
             ),
+            // Behind the appointments, so it never crosses a patient's name.
+            if (widget.now case final now?)
+              if (now.hour * 60 + now.minute >= h.firstMinute && now.hour * 60 + now.minute < h.lastMinute)
+                Positioned(
+                  top: (now.hour * 60 + now.minute - h.firstMinute) * _pxPerMinute,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(child: Container(height: 2, color: scheme.error)),
+                ),
             for (final a in widget.column.appointments)
               Builder(
                 builder: (context) {
@@ -337,14 +398,6 @@ class _ColumnViewState extends State<_ColumnView> {
                   );
                 },
               ),
-            if (widget.now case final now?)
-              if (now.hour * 60 + now.minute >= h.firstMinute && now.hour * 60 + now.minute < h.lastMinute)
-                Positioned(
-                  top: (now.hour * 60 + now.minute - h.firstMinute) * _pxPerMinute,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(child: Container(height: 2, color: scheme.error)),
-                ),
           ],
         ),
       ),
@@ -396,16 +449,18 @@ class _BlockBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = appointment;
     final scheme = Theme.of(context).colorScheme;
-    final color = statusColor(a.status, scheme);
+    final colors = statusColors(context, a.status);
     final faded = a.status == AppointmentStatus.noShow;
-    final lines = math.max(1, (height - 6) ~/ 15);
+    final style = Theme.of(context).textTheme.labelSmall!.copyWith(color: scheme.onSurface);
+    final lineHeight = MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    final lines = math.max(1, (height - 4) ~/ lineHeight);
     return Opacity(
       opacity: faded ? 0.5 : 1,
       child: Container(
         decoration: BoxDecoration(
-          color: Color.alphaBlend(color.withValues(alpha: 0.14), scheme.surface),
+          color: colors.background,
           borderRadius: BorderRadius.circular(6),
-          border: Border(left: BorderSide(color: color, width: 4)),
+          border: Border(left: BorderSide(color: colors.foreground, width: 4)),
         ),
         padding: const EdgeInsets.fromLTRB(6, 2, 4, 2),
         child: Text.rich(
@@ -422,7 +477,7 @@ class _BlockBody extends StatelessWidget {
               ),
             ],
           ),
-          style: Theme.of(context).textTheme.bodySmall,
+          style: style,
           maxLines: lines,
           overflow: TextOverflow.ellipsis,
         ),

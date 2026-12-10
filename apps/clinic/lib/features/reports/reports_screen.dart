@@ -1,4 +1,5 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
 import '../common/formatting.dart';
+import '../common/page.dart';
 
 enum _Preset { week, month, last30, custom }
 
@@ -51,32 +53,31 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final today = ref.watch(clockProvider)();
     final period = _period(today);
     final report = ref.watch(reportProvider(period));
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Reports'),
-        actions: [
-          IconButton(
-            key: const Key('copy-csv'),
-            tooltip: 'Copy as CSV (for Excel or your CA)',
-            icon: const Icon(Icons.table_view_outlined),
-            onPressed: report.value == null
-                ? null
-                : () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    await Clipboard.setData(ClipboardData(text: report.value!.toCsv()));
-                    messenger.showSnackBar(
-                      const SnackBar(content: Text('Report copied as CSV. Paste it into a spreadsheet.')),
-                    );
-                  },
-          ),
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(reportProvider(period)),
-          ),
-        ],
-      ),
+    return PageScaffold(
+      title: 'Reports',
+      actions: [
+        IconButton(
+          key: const Key('copy-csv'),
+          tooltip: 'Copy as CSV (for Excel or your CA)',
+          icon: const Icon(Icons.table_view_outlined),
+          onPressed: report.value == null
+              ? null
+              : () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await Clipboard.setData(ClipboardData(text: report.value!.toCsv()));
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('Report copied as CSV. Paste it into a spreadsheet.')),
+                  );
+                },
+        ),
+        IconButton(
+          tooltip: 'Refresh',
+          icon: const Icon(Icons.refresh),
+          onPressed: () => ref.invalidate(reportProvider(period)),
+        ),
+      ],
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Filters in one row above the figures.
           SingleChildScrollView(
@@ -121,7 +122,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ),
             ),
           ),
-          Expanded(child: asyncView(report, (r) => _ReportBody(report: r))),
+          Expanded(
+            child: asyncView(
+              report,
+              (r) => _ReportBody(report: r),
+              onRetry: () => ref.invalidate(reportProvider(period)),
+            ),
+          ),
         ],
       ),
     );
@@ -157,10 +164,28 @@ class _ReportBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        TileGrid(
           children: [
+            // Money first: it is what owners open this screen for.
+            StatTile(
+              label: 'Collected',
+              value: inr(r.collected),
+              note: 'net of refunds',
+              key: const Key('stat-collected'),
+            ),
+            StatTile(label: 'Billed', value: inr(r.billed), note: 'in this period', key: const Key('stat-billed')),
+            StatTile(
+              label: 'Outstanding',
+              value: inr(r.outstanding.total),
+              note: 'all unpaid bills, any date',
+              key: const Key('stat-outstanding'),
+            ),
+            StatTile(
+              label: 'Plan acceptance',
+              value: r.plans.decided == 0 ? '—' : _pct(r.plans.rate),
+              note: '${r.plans.accepted} of ${r.plans.decided} decided',
+              key: const Key('stat-plans'),
+            ),
             StatTile(
               label: 'Appointments',
               value: '${a.total}',
@@ -179,25 +204,6 @@ class _ReportBody extends StatelessWidget {
               note: 'booked ÷ open chair time',
               key: const Key('stat-utilisation'),
             ),
-            StatTile(label: 'Billed', value: inr(r.billed), key: const Key('stat-billed')),
-            StatTile(
-              label: 'Collected',
-              value: inr(r.collected),
-              note: 'net of refunds',
-              key: const Key('stat-collected'),
-            ),
-            StatTile(
-              label: 'Outstanding',
-              value: inr(r.outstanding.total),
-              note: 'all unpaid bills, any date',
-              key: const Key('stat-outstanding'),
-            ),
-            StatTile(
-              label: 'Plan acceptance',
-              value: r.plans.decided == 0 ? '—' : _pct(r.plans.rate),
-              note: '${r.plans.accepted} of ${r.plans.decided} decided',
-              key: const Key('stat-plans'),
-            ),
             StatTile(
               label: 'Recall conversion',
               value: r.recalls.due == 0 ? '—' : _pct(r.recalls.conversion),
@@ -206,101 +212,101 @@ class _ReportBody extends StatelessWidget {
             ),
           ],
         ),
-        section('Revenue by procedure', key: const Key('revenue'), [
-          if (r.revenue.isEmpty) const Text('Nothing billed in this period.'),
-          for (final l in r.revenue.take(12))
-            BarRow(
-              label: '${l.name} · ${l.count}',
-              value: inr(l.amount),
-              fraction: maxRevenue.isZero ? 0 : l.amount.paise / maxRevenue.paise,
-            ),
-          if (r.revenue.length > 12) Text('and ${r.revenue.length - 12} more in the CSV', style: text.bodySmall),
-        ]),
-        section('Collected by method', [
-          if (r.collectedByMethod.isEmpty) const Text('Nothing received in this period.'),
-          for (final m in PaymentMethod.values)
-            if (r.collectedByMethod[m] case final amount?)
+        _Columns([
+          section('Revenue by procedure', key: const Key('revenue'), [
+            if (r.revenue.isEmpty) const Text('Nothing billed in this period.'),
+            for (final l in r.revenue.take(12))
               BarRow(
-                label: methodLabel(m),
-                value: inr(amount),
-                fraction: r.collected.isZero ? 0 : (amount.paise / r.collected.paise).clamp(0, 1).toDouble(),
+                label: '${l.name} · ${l.count}',
+                value: inr(l.amount),
+                fraction: maxRevenue.isZero ? 0 : l.amount.paise / maxRevenue.paise,
               ),
-        ]),
-        section('Chair utilisation by day', [
-          if (r.utilisationByDay.isEmpty) const Text('The clinic was closed all period.'),
-          for (final e in r.utilisationByDay.entries)
-            BarRow(label: DateFormat('EEE d MMM').format(e.key), value: _pct(e.value), fraction: e.value),
-        ]),
-        section('Outstanding by age', key: const Key('outstanding'), [
-          for (final (bucket, label) in [
-            (AgeBucket.upTo30, 'Up to 30 days'),
-            (AgeBucket.upTo60, '31–60 days'),
-            (AgeBucket.upTo90, '61–90 days'),
-            (AgeBucket.over90, 'Over 90 days'),
-          ])
-            BarRow(
-              label: label,
-              value: inr(r.outstanding.byAge[bucket]!),
-              fraction: r.outstanding.total.isZero ? 0 : r.outstanding.byAge[bucket]!.paise / r.outstanding.total.paise,
-            ),
-          if (r.outstanding.invoices.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text('Oldest unpaid', style: text.titleSmall),
-            for (final b in r.outstanding.invoices.take(5))
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text('${b.invoice.patientName} · ${b.invoice.number}'),
-                subtitle: Text(DateFormat('d MMM y').format(b.invoice.date)),
-                trailing: Text(inr(b.outstanding)),
+            if (r.revenue.length > 12) Text('and ${r.revenue.length - 12} more in the CSV', style: text.bodySmall),
+          ]),
+          section('Collected by method', [
+            if (r.collectedByMethod.isEmpty) const Text('Nothing received in this period.'),
+            for (final m in PaymentMethod.values)
+              if (r.collectedByMethod[m] case final amount?)
+                BarRow(
+                  label: methodLabel(m),
+                  value: inr(amount),
+                  fraction: r.collected.isZero ? 0 : (amount.paise / r.collected.paise).clamp(0, 1).toDouble(),
+                ),
+          ]),
+          section('Chair utilisation by day', [
+            if (r.utilisationByDay.isEmpty) const Text('The clinic was closed all period.'),
+            for (final e in r.utilisationByDay.entries)
+              BarRow(label: DateFormat('EEE d MMM').format(e.key), value: _pct(e.value), fraction: e.value),
+          ]),
+          section('Outstanding by age', key: const Key('outstanding'), [
+            for (final (bucket, label) in [
+              (AgeBucket.upTo30, 'Up to 30 days'),
+              (AgeBucket.upTo60, '31–60 days'),
+              (AgeBucket.upTo90, '61–90 days'),
+              (AgeBucket.over90, 'Over 90 days'),
+            ])
+              BarRow(
+                label: label,
+                value: inr(r.outstanding.byAge[bucket]!),
+                fraction: r.outstanding.total.isZero
+                    ? 0
+                    : r.outstanding.byAge[bucket]!.paise / r.outstanding.total.paise,
               ),
-          ],
-        ]),
-        section('Treatment plans', [
-          _KeyValue('Presented', '${r.plans.presented} · ${inr(r.plans.presentedValue)}'),
-          _KeyValue('Accepted (fully or in part)', '${r.plans.accepted} · ${inr(r.plans.acceptedValue)}'),
-          _KeyValue('Declined', '${r.plans.declined}'),
-          _KeyValue('Waiting for the patient', '${r.plans.awaiting}'),
-        ]),
-        section('Recalls due in this period', [
-          _KeyValue('Due', '${r.recalls.due}'),
-          _KeyValue('Contacted', '${r.recalls.contacted}'),
-          _KeyValue('Booked or seen', '${r.recalls.booked}'),
-          _KeyValue('Dismissed', '${r.recalls.dismissed}'),
+            if (r.outstanding.invoices.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Oldest unpaid', style: text.titleSmall),
+              for (final b in r.outstanding.invoices.take(5))
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${b.invoice.patientName} · ${b.invoice.number}'),
+                  subtitle: Text(DateFormat('d MMM y').format(b.invoice.date)),
+                  trailing: Text(inr(b.outstanding)),
+                ),
+            ],
+          ]),
+          section('Treatment plans', [
+            _KeyValue('Presented', '${r.plans.presented} · ${inr(r.plans.presentedValue)}'),
+            _KeyValue('Accepted (fully or in part)', '${r.plans.accepted} · ${inr(r.plans.acceptedValue)}'),
+            _KeyValue('Declined', '${r.plans.declined}'),
+            _KeyValue('Waiting for the patient', '${r.plans.awaiting}'),
+          ]),
+          section('Recalls due in this period', [
+            _KeyValue('Due', '${r.recalls.due}'),
+            _KeyValue('Contacted', '${r.recalls.contacted}'),
+            _KeyValue('Booked or seen', '${r.recalls.booked}'),
+            _KeyValue('Dismissed', '${r.recalls.dismissed}'),
+          ]),
         ]),
       ],
     );
   }
 }
 
-/// A headline number with a short explanation.
-class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, this.note});
-  final String label;
-  final String value;
-  final String? note;
+/// One column of sections on phones and tablets, two where there is room.
+class _Columns extends StatelessWidget {
+  const _Columns(this.sections);
+  final List<Widget> sections;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return SizedBox(
-      width: 170,
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: text.bodySmall),
-              Text(value, style: text.headlineSmall),
-              if (note != null) Text(note!, style: text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-            ],
-          ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth < 840) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sections);
+      Widget column(int n) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, s) in sections.indexed)
+              if (i % 2 == n) s,
+          ],
         ),
-      ),
-    );
-  }
+      );
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [column(0), const SizedBox(width: 12), column(1)],
+      );
+    },
+  );
 }
 
 /// One horizontal bar: label, a thin bar from zero, and the value in text ink.

@@ -4,22 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/printing.dart';
 import '../../data/providers.dart';
+import '../common/document_preview.dart';
 import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
 import '../patients/patient_picker.dart';
 import '../plans/plan_dialogs.dart';
 
-/// Prints an issued invoice with the clinic letterhead.
-Future<void> printInvoice(WidgetRef ref, Invoice invoice) async {
-  final bytes = await buildInvoicePdf(
+/// Shows an issued invoice on the clinic letterhead, ready to print or save.
+Future<void> previewInvoice(BuildContext context, WidgetRef ref, Invoice invoice) => previewDocument(
+  context,
+  name: '${invoice.number} ${invoice.patientName}',
+  load: () async => buildInvoicePdf(
     clinic: await ref.read(clinicProfileProvider.future),
     invoice: invoice,
     theme: await ref.read(pdfThemeProvider.future),
-  );
-  await ref.read(printPdfProvider)(bytes, '${invoice.number} ${invoice.patientName}');
-}
+  ),
+);
 
 /// Builds an invoice from completed, unbilled treatment plus any extra items,
 /// shows the GST split, and issues it with the next number in the series.
@@ -262,7 +263,7 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
           ],
         ),
       );
-      if (print == true) await printInvoice(ref, issued);
+      if (print == true && mounted) await previewInvoice(context, ref, issued);
       if (mounted) context.canPop() ? context.pop() : context.go('/billing');
     } on ArgumentError catch (e) {
       if (!mounted) return;

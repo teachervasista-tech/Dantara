@@ -24,3 +24,16 @@ dev_dependencies:
 flutter:
   assets:
     - assets/fonts/
+  # Small subsets of the same fonts for the screens (Latin + rupee, Devanagari).
+  # The web loads these at startup; the full files above are only for PDFs.
+  fonts:
+    - family: NotoSansUI
+      fonts:
+        - asset: assets/fonts/ui/NotoSansUI-Regular.ttf
+        - asset: assets/fonts/ui/NotoSansUI-SemiBold.ttf
+          weight: 600
+    - family: NotoSansDevanagariUI
+      fonts:
+        - asset: assets/fonts/ui/NotoSansDevanagariUI-Regular.ttf
+        - asset: assets/fonts/ui/NotoSansDevanagariUI-SemiBold.ttf
+          weight: 600

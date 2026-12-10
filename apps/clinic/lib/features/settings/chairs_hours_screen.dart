@@ -7,11 +7,7 @@ import '../common/formatting.dart';
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-String _message(Object e) => switch (e) {
-  ArgumentError(:final message) => '$message',
-  StateError(:final message) => message,
-  _ => '$e',
-};
+String _message(Object e) => friendlyError(e);
 
 String _time(BuildContext context, int minutes) =>
     TimeOfDay(hour: minutes ~/ 60 % 24, minute: minutes % 60).format(context);

@@ -51,7 +51,7 @@ class _FormState extends ConsumerState<_Form> {
       setState(() => _error = null);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Billing settings saved')));
     } catch (e) {
-      setState(() => _error = e is ArgumentError ? '${e.message}' : '$e');
+      setState(() => _error = friendlyError(e));
     }
   }
 

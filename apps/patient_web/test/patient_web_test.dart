@@ -93,6 +93,15 @@ void main() {
     expect(find.textContaining('They will call you with a new time'), findsOneWidget);
   });
 
+  testWidgets('opening a link shows one page, with no back arrow', (tester) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = '/p/demo-appointment';
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(PatientWebApp(api: DemoPatientLinkApi(now: now), openUrl: (_) async {}));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello Asha'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+  });
+
   testWidgets('cancelling asks first', (tester) async {
     await open(tester, 'demo-appointment');
     await tester.tap(find.byKey(const Key('appt-cancel')));
@@ -151,11 +160,16 @@ void main() {
     await tapVisible(tester, find.byKey(const ValueKey('item-wht')));
     expect(totalText(tester), '₹32,500', reason: 'scaling + extraction + implant');
 
+    expect(tester.widget<Text>(find.byKey(const Key('total-bar'))).data, '₹32,500', reason: 'stays in view');
+
     expect(tester.widget<FilledButton>(find.byKey(const Key('approve-plan'))).onPressed, isNull);
+    expect(find.text('To approve, tick "I agree" and type your full name.'), findsOneWidget);
     expect(find.byKey(const Key('consent-text')), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('agree')));
+    expect(find.text('To approve, type your full name.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('signed-name')), 'Asha Rao');
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('still-needed')), findsNothing);
     await tapVisible(tester, find.byKey(const Key('approve-plan')));
 
     expect(find.byKey(const Key('done-message')), findsOneWidget);

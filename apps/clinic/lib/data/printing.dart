@@ -1,12 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart';
+
+import 'print_native.dart' if (dart.library.js_interop) 'print_web.dart' as impl;
 
 /// Opens the system print / save-as-PDF dialog. Overridden in tests.
 typedef PrintPdf = Future<void> Function(Uint8List bytes, String name);
 
-final printPdfProvider = Provider<PrintPdf>(
-  (ref) =>
-      (bytes, name) => Printing.layoutPdf(onLayout: (_) async => bytes, name: name),
-);
+final printPdfProvider = Provider<PrintPdf>((ref) => impl.printPdf);

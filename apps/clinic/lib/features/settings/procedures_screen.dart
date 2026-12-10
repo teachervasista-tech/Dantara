@@ -20,7 +20,7 @@ class ProceduresScreen extends ConsumerWidget {
       await ref.read(repositoryProvider).saveProcedure(saved);
       ref.invalidate(proceduresProvider);
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
   }
 

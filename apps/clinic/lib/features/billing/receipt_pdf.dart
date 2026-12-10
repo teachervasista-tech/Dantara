@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dantara_core/dantara_core.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -8,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../data/printing.dart';
 import '../../data/providers.dart';
+import '../common/document_preview.dart';
 import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
 
@@ -90,8 +92,24 @@ Future<Uint8List> buildReceiptPdf({
   return doc.save();
 }
 
-/// Builds and prints (or shares) the receipt for [payment].
+/// Prints the receipt straight away: staff ticked "Print receipt".
 Future<void> printReceipt(WidgetRef ref, Payment payment) async {
+  final (bytes, patientName) = await _receipt(ref, payment);
+  await ref.read(printPdfProvider)(bytes, 'Receipt $patientName');
+}
+
+/// Shows the receipt for [payment], ready to print or save.
+Future<void> previewReceipt(BuildContext context, WidgetRef ref, Payment payment) async {
+  final patient = await ref.read(patientProvider(payment.patientId).future);
+  if (!context.mounted) return;
+  await previewDocument(
+    context,
+    name: 'Receipt ${patient.fullName}',
+    load: () async => (await _receipt(ref, payment)).$1,
+  );
+}
+
+Future<(Uint8List, String)> _receipt(WidgetRef ref, Payment payment) async {
   final patient = await ref.read(repositoryProvider).getPatient(payment.patientId);
   final balances = await ref.read(balancesProvider(payment.patientId).future);
   final balance = payment.invoiceId == null
@@ -106,5 +124,5 @@ Future<void> printReceipt(WidgetRef ref, Payment payment) async {
     stillDue: balance?.outstanding,
     theme: await ref.read(pdfThemeProvider.future),
   );
-  await ref.read(printPdfProvider)(bytes, 'Receipt ${patient.fullName}');
+  return (bytes, patient.fullName);
 }

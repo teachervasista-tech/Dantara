@@ -1,9 +1,10 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/printing.dart';
+import '../common/document_preview.dart';
 import '../../data/providers.dart';
 import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
@@ -30,12 +31,10 @@ class PlanTab extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (list.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  'No planned treatment yet.\nOn the Chart tab, tap a tooth and choose "Plan treatment", or add a procedure here.',
-                  textAlign: TextAlign.center,
-                ),
+              const EmptyState(
+                icon: Icons.assignment_outlined,
+                title: 'No planned treatment yet.',
+                message: 'On the Chart tab, tap a tooth and choose "Plan treatment", or add a procedure here.',
               ),
             if (!hasOpen)
               Align(
@@ -140,14 +139,16 @@ class _PlanSection extends ConsumerWidget {
     );
   });
 
-  Future<void> _print(BuildContext context, WidgetRef ref) async {
-    final repo = ref.read(repositoryProvider);
-    try {
+  /// For a plan not yet signed this records a version, and shows that version.
+  Future<void> _print(BuildContext context, WidgetRef ref) => previewDocument(
+    context,
+    name: 'Treatment plan ${patient.fullName}',
+    load: () async {
+      final repo = ref.read(repositoryProvider);
       final decision = plan.isEditable ? null : await repo.planDecision(plan.id);
       final version = plan.isEditable
           ? await repo.presentPlan(plan, supply: supply)
           : await repo.planVersion(plan.id, decision?.version ?? plan.version);
-      invalidatePlans(ref, patient.id);
       final bytes = await buildPlanPdf(
         clinic: await ref.read(clinicProfileProvider.future),
         patient: patient,
@@ -157,11 +158,10 @@ class _PlanSection extends ConsumerWidget {
         signatureSvg: decision == null ? null : await repo.signatureSvg(decision),
         theme: await ref.read(pdfThemeProvider.future),
       );
-      await ref.read(printPdfProvider)(bytes, 'Treatment plan ${patient.fullName}');
-    } on StateError catch (e) {
-      if (context.mounted) _snack(context, e.message);
-    }
-  }
+      invalidatePlans(ref, patient.id);
+      return bytes;
+    },
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -208,7 +208,12 @@ class _PlanSection extends ConsumerWidget {
                   key: ValueKey('item-${i.id}'),
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  leading: _itemIcon(i, scheme, billed: billed.contains(i.id)),
+                  leading: _itemIcon(
+                    i,
+                    scheme,
+                    billed: billed.contains(i.id),
+                    done: DantaraStatusColors.of(context)[StatusTone.success].foreground,
+                  ),
                   title: Text(i.displayName),
                   subtitle: Text(
                     [
@@ -314,8 +319,8 @@ class _PlanSection extends ConsumerWidget {
   }
 }
 
-Widget _itemIcon(PlanItem i, ColorScheme scheme, {required bool billed}) => switch (i.status) {
-  PlanItemStatus.completed => Icon(billed ? Icons.receipt_long : Icons.check_circle, color: Colors.green.shade700),
+Widget _itemIcon(PlanItem i, ColorScheme scheme, {required bool billed, required Color done}) => switch (i.status) {
+  PlanItemStatus.completed => Icon(billed ? Icons.receipt_long : Icons.check_circle, color: done),
   PlanItemStatus.scheduled => Icon(Icons.event, color: scheme.primary),
   PlanItemStatus.declined => Icon(Icons.block, color: scheme.outline),
   PlanItemStatus.planned => Icon(
@@ -329,20 +334,19 @@ class _StatusChip extends StatelessWidget {
   final TreatmentPlan plan;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (label, color) = switch (plan.status) {
-      PlanStatus.draft => ('Draft', scheme.outline),
-      PlanStatus.presented => ('Shown to patient · v${plan.version}', scheme.primary),
-      PlanStatus.accepted => ('Accepted · v${plan.version}', Colors.green.shade700),
-      PlanStatus.partiallyAccepted => ('Accepted in part · v${plan.version}', Colors.green.shade700),
-      PlanStatus.declined => ('Declined · v${plan.version}', scheme.error),
-      PlanStatus.completed => ('Completed', Colors.green.shade700),
+    final (label, tone, icon) = switch (plan.status) {
+      PlanStatus.draft => ('Draft', StatusTone.neutral, Icons.edit_outlined),
+      PlanStatus.presented => ('Shown to patient · v${plan.version}', StatusTone.waiting, Icons.hourglass_top),
+      PlanStatus.accepted => ('Accepted · v${plan.version}', StatusTone.success, Icons.check_circle_outline),
+      PlanStatus.partiallyAccepted => (
+        'Accepted in part · v${plan.version}',
+        StatusTone.success,
+        Icons.check_circle_outline,
+      ),
+      PlanStatus.declined => ('Declined · v${plan.version}', StatusTone.danger, Icons.block),
+      PlanStatus.completed => ('Completed', StatusTone.success, Icons.done_all),
     };
-    return Chip(
-      label: Text(label, style: TextStyle(color: color)),
-      side: BorderSide(color: color),
-      visualDensity: VisualDensity.compact,
-    );
+    return StatusPill(label: label, tone: tone, icon: icon);
   }
 }
 
@@ -354,7 +358,7 @@ class _Row extends StatelessWidget {
   final VoidCallback? onEdit;
   @override
   Widget build(BuildContext context) {
-    final style = bold ? Theme.of(context).textTheme.titleMedium : Theme.of(context).textTheme.bodyMedium;
+    final style = bold ? Theme.of(context).textTheme.titleLarge : Theme.of(context).textTheme.bodyMedium;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(

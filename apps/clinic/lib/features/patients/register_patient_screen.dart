@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
 import '../../data/consent_texts.dart';
+import '../common/formatting.dart';
 
 /// Indian mobile: 10 digits starting 6–9, optional +91/0 prefix.
 String? normalizeIndianMobile(String input) {
@@ -69,7 +70,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
       ref.invalidate(patientSearchProvider);
       if (mounted) context.go('/patients/${patient.id}');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not register: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -160,9 +161,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                   value: _whatsappConsent,
                   onChanged: (v) => setState(() => _whatsappConsent = v ?? false),
                   title: const Text('WhatsApp or SMS messages (optional)'),
-                  subtitle: Text(
-                    ConsentTexts.text('whatsapp_messages', RegistrationConsent.currentMessagesVersion),
-                  ),
+                  subtitle: Text(ConsentTexts.text('whatsapp_messages', RegistrationConsent.currentMessagesVersion)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
                 const SizedBox(height: 24),

@@ -2,14 +2,18 @@ import 'dart:typed_data';
 
 import 'package:dantara_clinic/data/demo_repository.dart';
 import 'package:dantara_clinic/data/file_source.dart';
+import 'package:dantara_clinic/data/pdf_pages.dart';
 import 'package:dantara_clinic/data/printing.dart';
 import 'package:dantara_clinic/data/providers.dart';
+import 'package:dantara_clinic/data/thumbnails.dart';
 import 'package:dantara_ui/pdf.dart';
 import 'package:dantara_clinic/main.dart';
 import 'package:dantara_core/dantara_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
 
 final now = DateTime(2026, 12, 8, 10, 40);
 
@@ -29,6 +33,8 @@ Future<Harness> pumpApp(WidgetTester tester, {Size size = const Size(1280, 1100)
       repositoryProvider.overrideWithValue(h.repo),
       clockProvider.overrideWithValue(() => now),
       printPdfProvider.overrideWithValue((bytes, name) async => h.printed.add((name, bytes))),
+      openPdfProvider.overrideWithValue(openFakePdf),
+      makeThumbnailProvider.overrideWithValue(fakeThumbnail),
       pickFileProvider.overrideWithValue((_) async => h.toPick.isEmpty ? null : h.toPick.removeAt(0)),
     ],
     child: const DantaraApp(),
@@ -38,7 +44,13 @@ Future<Harness> pumpApp(WidgetTester tester, {Size size = const Size(1280, 1100)
 }
 
 Future<void> openAsha(WidgetTester tester, String tab) async {
+  // Her visit is finished, so it is at the bottom of Today.
+  await tester.scrollUntilVisible(find.text('Asha Rao'), 200, scrollable: find.descendant(of: find.byKey(const Key('today-list')), matching: find.byType(Scrollable)).first);
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Asha Rao'));
+  await tester.pumpAndSettle();
+  // On a phone the tabs scroll sideways.
+  await tester.ensureVisible(find.widgetWithText(Tab, tab));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(Tab, tab));
   await tester.pumpAndSettle();
@@ -180,6 +192,11 @@ void main() {
     await scrollTo(tester, find.byKey(ValueKey('print-${rx.id}')));
     await tester.tap(find.byKey(ValueKey('print-${rx.id}')));
     await tester.pumpAndSettle();
+    // Shown first, printed only when asked.
+    expect(find.text('Page 1 of 2'), findsOneWidget);
+    expect(h.printed, isEmpty);
+    await tester.tap(find.byKey(const Key('preview-print')));
+    await tester.pumpAndSettle();
     expect(h.printed.single.$1, 'Prescription Asha Rao');
     expect(String.fromCharCodes(h.printed.single.$2.take(5)), '%PDF-');
   });
@@ -188,7 +205,7 @@ void main() {
     final h = await pumpApp(tester);
     h.toPick.add(PickedFile(name: 'opg-followup.png', bytes: DemoRepository.samplePng));
     await openAsha(tester, 'Files');
-    expect(find.textContaining('IOPA X-ray · 36'), findsOneWidget);
+    expect(find.textContaining('IOPA X-ray · 36'), findsNWidgets(2));
 
     await tapUpload(tester);
     expect(find.text('OPG'), findsOneWidget); // type guessed from the file name
@@ -205,7 +222,10 @@ void main() {
     await tester.tap(find.byKey(const Key('compare-mode')));
     await tester.pumpAndSettle();
     final files = await h.repo.attachments((await h.repo.searchPatients('Asha')).single.id);
-    for (final f in files) {
+    for (final f in [
+      files.firstWhere((f) => f.kind == AttachmentKind.opg),
+      files.firstWhere((f) => f.kind == AttachmentKind.iopa),
+    ]) {
       await tester.tap(find.byKey(ValueKey('file-${f.id}')));
       await tester.pump();
     }
@@ -239,6 +259,9 @@ void main() {
 
   testWidgets('visit note fits a phone', (tester) async {
     await pumpApp(tester, size: const Size(390, 844));
+    // Her visit is finished, so it is at the bottom of Today.
+    await tester.scrollUntilVisible(find.text('Asha Rao'), 200, scrollable: find.descendant(of: find.byKey(const Key('today-list')), matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Asha Rao'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(Tab, 'Visits'));

@@ -18,7 +18,8 @@ Future<void> main() async {
     );
   } else {
     await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabasePublishableKey);
-    runApp(const ProviderScope(child: _GatedApp()));
+    // No ProviderScope here: AuthGate gives each signed-in session its own (SessionScope).
+    runApp(const _GatedApp());
   }
 }
 
@@ -28,6 +29,7 @@ class _GatedApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Dantara',
     theme: DantaraTheme.light(),
+    darkTheme: DantaraTheme.dark(),
     debugShowCheckedModeBanner: false,
     home: const AuthGate(child: DantaraApp()),
   );

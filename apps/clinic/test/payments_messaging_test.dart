@@ -267,6 +267,9 @@ void main() {
     final h = await pumpApp(tester, size: const Size(390, 844));
     final inv = await billRootCanal(h.repo);
     await h.repo.recordPayment(patientId: inv.patientId, invoiceId: inv.id, amount: Money.rupees(1000), method: PaymentMethod.bankTransfer, reference: 'NEFT-REF-0001');
+    // Her visit is finished, so it is at the bottom of Today.
+    await tester.scrollUntilVisible(find.text('Asha Rao'), 200, scrollable: find.descendant(of: find.byKey(const Key('today-list')), matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Asha Rao'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(TabBar), const Offset(-300, 0));
