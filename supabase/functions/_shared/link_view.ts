@@ -1,15 +1,18 @@
 // The page behind /p/<token>, as JSON for apps/patient_web. Parsed by
 // PatientLinkView.fromJson in packages/core; the fixtures/*_link_view.json files
 // are checked by both test suites.
-import { consentText } from "./consent.ts";
+import { consentText, consentTranslations } from "./consent.ts";
 import { firstName, maskPhone } from "./format.ts";
+import { checkedTranslation, type Translations } from "./message_vars.ts";
 
 export type Purpose = "appointment" | "plan" | "payment" | "documents";
 
 export interface LinkRows {
   purpose: Purpose;
   clinic: { name: string; phone: string | null };
-  patient: { full_name: string; phone: string };
+  patient: { full_name: string; phone: string; preferred_language?: string | null };
+  /** The clinic's treatments that have translations; only checked ones are shown. */
+  procedures?: { name: string; translations: Translations }[];
   otpVerified: boolean;
   appointment?: {
     id: string;
@@ -46,7 +49,7 @@ export interface DocumentRows {
     date_of_birth: string | null;
     medical_alerts: { kind: string; description: string; active: boolean }[];
   };
-  aftercare: { starts_at: string; procedures: { name: string; aftercare: string | null } | null }[];
+  aftercare: { starts_at: string; procedures: { name: string; aftercare: string | null; translations?: Translations } | null }[];
   prescriptions: {
     id: string;
     created_at: string;
@@ -87,10 +90,13 @@ export function buildLinkView(r: LinkRows): Record<string, unknown> {
     purpose: r.purpose,
     clinic: { name: r.clinic.name, phone: r.clinic.phone ?? "" },
     patient_first_name: firstName(r.patient.full_name),
+    language: r.patient.preferred_language ?? "en",
   };
   if (needsOtp(r.purpose) && !r.otpVerified) {
     return { ...base, otp_required: true, otp_phone: maskPhone(r.patient.phone) };
   }
+  const names = translatedNames(r);
+  if (Object.keys(names).length) base.names = names;
   if (r.appointment) {
     const a = r.appointment;
     base.appointment = {
@@ -104,11 +110,16 @@ export function buildLinkView(r: LinkRows): Record<string, unknown> {
     };
   }
   if (r.plan) {
+    const translations = consentTranslations("treatment_plan", "v1");
     base.plan = {
       version: r.plan.current_version,
       status: r.plan.status,
       snapshot: r.plan.snapshot,
-      consent: { version: "v1", text: consentText("treatment_plan", "v1") },
+      consent: {
+        version: "v1",
+        text: consentText("treatment_plan", "v1"),
+        ...(Object.keys(translations).length ? { translations } : {}),
+      },
     };
   }
   if (r.invoices) {
@@ -125,6 +136,28 @@ export function buildLinkView(r: LinkRows): Record<string, unknown> {
   }
   if (r.documents) base.documents = documentsView(r.documents);
   return base;
+}
+
+/**
+ * Checked names of the treatments on this page: language, then English name.
+ * Only names the page shows are sent, so it never lists the clinic's catalogue.
+ */
+function translatedNames(r: LinkRows): Record<string, Record<string, string>> {
+  const plan = r.plan?.snapshot as { plan?: { items?: { description?: string }[] } } | undefined;
+  const shown = new Set([
+    r.appointment?.procedure,
+    ...(plan?.plan?.items ?? []).map((i) => i.description),
+    ...(r.documents?.aftercare ?? []).map((a) => a.procedures?.name),
+  ]);
+  const out: Record<string, Record<string, string>> = {};
+  for (const p of r.procedures ?? []) {
+    if (!shown.has(p.name)) continue;
+    for (const language of Object.keys(p.translations ?? {})) {
+      const name = checkedTranslation(p.translations, language)?.name;
+      if (name) (out[language] ??= {})[p.name] = name;
+    }
+  }
+  return out;
 }
 
 /** Address lines joined, as printed under the clinic name. */
@@ -150,14 +183,22 @@ function istDay(iso: string): string {
 
 function documentsView(d: DocumentRows): Record<string, unknown> {
   const seen = new Set<string>();
-  const aftercare: { procedure: string; date: string; text: string }[] = [];
+  const aftercare: { procedure: string; date: string; text: string; translations?: Record<string, string> }[] = [];
   for (const a of d.aftercare) {
     const text = a.procedures?.aftercare?.trim();
     if (!a.procedures || !text) continue;
     const key = `${istDay(a.starts_at)} ${a.procedures.name}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    aftercare.push({ procedure: a.procedures.name, date: istDay(a.starts_at), text });
+    const translations: Record<string, string> = {};
+    for (const language of Object.keys(a.procedures.translations ?? {})) {
+      const t = checkedTranslation(a.procedures.translations, language)?.aftercare;
+      if (t) translations[language] = t;
+    }
+    aftercare.push({
+      procedure: a.procedures.name, date: istDay(a.starts_at), text,
+      ...(Object.keys(translations).length ? { translations } : {}),
+    });
   }
   return {
     clinic: seller(d.branch),

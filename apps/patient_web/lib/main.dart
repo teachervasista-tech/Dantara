@@ -20,7 +20,7 @@ void main() {
   installErrorHandlers();
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  final api = url.isEmpty ? DemoPatientLinkApi() : HttpPatientLinkApi(supabaseUrl: url, publishableKey: key);
+  final api = url.isEmpty ? DemoPatientLinkApi(names: DemoPatientLinkApi.teluguNames) : HttpPatientLinkApi(supabaseUrl: url, publishableKey: key);
   runApp(PatientWebApp(api: api, openUrl: (u) async {
     await launchUrl(u, webOnlyWindowName: '_self');
   }));

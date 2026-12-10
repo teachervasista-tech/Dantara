@@ -70,7 +70,7 @@ class SupabaseRepository implements ClinicRepository {
   final StaffContext ctx;
 
   static const _patientCols =
-      'id, patient_code, full_name, phone, email, gender, date_of_birth, age_years_at_registration, created_at, state_code, '
+      'id, patient_code, full_name, phone, email, gender, date_of_birth, age_years_at_registration, created_at, state_code, preferred_language, '
       'medical_alerts(kind, description, severity, active), consents(purpose, version, withdrawn_at)';
 
   Patient _patient(Map<String, dynamic> r) {
@@ -86,6 +86,7 @@ class SupabaseRepository implements ClinicRepository {
       ageAtRegistration: r['age_years_at_registration'] as int?,
       registeredOn: DateTime.parse(r['created_at'] as String).toLocal(),
       stateCode: r['state_code'] as String?,
+      language: patientLanguageOr(r['preferred_language'] as String?),
       alerts: [
         for (final a in (r['medical_alerts'] as List? ?? const []).cast<Map<String, dynamic>>())
           if (a['active'] == true)
@@ -140,6 +141,7 @@ class SupabaseRepository implements ClinicRepository {
           'gender': p.gender?.name,
           'date_of_birth': p.dateOfBirth?.toIso8601String().substring(0, 10),
           'age_years_at_registration': p.ageYears,
+          'preferred_language': p.language,
         })
         .select('id')
         .single();
@@ -155,6 +157,12 @@ class SupabaseRepository implements ClinicRepository {
       ]);
     }
     return getPatient(id);
+  }
+
+  @override
+  Future<void> setPatientLanguage(String patientId, String language) async {
+    // Selecting the row makes a refusal by the access rules an error, not silence.
+    await db.from('patients').update({'preferred_language': language}).eq('id', patientId).select('id').single();
   }
 
   Map<String, dynamic> _consent(String patientId, String purpose, String version) => {
@@ -384,6 +392,10 @@ class SupabaseRepository implements ClinicRepository {
     followUpDays: r['followup_days'] as int?,
     toothLevel: r['tooth_level'] as bool,
     aftercare: r['aftercare'] as String? ?? '',
+    translations: {
+      for (final MapEntry(:key, :value) in (r['translations'] as Map? ?? const {}).entries)
+        key as String: ProcedureTranslation.fromJson((value as Map).cast<String, Object?>()),
+    },
     tax: r['tax_treatment'] == 'taxable'
         ? TaxProfile.taxable(rateBps: r['gst_rate_bps'] as int, code: r['sac_hsn'] as String)
         : TaxProfile.exempt(code: r['sac_hsn'] as String),
@@ -408,6 +420,9 @@ class SupabaseRepository implements ClinicRepository {
       'tooth_level': p.toothLevel,
       // Empty on a new procedure lets the database fill in its default advice.
       if (p.id.isNotEmpty || p.aftercare.trim().isNotEmpty) 'aftercare': p.aftercare.trim().isEmpty ? null : p.aftercare.trim(),
+      // Likewise: an empty value on a new procedure brings the default drafts.
+      if (p.id.isNotEmpty || p.translations.isNotEmpty)
+        'translations': {for (final MapEntry(:key, :value) in p.translations.entries) key: value.toJson()},
       'tax_treatment': p.tax.treatment.name,
       'gst_rate_bps': p.tax.rateBps,
       'sac_hsn': p.tax.code,
@@ -621,7 +636,12 @@ class SupabaseRepository implements ClinicRepository {
   }
 
   @override
-  Future<TreatmentPlan> recordPlanDecision(String patientId, PlanDecision d, {String? signatureSvg}) =>
+  Future<TreatmentPlan> recordPlanDecision(
+    String patientId,
+    PlanDecision d, {
+    String? signatureSvg,
+    String consentVersion = 'v1',
+  }) =>
       _planWrite(() async {
         String? path;
         if (d.isAcceptance) {
@@ -646,8 +666,8 @@ class SupabaseRepository implements ClinicRepository {
             'p_accepted': d.acceptedItemIds.toList(),
             'p_signed_name': d.signedName?.trim(),
             'p_signature_path': path,
-            'p_consent_version': d.isAcceptance ? 'v1' : null,
-            'p_consent_sha256': d.isAcceptance ? ConsentTexts.sha256Of('treatment_plan', 'v1') : null,
+            'p_consent_version': d.isAcceptance ? consentVersion : null,
+            'p_consent_sha256': d.isAcceptance ? ConsentTexts.sha256Of('treatment_plan', consentVersion) : null,
           },
         );
         return _planById(d.planId);
@@ -1335,7 +1355,7 @@ class SupabaseRepository implements ClinicRepository {
 
   @override
   Future<List<MessageTemplate>> messageTemplates() async {
-    final rows = await db.from('message_templates').select().eq('org_id', ctx.orgId).eq('language', 'en');
+    final rows = await db.from('message_templates').select().eq('org_id', ctx.orgId);
     final templates = [
       for (final r in rows)
         MessageTemplate(
@@ -1348,7 +1368,7 @@ class SupabaseRepository implements ClinicRepository {
           smsTemplateId: r['sms_template_id'] as String?,
           smsBody: r['sms_body'] as String?,
         ),
-    ]..sort((a, b) => a.kind.index.compareTo(b.kind.index));
+    ]..sort(compareTemplates);
     return templates;
   }
 

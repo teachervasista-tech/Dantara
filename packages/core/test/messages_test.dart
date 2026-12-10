@@ -80,6 +80,25 @@ void main() {
     expect(dueReminders(appts, now, sent: {('tomorrow', ReminderKind.dayBefore), ('soon', ReminderKind.twoHours)}), isEmpty);
   });
 
+  test('templates list English first, each language in message order', () {
+    const body = 'Hi {{name}}';
+    MessageTemplate t(MessageKind k, String language) =>
+        MessageTemplate(kind: k, waTemplateName: 'x', body: body, language: language);
+    final sorted = [
+      t(MessageKind.values.first, 'te'),
+      t(MessageKind.values.last, 'en'),
+      t(MessageKind.values.first, 'en'),
+    ]..sort(compareTemplates);
+    expect(sorted.map((t) => (t.language, t.kind)),
+        [('en', MessageKind.values.first), ('en', MessageKind.values.last), ('te', MessageKind.values.first)]);
+  });
+
+  test('names in an Indian script are noticed', () {
+    expect(hasIndianScript('సీత దేవి'), isTrue);
+    expect(hasIndianScript('आशा'), isTrue);
+    expect(hasIndianScript('Asha Rão-O\'Neil'), isFalse);
+  });
+
   test('phone masking', () {
     expect(maskPhone('+91 98765 43210'), '********3210');
     expect(maskPhone('123'), '123');

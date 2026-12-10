@@ -1,0 +1,164 @@
+{
+  "purpose": "plan",
+  "clinic": {
+    "name": "Smile Dental",
+    "phone": "080 4000 1234"
+  },
+  "patient_first_name": "Asha",
+  "language": "te",
+  "names": {
+    "te": {
+      "Scaling": "తెలుగు పేరు"
+    }
+  },
+  "plan": {
+    "version": 1,
+    "status": "presented",
+    "snapshot": {
+      "plan": {
+        "id": "p1",
+        "title": "Treatment plan",
+        "version": 1,
+        "status": "presented",
+        "plan_discount_paise": 0,
+        "items": [
+          {
+            "id": "scale",
+            "procedure_code": "SCL",
+            "description": "Scaling",
+            "tooth": null,
+            "surfaces": [],
+            "phase": 1,
+            "option_group": null,
+            "option_key": null,
+            "option_label": null,
+            "price_paise": 150000,
+            "discount_paise": 0,
+            "tax_treatment": "exempt",
+            "gst_rate_bps": 0,
+            "sac_hsn": "999312",
+            "chair_minutes": 30,
+            "status": "planned"
+          },
+          {
+            "id": "fill",
+            "procedure_code": "CMP",
+            "description": "Composite filling",
+            "tooth": 26,
+            "surfaces": [
+              "O",
+              "M"
+            ],
+            "phase": 2,
+            "option_group": null,
+            "option_key": null,
+            "option_label": null,
+            "price_paise": 200000,
+            "discount_paise": 0,
+            "tax_treatment": "exempt",
+            "gst_rate_bps": 0,
+            "sac_hsn": "999312",
+            "chair_minutes": 30,
+            "status": "planned"
+          },
+          {
+            "id": "rct",
+            "procedure_code": "RCT",
+            "description": "Root canal",
+            "tooth": 36,
+            "surfaces": [],
+            "phase": 2,
+            "option_group": "36",
+            "option_key": "A",
+            "option_label": "Save the tooth",
+            "price_paise": 600000,
+            "discount_paise": 0,
+            "tax_treatment": "exempt",
+            "gst_rate_bps": 0,
+            "sac_hsn": "999312",
+            "chair_minutes": 30,
+            "status": "planned"
+          },
+          {
+            "id": "crown",
+            "procedure_code": "CRN",
+            "description": "Zirconia crown",
+            "tooth": 36,
+            "surfaces": [],
+            "phase": 3,
+            "option_group": "36",
+            "option_key": "A",
+            "option_label": null,
+            "price_paise": 1200000,
+            "discount_paise": 0,
+            "tax_treatment": "exempt",
+            "gst_rate_bps": 0,
+            "sac_hsn": "999312",
+            "chair_minutes": 30,
+            "status": "planned"
+          },
+          {
+            "id": "ext",
+            "procedure_code": "EXT",
+            "description": "Extraction",
+            "tooth": 36,
+            "surfaces": [],
+            "phase": 2,
+            "option_group": "36",
+            "option_key": "B",
+            "option_label": "Replace with implant",
+            "price_paise": 150000,
+            "discount_paise": 0,
+            "tax_treatment": "exempt",
+            "gst_rate_bps": 0,
+            "sac_hsn": "999312",
+            "chair_minutes": 30,
+            "status": "planned"
+          },
+          {
+            "id": "imp",
+            "procedure_code": "IMP",
+            "description": "Implant with crown",
+            "tooth": 36,
+            "surfaces": [],
+            "phase": 4,
+            "option_group": "36",
+            "option_key": "B",
+            "option_label": null,
+            "price_paise": 3500000,
+            "discount_paise": 0,
+            "tax_treatment": "exempt",
+            "gst_rate_bps": 0,
+            "sac_hsn": "999312",
+            "chair_minutes": 30,
+            "status": "planned"
+          },
+          {
+            "id": "white",
+            "procedure_code": "WHT",
+            "description": "Whitening",
+            "tooth": null,
+            "surfaces": [],
+            "phase": 4,
+            "option_group": null,
+            "option_key": null,
+            "option_label": null,
+            "price_paise": 800000,
+            "discount_paise": 0,
+            "tax_treatment": "taxable",
+            "gst_rate_bps": 1800,
+            "sac_hsn": "999722",
+            "chair_minutes": 30,
+            "status": "planned"
+          }
+        ]
+      },
+      "supply_type": "intra_state",
+      "presented_at": "2026-12-08T06:00:00.000Z"
+    },
+    "consent": {
+      "version": "v1",
+      "text": "The dentist has explained my diagnosis, the treatment I have accepted, the alternatives (including no treatment), the expected benefits and risks, and the estimated cost. I understand the estimate may change if the treatment needs to change, and that I will be told before any change. I agree to the treatment above."
+    }
+  }
+}

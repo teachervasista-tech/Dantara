@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../common/money.dart';
 import '../plans/plan_decision.dart';
+import '../records/languages.dart';
 import '../plans/treatment_plan.dart';
 import '../scheduling/appointments.dart';
 import 'link_documents.dart';
@@ -25,6 +26,8 @@ class PatientLinkView {
     this.plan,
     this.payment,
     this.documents,
+    this.language = 'en',
+    this.names = const {},
   });
 
   factory PatientLinkView.fromJson(Map<String, Object?> j) {
@@ -44,6 +47,11 @@ class PatientLinkView {
       plan: plan == null ? null : LinkPlan.fromJson(plan),
       payment: pay == null ? null : LinkPayment.fromJson(pay),
       documents: docs == null ? null : LinkDocuments.fromJson(docs),
+      language: patientLanguageOr(j['language'] as String?),
+      names: {
+        for (final MapEntry(:key, :value) in (j['names'] as Map? ?? const {}).entries)
+          key as String: (value as Map).cast<String, String>(),
+      },
     );
   }
 
@@ -59,6 +67,15 @@ class PatientLinkView {
   final LinkPlan? plan;
   final LinkPayment? payment;
   final LinkDocuments? documents;
+
+  /// The patient's own language, which the page opens in.
+  final String language;
+
+  /// Treatment names in other languages: language, then English name.
+  final Map<String, Map<String, String>> names;
+
+  /// [name] in [language], or null when there is no checked translation.
+  String? nameIn(String language, String name) => names[language]?[name];
 }
 
 @immutable
@@ -98,7 +115,7 @@ class LinkAppointment {
 
 @immutable
 class LinkPlan {
-  const LinkPlan({required this.version, required this.status, this.consentVersion = 'v1', this.consentText = ''});
+  const LinkPlan({required this.version, required this.status, this.consentVersion = 'v1', this.consentText = '', this.consentTranslations = const {}});
 
   factory LinkPlan.fromJson(Map<String, Object?> j) {
     final version = j['version']! as int;
@@ -108,12 +125,24 @@ class LinkPlan {
       status: planStatusFromDb(j['status']! as String),
       consentVersion: consent?['version'] as String? ?? 'v1',
       consentText: consent?['text'] as String? ?? '',
+      consentTranslations: {
+        for (final MapEntry(:key, :value) in (consent?['translations'] as Map? ?? const {}).entries)
+          key as String: (version: (value as Map)['version'] as String, text: value['text'] as String),
+      },
     );
   }
 
   /// The consent wording the patient agrees to when approving.
   final String consentVersion;
   final String consentText;
+
+  /// Approved wording in other languages, by language code.
+  final Map<String, ({String version, String text})> consentTranslations;
+
+  /// The wording shown to someone reading in [language]: English unless an
+  /// approved translation exists.
+  ({String version, String text}) consentIn(String language) =>
+      consentTranslations[language] ?? (version: consentVersion, text: consentText);
 
   /// The exact version the patient is deciding on.
   final PlanVersion version;

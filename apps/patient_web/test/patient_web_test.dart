@@ -58,6 +58,14 @@ Future<void> tapVisible(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the language picker and chooses [code].
+Future<void> chooseLanguage(WidgetTester tester, String code) async {
+  await tester.tap(find.byKey(const Key('lang')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey('lang-$code')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   test('the token comes from /p/<token>', () {
     expect(PatientWebApp.tokenFrom('/p/abc123'), 'abc123');
@@ -205,9 +213,86 @@ void main() {
     expect(find.text('नमस्ते Asha'), findsOneWidget);
     expect(find.text('बुध 9 दिस 2026'), findsOneWidget);
     expect(find.text('पुष्टि करें'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('lang')));
-    await tester.pumpAndSettle();
+    await chooseLanguage(tester, 'en');
     expect(find.text('Confirm'), findsOneWidget);
+  });
+
+  testWidgets('opens in the patient\'s language; the picker changes it', (tester) async {
+    final h = Harness(DemoPatientLinkApi(now: now, language: 'te', names: DemoPatientLinkApi.teluguNames));
+    Widget page(String token) => MaterialApp(
+          home: PatientLinkScreen(key: ValueKey(token), token: token, api: h.api, openUrl: (_) async {}, clock: () => now),
+        );
+    await tester.pumpWidget(page('demo-appointment'));
+    await tester.pumpAndSettle();
+    expect(find.text('నమస్తే Asha'), findsOneWidget);
+    expect(find.text('బుధ 9 డిసెం 2026'), findsOneWidget);
+    expect(find.text('కన్ఫర్మ్ చేయండి'), findsOneWidget);
+    expect(find.textContaining('జిర్కోనియా క్రౌన్ (క్యాప్) (Zirconia crown)'), findsOneWidget);
+
+    await chooseLanguage(tester, 'hi');
+    expect(find.text('नमस्ते Asha'), findsOneWidget);
+    expect(find.textContaining('Zirconia crown ·'), findsOneWidget, reason: 'no Hindi name, so English');
+    await tester.tap(find.byKey(const Key('appt-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('पुष्टि हो गई। मिलते हैं!'), findsOneWidget, reason: 'the choice stays after the page updates');
+  });
+
+  testWidgets('server messages are shown in Telugu', (tester) async {
+    await open(tester, 'old-token', lang: Lang.te);
+    expect(find.textContaining('ఈ లింక్ గడువు ముగిసింది'), findsOneWidget);
+    expect(const S(Lang.te).error('A message we do not know'), 'A message we do not know');
+  });
+
+  Future<Harness> teluguPlan(WidgetTester tester, {bool approved = false}) async {
+    final api = DemoPatientLinkApi(
+      now: now,
+      language: 'te',
+      names: DemoPatientLinkApi.teluguNames,
+      consentTranslations: approved ? {'te': (version: 'v1-te', text: 'తెలుగు సమ్మతి')} : const {},
+    );
+    await api.sendOtp('demo-plan');
+    await api.verifyOtp('demo-plan', DemoPatientLinkApi.code);
+    final h = Harness(api);
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: PatientLinkScreen(token: 'demo-plan', api: api, openUrl: (_) async {}, clock: () => now),
+    ));
+    await tester.pumpAndSettle();
+    return h;
+  }
+
+  testWidgets('plan in Telugu: names with the English beneath, and English consent until approved', (tester) async {
+    final h = await teluguPlan(tester);
+    expect(find.text('పళ్ల క్లీనింగ్, పాలిషింగ్'), findsOneWidget);
+    expect(find.text('Scaling & polishing'), findsOneWidget);
+    expect(find.textContaining('రూట్ కెనాల్ చికిత్స — 36 (Root canal treatment)'), findsOneWidget, reason: 'in the option too');
+    expect(find.text(DemoPatientLinkApi.consentText), findsOneWidget);
+    expect(find.textContaining('ఇంగ్లీష్‌లో'), findsOneWidget, reason: 'says why it is in English');
+
+    await tapVisible(tester, find.byKey(const Key('agree')));
+    await tester.enterText(find.byKey(const Key('signed-name')), 'Asha Rao');
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('approve-plan')));
+    expect(h.api.lastConsentVersion, 'v1');
+  });
+
+  testWidgets('approved Telugu consent is recorded; changing language asks again', (tester) async {
+    final h = await teluguPlan(tester, approved: true);
+    expect(find.text('తెలుగు సమ్మతి'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const Key('agree')));
+    await tester.enterText(find.byKey(const Key('signed-name')), 'Asha Rao');
+    await tester.pumpAndSettle();
+    bool agreed() => tester.widget<CheckboxListTile>(find.byKey(const Key('agree'))).value!;
+    expect(agreed(), isTrue);
+
+    await chooseLanguage(tester, 'en');
+    expect(find.text(DemoPatientLinkApi.consentText), findsOneWidget);
+    expect(agreed(), isFalse, reason: 'the patient has not read this wording');
+    await chooseLanguage(tester, 'te');
+    await tapVisible(tester, find.byKey(const Key('approve-plan')));
+    expect(h.api.lastConsentVersion, 'v1-te');
   });
 
   Future<Harness> unlockedDocuments(WidgetTester tester, {Lang lang = Lang.en, DemoPatientLinkApi? api}) async {
@@ -235,6 +320,30 @@ void main() {
     });
     await tester.pumpAndSettle();
   }
+
+  testWidgets('documents in Telugu: after-care is translated, the PDFs are the same as in English', (tester) async {
+    Future<Map<String, int>> sizes(Lang lang) async {
+      final h = await unlockedDocuments(
+        tester,
+        lang: lang,
+        api: DemoPatientLinkApi(now: now, names: {'te': {...DemoPatientLinkApi.teluguNames['te']!}}),
+      );
+      if (lang == Lang.te) {
+        expect(find.textContaining('పన్ను తీయడం'), findsOneWidget);
+        expect(find.textContaining('గాజ్‌ను'), findsOneWidget);
+        expect(find.text('Do not spit, rinse or use a straw for 24 hours.'), findsNothing);
+        expect(find.textContaining('క్లినిక్ ఇంగ్లీష్‌లో రాసినది'), findsNothing);
+      }
+      await download(tester, 'rx-rx1');
+      await download(tester, 'bill-inv7');
+      await tester.pumpWidget(const SizedBox());
+      return h.saved.map((name, bytes) => MapEntry(name, bytes.length));
+    }
+
+    final english = await sizes(Lang.en);
+    expect(english, hasLength(2));
+    expect(await sizes(Lang.te), english);
+  });
 
   testWidgets('documents stay hidden until the one-time code is entered', (tester) async {
     await open(tester, 'demo-documents');
@@ -360,6 +469,7 @@ void main() {
       await api.decidePlan('tok', d, signedName: ' Asha Rao ');
       expect(sent.body, contains('"selection":{"36":"B"}'));
       expect(sent.body, contains('"signed_name":"Asha Rao"'));
+      expect(sent.body, contains('"consent_version":"v1"'));
       expect(sent.body, contains('"version":2'));
     });
   });

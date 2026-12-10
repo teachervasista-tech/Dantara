@@ -88,7 +88,7 @@ abstract final class DantaraTheme {
   static const radius = 12.0;
 
   static const _font = 'NotoSansUI';
-  static const _fontFallback = ['NotoSansDevanagariUI'];
+  static const _fontFallback = ['NotoSansDevanagariUI', 'NotoSansTeluguUI'];
   static const _fontPackage = 'dantara_ui';
 
   static final _light = ColorScheme.fromSeed(seedColor: DantaraColors.seed).copyWith(

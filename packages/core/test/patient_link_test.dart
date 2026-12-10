@@ -27,6 +27,18 @@ void main() {
     expect(d.status, PlanStatus.accepted);
   });
 
+  test('link view in Telugu: language and checked names', () {
+    final v = PatientLinkView.fromJson(fixture('telugu_link_view.json'));
+    expect(v.language, 'te');
+    final item = v.plan!.version.plan.items.first;
+    expect(v.nameIn('te', item.description), 'తెలుగు పేరు');
+    expect(v.nameIn('hi', item.description), isNull);
+    expect(v.nameIn('te', 'Something else'), isNull);
+    // No approved Telugu consent: the English wording and its version.
+    expect(v.plan!.consentIn('te').version, 'v1');
+    expect(v.plan!.consentIn('te').text, startsWith('The dentist has explained'));
+  });
+
   test('appointment link view: no code needed, actions until the visit starts', () {
     final v = PatientLinkView.fromJson(fixture('appointment_link_view.json'));
     expect(v.purpose, LinkPurpose.appointment);

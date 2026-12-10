@@ -25,7 +25,14 @@ abstract interface class PatientLinkApi {
 
   /// [action] is confirm, cancel or reschedule.
   Future<PatientLinkView> appointmentAction(String token, String action);
-  Future<PatientLinkView> decidePlan(String token, PlanDecision decision, {required String signedName});
+
+  /// [consentVersion] is the wording the patient read, which depends on their language.
+  Future<PatientLinkView> decidePlan(
+    String token,
+    PlanDecision decision, {
+    required String signedName,
+    String consentVersion = 'v1',
+  });
 
   /// A Razorpay page for what is due on [invoiceNumber].
   Future<Uri> pay(String token, {String? invoiceNumber});
@@ -73,12 +80,18 @@ class HttpPatientLinkApi implements PatientLinkApi {
       PatientLinkView.fromJson(await _post(token, action));
 
   @override
-  Future<PatientLinkView> decidePlan(String token, PlanDecision decision, {required String signedName}) async =>
+  Future<PatientLinkView> decidePlan(
+    String token,
+    PlanDecision decision, {
+    required String signedName,
+    String consentVersion = 'v1',
+  }) async =>
       PatientLinkView.fromJson(await _post(token, 'decide_plan', {
         'version': decision.version,
         'selection': decision.selection,
         'accepted': decision.acceptedItemIds.toList(),
         'signed_name': decision.isAcceptance ? signedName.trim() : null,
+        'consent_version': decision.isAcceptance ? consentVersion : null,
       }));
 
   @override

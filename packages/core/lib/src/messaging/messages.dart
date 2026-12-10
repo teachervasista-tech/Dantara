@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../records/languages.dart';
 import '../records/records.dart';
 import '../scheduling/appointments.dart';
 
@@ -75,6 +76,13 @@ class MessageTemplate {
       smsBody: smsBody == null ? this.smsBody : blankToNull(smsBody),
     );
   }
+}
+
+/// English first, then other languages; within one, in the order of [MessageKind].
+int compareTemplates(MessageTemplate a, MessageTemplate b) {
+  final order = patientLanguages.keys.toList();
+  final byLanguage = order.indexOf(a.language).compareTo(order.indexOf(b.language));
+  return byLanguage != 0 ? byLanguage : a.kind.index.compareTo(b.kind.index);
 }
 
 @immutable

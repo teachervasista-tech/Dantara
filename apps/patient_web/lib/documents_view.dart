@@ -5,6 +5,7 @@ import 'package:dantara_ui/pdf.dart';
 import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'link_screen.dart' show TreatmentNames;
 import 'save_file.dart';
 import 'strings.dart';
 
@@ -19,6 +20,7 @@ class DocumentsView extends StatefulWidget {
     super.key,
     required this.s,
     required this.documents,
+    required this.names,
     required this.now,
     required this.saveFile,
     required this.loadTheme,
@@ -26,6 +28,7 @@ class DocumentsView extends StatefulWidget {
 
   final S s;
   final LinkDocuments documents;
+  final TreatmentNames names;
   final DateTime now;
   final SaveFile saveFile;
   final LoadPdfTheme loadTheme;
@@ -96,11 +99,11 @@ class _DocumentsViewState extends State<DocumentsView> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(s.afterCare(note.procedure), style: text.titleMedium),
+              Text(s.afterCare(widget.names.inline(note.procedure)), style: text.titleMedium),
               Text(s.date(note.date), style: text.bodySmall),
               const SizedBox(height: 8),
-              if (s.inEnglish.isNotEmpty) Text(s.inEnglish, style: text.bodySmall),
-              for (final step in note.steps)
+              if (s.inEnglish.isNotEmpty && note.translations[s.lang.name] == null) Text(s.inEnglish, style: text.bodySmall),
+              for (final step in note.translations[s.lang.name] ?? note.steps)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
