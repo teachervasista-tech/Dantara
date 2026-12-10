@@ -2436,6 +2436,9 @@ class L10nEn extends L10n {
   String get consentWithdrawnBanner => 'This patient has withdrawn consent. Do not add new health information until they agree again.';
 
   @override
+  String get keepThisTabOpen => 'Keep this tab open until then.';
+
+  @override
   String pageNotFound(String address) {
     return 'Page not found: $address';
   }
