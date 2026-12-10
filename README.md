@@ -6,6 +6,15 @@ Revenue-operating system for Indian dental clinics. It turns a diagnosis into an
 
 The approved build plan is in the project's planning notes. This repo covers the **Core MVP**: Flutter clinic app (Android + Web), a patient web page reached through WhatsApp links, and a Supabase backend (Mumbai region).
 
+## Documentation
+
+| Document | For |
+|---|---|
+| [Architecture](docs/architecture.md) | The parts, where they run, and the main decisions |
+| [System design](docs/system-design.md) | Data model, rules and workflows |
+| [Security and data protection](docs/security.md) | Access control, encryption, audit, patient privacy |
+| [Setup and configuration](docs/setup.md) | Installing a new system, step by step |
+
 ## Layout
 
 | Path | What |
@@ -88,12 +97,12 @@ supabase secrets set \
 ```sql
 select vault.create_secret('https://YOUR-REF.supabase.co', 'project_url');
 select vault.create_secret('YOUR-SERVICE-ROLE-KEY', 'service_role_key');
-select cron.schedule('dantara-whatsapp-send', '* * * * *', $
+select cron.schedule('dantara-whatsapp-send', '* * * * *', $$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/whatsapp-send',
     headers := jsonb_build_object('authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key'))
   )
-$);
+$$);
 ```
 
 ## Light and dark

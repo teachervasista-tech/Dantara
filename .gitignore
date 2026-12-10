@@ -22,3 +22,6 @@ supabase/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Security findings not yet fixed: this repository is public
+docs/private/
