@@ -2358,6 +2358,21 @@ class L10nTe extends L10n {
   String get appLanguageHelp => 'ఈ డివైస్‌లో స్టాఫ్ యాప్ కోసం. బిల్లులు, ప్రిస్క్రిప్షన్లు ఇంగ్లీష్‌లోనే ఉంటాయి.';
 
   @override
+  String get appearance => 'స్క్రీన్ థీమ్';
+
+  @override
+  String get appearanceHelp => 'ఈ డివైస్‌లో స్క్రీన్ లైట్‌గా లేదా డార్క్‌గా ఉండాలో ఎంచుకోండి. ప్రింట్ చేసే డాక్యుమెంట్లు తెల్లగానే ఉంటాయి.';
+
+  @override
+  String get appearanceDevice => 'డివైస్ లాగా';
+
+  @override
+  String get appearanceLight => 'లైట్';
+
+  @override
+  String get appearanceDark => 'డార్క్';
+
+  @override
   String pageNotFound(String address) {
     return 'పేజీ దొరకలేదు: $address';
   }

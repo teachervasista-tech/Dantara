@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/offline/offline_repository.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
+import '../common/appearance_picker.dart';
 import '../common/language_picker.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -23,6 +24,14 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [Text(tr.appLanguageHelp), const SizedBox(height: 8), const LanguagePicker()],
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.dark_mode_outlined),
+            title: Text(tr.appearance),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text(tr.appearanceHelp), const SizedBox(height: 8), const AppearancePicker()],
             ),
           ),
           ListTile(

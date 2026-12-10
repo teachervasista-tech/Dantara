@@ -98,6 +98,7 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
           maxLines: 2,
         ),
         actions: [
+          _AppearanceMenu(s: s),
           PopupMenuButton<Lang>(
             key: const Key('lang'),
             tooltip: s.language,
@@ -251,6 +252,31 @@ class TreatmentNames {
 
   /// A plan item on one line, with its English name.
   String itemInline(PlanItem i) => translated(i.description) == null ? i.displayName : '${item(i)} (${i.description})';
+}
+
+/// Light, dark, or the same as the device; remembered in this browser.
+class _AppearanceMenu extends StatelessWidget {
+  const _AppearanceMenu({required this.s});
+  final S s;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: appThemeMode,
+        builder: (context, mode, _) => PopupMenuButton<ThemeMode>(
+          key: const Key('appearance'),
+          tooltip: s.appearance,
+          icon: Icon(Theme.of(context).brightness == Brightness.dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+          onSelected: setThemeMode,
+          itemBuilder: (_) => [
+            for (final (m, label) in [
+              (ThemeMode.system, s.appearanceDevice),
+              (ThemeMode.light, s.appearanceLight),
+              (ThemeMode.dark, s.appearanceDark),
+            ])
+              CheckedPopupMenuItem(key: ValueKey('appearance-${m.name}'), value: m, checked: m == mode, child: Text(label)),
+          ],
+        ),
+      );
 }
 
 class _TotalBar extends StatelessWidget {
