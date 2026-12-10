@@ -101,6 +101,9 @@ class SupabaseRepository implements ClinicRepository {
       smsConsent: consents.any(
         (c) => c['purpose'] == 'whatsapp_messages' && c['withdrawn_at'] == null && c['version'] != 'v1',
       ),
+      dataConsentWithdrawn:
+          consents.any((c) => c['purpose'] == 'data_processing') &&
+          !consents.any((c) => c['purpose'] == 'data_processing' && c['withdrawn_at'] == null),
     );
   }
 
@@ -163,6 +166,40 @@ class SupabaseRepository implements ClinicRepository {
   Future<void> setPatientLanguage(String patientId, String language) async {
     // Selecting the row makes a refusal by the access rules an error, not silence.
     await db.from('patients').update({'preferred_language': language}).eq('id', patientId).select('id').single();
+  }
+
+  @override
+  Future<List<ConsentRecord>> consents(String patientId) async {
+    final rows = await db
+        .from('consents')
+        .select('purpose, version, granted_at, withdrawn_at')
+        .eq('patient_id', patientId)
+        .order('granted_at', ascending: false);
+    return [
+      for (final r in rows)
+        ConsentRecord(
+          purpose: r['purpose'] as String,
+          version: r['version'] as String,
+          grantedAt: DateTime.parse(r['granted_at'] as String).toLocal(),
+          withdrawnAt: r['withdrawn_at'] == null ? null : DateTime.parse(r['withdrawn_at'] as String).toLocal(),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> recordConsent(String patientId, String purpose, String version) =>
+      db.from('consents').insert(_consent(patientId, purpose, version));
+
+  @override
+  Future<void> withdrawConsent(String patientId, String purpose) async {
+    final rows = await db
+        .from('consents')
+        .update({'withdrawn_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('patient_id', patientId)
+        .eq('purpose', purpose)
+        .isFilter('withdrawn_at', null)
+        .select('id');
+    if (rows.isEmpty) throw StateError('This consent was already withdrawn.');
   }
 
   Map<String, dynamic> _consent(String patientId, String purpose, String version) => {
@@ -496,7 +533,7 @@ class SupabaseRepository implements ClinicRepository {
   }
 
   @override
-  Future<void> addPlanItem(String patientId, PlanItem i) => _planWrite(() async {
+  Future<void> addPlanItem(String patientId, PlanItem i) => _dbRules(() async {
     final planId = await _draftPlanId(patientId);
     final last = await db
         .from('plan_items')
@@ -546,9 +583,9 @@ class SupabaseRepository implements ClinicRepository {
 
   // ---------------------------------------------------------- treatment plans
 
-  /// Plan rules live in database triggers; their errors become [StateError]s
+  /// Plan and signing rules live in database triggers; their errors become [StateError]s
   /// with the database's own message.
-  Future<T> _planWrite<T>(Future<T> Function() action) async {
+  Future<T> _dbRules<T>(Future<T> Function() action) async {
     try {
       return await action();
     } on PostgrestException catch (e) {
@@ -584,7 +621,7 @@ class SupabaseRepository implements ClinicRepository {
   }
 
   @override
-  Future<void> updatePlanItem(String planId, PlanItem item) => _planWrite(() async {
+  Future<void> updatePlanItem(String planId, PlanItem item) => _dbRules(() async {
     if (item.problem case final problem?) throw ArgumentError(problem);
     await db
         .from('plan_items')
@@ -600,16 +637,16 @@ class SupabaseRepository implements ClinicRepository {
 
   @override
   Future<void> removePlanItem(String planId, PlanItem item) =>
-      _planWrite(() => db.from('plan_items').delete().eq('id', item.id));
+      _dbRules(() => db.from('plan_items').delete().eq('id', item.id));
 
   @override
-  Future<void> setPlanDiscount(String planId, Money discount) => _planWrite(() async {
+  Future<void> setPlanDiscount(String planId, Money discount) => _dbRules(() async {
     (await _planById(planId)).edited(planDiscount: discount); // validates locally first
     await db.from('treatment_plans').update({'plan_discount_paise': discount.paise}).eq('id', planId);
   });
 
   @override
-  Future<PlanVersion> presentPlan(TreatmentPlan plan, {required SupplyType supply}) => _planWrite(() async {
+  Future<PlanVersion> presentPlan(TreatmentPlan plan, {required SupplyType supply}) => _dbRules(() async {
     final fresh = await _planById(plan.id);
     if (fresh.status == PlanStatus.presented) return planVersion(plan.id, fresh.version);
     final snapshot = PlanVersion.of(fresh.present(), supply: supply, at: DateTime.now());
@@ -642,7 +679,7 @@ class SupabaseRepository implements ClinicRepository {
     String? signatureSvg,
     String consentVersion = 'v1',
   }) =>
-      _planWrite(() async {
+      _dbRules(() async {
         String? path;
         if (d.isAcceptance) {
           if (signatureSvg == null || (d.signedName?.trim().isEmpty ?? true)) {
@@ -941,7 +978,7 @@ class SupabaseRepository implements ClinicRepository {
   }
 
   @override
-  Future<Encounter> signEncounter(Encounter e) async {
+  Future<Encounter> signEncounter(Encounter e) => _dbRules(() async {
     final saved = await saveEncounter(e);
     saved.sign(DateTime.now()); // validate locally; the database re-checks
     final row = await db
@@ -951,7 +988,7 @@ class SupabaseRepository implements ClinicRepository {
         .select(_encounterCols)
         .single();
     return _encounter(row);
-  }
+  });
 
   @override
   Future<Encounter> addAddendum(Encounter e, String text) async {

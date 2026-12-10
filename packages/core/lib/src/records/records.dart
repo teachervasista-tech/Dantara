@@ -31,6 +31,7 @@ class Patient {
     this.alerts = const [],
     this.whatsappConsent = false,
     this.smsConsent = false,
+    this.dataConsentWithdrawn = false,
     this.language = 'en',
   });
 
@@ -51,8 +52,29 @@ class Patient {
   /// message WhatsApp cannot deliver goes by SMS instead.
   final bool smsConsent;
 
+  /// The patient took back their consent to the clinic using their details.
+  final bool dataConsentWithdrawn;
+
   /// Language for messages and patient pages: a key of [patientLanguages].
   final String language;
+
+  Patient copyWith({bool? whatsappConsent, bool? smsConsent, bool? dataConsentWithdrawn, String? language}) => Patient(
+        id: id,
+        code: code,
+        fullName: fullName,
+        phone: phone,
+        gender: gender,
+        dateOfBirth: dateOfBirth,
+        ageAtRegistration: ageAtRegistration,
+        registeredOn: registeredOn,
+        email: email,
+        stateCode: stateCode,
+        alerts: alerts,
+        whatsappConsent: whatsappConsent ?? this.whatsappConsent,
+        smsConsent: smsConsent ?? this.smsConsent,
+        dataConsentWithdrawn: dataConsentWithdrawn ?? this.dataConsentWithdrawn,
+        language: language ?? this.language,
+      );
 
   /// Age today, from DOB if known, otherwise estimated from age at registration.
   int? ageOn(DateTime today) {

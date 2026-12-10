@@ -40,8 +40,8 @@ const coreTextsTe = {
       'స్టాఫ్, చైర్లు, ధరలు, సెట్టింగ్స్; బిల్లింగ్; క్లినికల్ నోట్స్ ఉండవు',
   'Patients, visit notes, prescriptions, plans and billing':
       'పేషెంట్లు, విజిట్ నోట్స్, ప్రిస్క్రిప్షన్లు, ప్లాన్లు, బిల్లింగ్',
-  'Patients, charting, visit notes and plans; no billing':
-      'పేషెంట్లు, చార్టింగ్, విజిట్ నోట్స్, ప్లాన్లు; బిల్లింగ్ ఉండదు',
+  'Patients, charting, draft visit notes and plans; no signing or billing':
+      'పేషెంట్లు, చార్టింగ్, విజిట్ నోట్స్ డ్రాఫ్ట్‌లు, ప్లాన్లు; సంతకం, బిల్లింగ్ ఉండవు',
   'Patients, appointments, payments and cash-up': 'పేషెంట్లు, అపాయింట్‌మెంట్లు, పేమెంట్లు, క్యాష్-అప్',
   'Bills, payments, refunds and reports; no clinical records':
       'బిల్లులు, పేమెంట్లు, రీఫండ్‌లు, రిపోర్టులు; క్లినికల్ రికార్డులు ఉండవు',
@@ -168,6 +168,9 @@ const coreTextsTe = {
   'Switch on the English message first.': 'ముందుగా ఇంగ్లీష్ మెసేజ్‌ను ఆన్ చేయండి.',
   // Staff, chairs and hours
   'Only the clinic owner can see the audit log.': 'క్లినిక్ ఓనర్ మాత్రమే ఆడిట్ లాగ్ చూడగలరు.',
+  'Only the treating dentist can sign this visit note.': 'చికిత్స చేసే డెంటిస్ట్ మాత్రమే ఈ విజిట్ నోట్‌పై సంతకం చేయగలరు.',
+  'This consent was already withdrawn.': 'ఈ సమ్మతిని ఇప్పటికే వెనక్కి తీసుకున్నారు.',
+  'Your role cannot change consent.': 'మీ రోల్‌తో సమ్మతిని మార్చలేరు.',
   'Only an owner or a manager can invite staff.': 'ఓనర్ లేదా మేనేజర్ మాత్రమే స్టాఫ్‌ను ఆహ్వానించగలరు.',
   'Only an owner or a manager can change staff.': 'ఓనర్ లేదా మేనేజర్ మాత్రమే స్టాఫ్ వివరాలు మార్చగలరు.',
   'Only an owner or a manager can change chairs.': 'ఓనర్ లేదా మేనేజర్ మాత్రమే చైర్లను మార్చగలరు.',

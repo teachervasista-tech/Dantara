@@ -1490,6 +1490,46 @@
   "appearanceDevice": "Device",
   "appearanceLight": "Light",
   "appearanceDark": "Dark",
+  "onlyDentistCanSign": "Only {dentistName} can sign this note. Save it as a draft for them.",
+  "@onlyDentistCanSign": {
+    "placeholders": {
+      "dentistName": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseDentistToSign": "Choose the treating dentist. Only they can sign this note.",
+  "clinicalRecordsNotForRole": "Your role cannot open visit notes. Ask the dentist or the clinic owner.",
+  "consentSee": "See or change consent",
+  "consentDataTitle": "Use of health information",
+  "consentMessagesTitle": "WhatsApp and SMS messages",
+  "consentPlanTitle": "Treatment plan",
+  "consentAgreedOn": "Agreed on {date}",
+  "@consentAgreedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consentWithdrawnOn": "Withdrawn on {date}",
+  "@consentWithdrawnOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consentNotGiven": "Not agreed",
+  "consentWithdraw": "Withdraw consent",
+  "consentWithdrawQuestion": "Withdraw consent?",
+  "consentWithdrawMessagesEffect": "Reminders, bills and other messages to this patient stop now.",
+  "consentWithdrawDataEffect": "Messages stop too. Existing records are kept, because the clinic may have to keep them by law. Do not add new health information unless the patient agrees again.",
+  "consentRecord": "Record consent",
+  "consentReadToPatient": "Ask the patient to read this, or read it to them.",
+  "consentPatientAgrees": "The patient agrees",
+  "consentHistory": "Earlier records",
+  "consentWithdrawnBanner": "This patient has withdrawn consent. Do not add new health information until they agree again.",
   "pageNotFound": "Page not found: {address}",
   "@pageNotFound": {
     "placeholders": {

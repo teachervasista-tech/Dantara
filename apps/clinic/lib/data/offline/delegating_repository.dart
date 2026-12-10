@@ -25,6 +25,16 @@ class DelegatingRepository implements ClinicRepository {
   Future<void> setPatientLanguage(String patientId, String language) => inner.setPatientLanguage(patientId, language);
 
   @override
+  Future<List<ConsentRecord>> consents(String patientId) => inner.consents(patientId);
+
+  @override
+  Future<void> recordConsent(String patientId, String purpose, String version) =>
+      inner.recordConsent(patientId, purpose, version);
+
+  @override
+  Future<void> withdrawConsent(String patientId, String purpose) => inner.withdrawConsent(patientId, purpose);
+
+  @override
   Future<List<Appointment>> appointmentsOn(DateTime day) => inner.appointmentsOn(day);
 
   @override

@@ -4283,6 +4283,120 @@ abstract class L10n {
   /// **'Dark'**
   String get appearanceDark;
 
+  /// No description provided for @onlyDentistCanSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {dentistName} can sign this note. Save it as a draft for them.'**
+  String onlyDentistCanSign(String dentistName);
+
+  /// No description provided for @chooseDentistToSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the treating dentist. Only they can sign this note.'**
+  String get chooseDentistToSign;
+
+  /// No description provided for @clinicalRecordsNotForRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role cannot open visit notes. Ask the dentist or the clinic owner.'**
+  String get clinicalRecordsNotForRole;
+
+  /// No description provided for @consentSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See or change consent'**
+  String get consentSee;
+
+  /// No description provided for @consentDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use of health information'**
+  String get consentDataTitle;
+
+  /// No description provided for @consentMessagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp and SMS messages'**
+  String get consentMessagesTitle;
+
+  /// No description provided for @consentPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatment plan'**
+  String get consentPlanTitle;
+
+  /// No description provided for @consentAgreedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed on {date}'**
+  String consentAgreedOn(String date);
+
+  /// No description provided for @consentWithdrawnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn on {date}'**
+  String consentWithdrawnOn(String date);
+
+  /// No description provided for @consentNotGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Not agreed'**
+  String get consentNotGiven;
+
+  /// No description provided for @consentWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw consent'**
+  String get consentWithdraw;
+
+  /// No description provided for @consentWithdrawQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw consent?'**
+  String get consentWithdrawQuestion;
+
+  /// No description provided for @consentWithdrawMessagesEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders, bills and other messages to this patient stop now.'**
+  String get consentWithdrawMessagesEffect;
+
+  /// No description provided for @consentWithdrawDataEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages stop too. Existing records are kept, because the clinic may have to keep them by law. Do not add new health information unless the patient agrees again.'**
+  String get consentWithdrawDataEffect;
+
+  /// No description provided for @consentRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record consent'**
+  String get consentRecord;
+
+  /// No description provided for @consentReadToPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the patient to read this, or read it to them.'**
+  String get consentReadToPatient;
+
+  /// No description provided for @consentPatientAgrees.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient agrees'**
+  String get consentPatientAgrees;
+
+  /// No description provided for @consentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier records'**
+  String get consentHistory;
+
+  /// No description provided for @consentWithdrawnBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This patient has withdrawn consent. Do not add new health information until they agree again.'**
+  String get consentWithdrawnBanner;
+
   /// No description provided for @pageNotFound.
   ///
   /// In en, this message translates to:

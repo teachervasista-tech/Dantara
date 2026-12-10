@@ -20,6 +20,7 @@ class DemoRepository implements ClinicRepository {
   /// The demo's current time (frozen at [_today] in tests).
   DateTime get _now => _fixedClock ? _today : DateTime.now();
   final _patients = <String, Patient>{};
+  final _consents = <String, List<ConsentRecord>>{}; // oldest first
   final _appointments = <String, Appointment>{};
   final _findings = <String, List<ToothFinding>>{};
   final _plans = <String, TreatmentPlan>{}; // plan id -> plan, in creation order
@@ -471,24 +472,53 @@ class DemoRepository implements ClinicRepository {
   }
 
   @override
-  Future<void> setPatientLanguage(String patientId, String language) async {
-    final p = await getPatient(patientId);
-    _patients[patientId] = Patient(
-      id: p.id,
-      code: p.code,
-      fullName: p.fullName,
-      phone: p.phone,
-      gender: p.gender,
-      dateOfBirth: p.dateOfBirth,
-      ageAtRegistration: p.ageAtRegistration,
-      registeredOn: p.registeredOn,
-      email: p.email,
-      stateCode: p.stateCode,
-      alerts: p.alerts,
-      whatsappConsent: p.whatsappConsent,
-      smsConsent: p.smsConsent,
-      language: language,
+  Future<void> setPatientLanguage(String patientId, String language) async =>
+      _patients[patientId] = (await getPatient(patientId)).copyWith(language: language);
+
+  List<ConsentRecord> _consentsOf(String patientId) => _consents[patientId] ??= () {
+    final p = _patients[patientId]!;
+    final at = p.registeredOn ?? _today;
+    return [
+      ConsentRecord(purpose: 'data_processing', version: 'v1', grantedAt: at),
+      if (p.whatsappConsent)
+        ConsentRecord(purpose: 'whatsapp_messages', version: p.smsConsent ? 'v2' : 'v1', grantedAt: at),
+    ];
+  }();
+
+  @override
+  Future<List<ConsentRecord>> consents(String patientId) async => [..._consentsOf(patientId).reversed];
+
+  void _setConsents(String patientId, List<ConsentRecord> list) {
+    _consents[patientId] = list;
+    bool active(String purpose, {bool sms = false}) =>
+        list.any((c) => c.purpose == purpose && c.isActive && !(sms && c.version == 'v1'));
+    _patients[patientId] = _patients[patientId]!.copyWith(
+      whatsappConsent: active('whatsapp_messages'),
+      smsConsent: active('whatsapp_messages', sms: true),
+      dataConsentWithdrawn: !active('data_processing'),
     );
+  }
+
+  @override
+  Future<void> recordConsent(String patientId, String purpose, String version) async {
+    if (!canManageConsent(role)) throw StateError('Your role cannot change consent.');
+    _setConsents(patientId, [
+      ..._consentsOf(patientId),
+      ConsentRecord(purpose: purpose, version: version, grantedAt: _now),
+    ]);
+    _log(AuditAction.insert, 'consents', null, patientId);
+  }
+
+  @override
+  Future<void> withdrawConsent(String patientId, String purpose) async {
+    if (!canManageConsent(role)) throw StateError('Your role cannot change consent.');
+    _setConsents(patientId, [
+      for (final c in _consentsOf(patientId))
+        c.isActive && (c.purpose == purpose || (purpose == 'data_processing' && c.purpose == 'whatsapp_messages'))
+            ? ConsentRecord(purpose: c.purpose, version: c.version, grantedAt: c.grantedAt, withdrawnAt: _now)
+            : c,
+    ]);
+    _log(AuditAction.update, 'consents', null, patientId, changed: {'withdrawn_at': (null, isoDate(_now))});
   }
 
   // ------------------------------------------------------------ scheduling
@@ -774,6 +804,7 @@ class DemoRepository implements ClinicRepository {
   @override
   Future<Encounter> signEncounter(Encounter e) async {
     final saved = await saveEncounter(e);
+    if (signingRefusal(dentistId: saved.dentistId, me: await me()) case final refusal?) throw StateError(refusal);
     final signed = saved.sign(DateTime.now());
     _encounters[signed.id] = signed;
     _log(AuditAction.update, 'encounters', signed.id, signed.patientId, changed: {'status': ('draft', 'signed')});

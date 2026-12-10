@@ -53,6 +53,10 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
     try {
       final dentists = await repo.dentists();
       final me = await repo.me();
+      if (!canReadClinical(me.role)) {
+        if (mounted) setState(() => _error = tr.clinicalRecordsNotForRole);
+        return;
+      }
       final enc = widget.encounterId == 'new'
           ? Encounter(
               id: '',
@@ -219,7 +223,9 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
     if (_error != null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text(_error!)),
+        body: Center(
+          child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)),
+        ),
       );
     }
     if (enc == null || patient == null) {
@@ -227,6 +233,10 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
     }
 
     final locked = enc.isSigned;
+    final me = ref.watch(meProvider).value;
+    // With no dentist chosen yet, signing asks for one.
+    final canSign =
+        me != null && canPrescribe(me.role) && (_dentist == null || signingRefusal(dentistId: _dentist!.id, me: me) == null);
     final dentists = ref.watch(dentistsProvider).value ?? const <StaffMember>[];
     final plan = ref.watch(planItemsProvider(widget.patientId)).value ?? const <PlanItem>[];
     final open = plan.where((i) => i.status == PlanItemStatus.planned || i.status == PlanItemStatus.scheduled).toList();
@@ -259,7 +269,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
               padding: const EdgeInsets.only(right: 8),
               child: FilledButton.icon(
                 key: const Key('sign'),
-                onPressed: _busy ? null : _confirmSign,
+                onPressed: _busy || !canSign ? null : _confirmSign,
                 icon: const Icon(Icons.lock_outline, size: 18),
                 label: Text(tr.sign),
               ),
@@ -292,6 +302,15 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                       leading: const Icon(Icons.lock_outline),
                       title: Text(tr.signedBy(enc.dentistName ?? tr.aDentist)),
                       subtitle: Text(visitDateFormat.format(enc.signedAt!)),
+                    ),
+                  ),
+                if (!locked && me != null && !canSign)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      _dentist == null ? tr.chooseDentistToSign : tr.onlyDentistCanSign(_dentist!.name),
+                      key: const Key('who-signs'),
+                      style: text.bodySmall,
                     ),
                   ),
                 if (patient.alerts.isNotEmpty)
@@ -386,12 +405,13 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                 Row(
                   children: [
                     Expanded(child: Text(tr.prescriptions, style: text.titleMedium)),
-                    TextButton.icon(
-                      key: const Key('write-rx'),
-                      onPressed: () => _writePrescription(patient),
-                      icon: const Icon(Icons.medication_outlined),
-                      label: Text(tr.writePrescription),
-                    ),
+                    if (canPrescribe(me?.role))
+                      TextButton.icon(
+                        key: const Key('write-rx'),
+                        onPressed: () => _writePrescription(patient),
+                        icon: const Icon(Icons.medication_outlined),
+                        label: Text(tr.writePrescription),
+                      ),
                   ],
                 ),
                 for (final rx in rxs)
@@ -411,7 +431,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                 Row(
                   children: [
                     Expanded(child: Text(tr.photosAndXRays, style: text.titleMedium)),
-                    if (canAddFiles(ref.watch(meProvider).value?.role))
+                    if (canAddFiles(me?.role))
                       TextButton.icon(
                         key: const Key('attach'),
                         onPressed: () async {

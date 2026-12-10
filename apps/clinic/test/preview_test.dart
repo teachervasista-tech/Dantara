@@ -180,11 +180,10 @@ void main() {
     expect(app.saved.single, ('rvg-36.dcm', 'application/dicom'));
   });
 
-  testWidgets('roles the database refuses are not offered Upload', (tester) async {
+  testWidgets('roles the database refuses are not offered files', (tester) async {
     await pump(tester, role: 'front_desk');
-    await openAsha(tester, 'Files');
-    expect(find.textContaining('IOPA X-ray · 36'), findsNWidgets(2));
-    expect(find.text('Upload'), findsNothing);
+    await openAsha(tester, 'Billing');
+    expect(find.widgetWithText(Tab, 'Files'), findsNothing);
   });
 
   testWidgets('next and previous follow the filter, and alerts stay in view', (tester) async {
