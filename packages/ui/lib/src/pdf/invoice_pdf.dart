@@ -57,7 +57,10 @@ Future<Uint8List> buildInvoicePdf({required ClinicProfile clinic, required Invoi
               children: [
                 pw.Text(title, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
                 pw.Text('No. ${invoice.number}', style: bold),
-                pw.Text('Date ${DateFormat('d MMM y').format(invoice.date)}', style: const pw.TextStyle(fontSize: 10)),
+                pw.Text(
+                  'Date ${DateFormat('d MMM y', 'en_US').format(invoice.date)}',
+                  style: const pw.TextStyle(fontSize: 10),
+                ),
               ],
             ),
           ],

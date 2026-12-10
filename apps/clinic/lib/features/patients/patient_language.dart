@@ -5,15 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/consent_texts.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// Full name in English letters, because bills and prescriptions are in
 /// English. Other letters get a warning but are not refused.
 class PatientNameField extends StatelessWidget {
-  const PatientNameField({super.key, required this.fieldKey, required this.controller, this.label = 'Full name'});
+  const PatientNameField({super.key, required this.fieldKey, required this.controller, this.label});
   final Key fieldKey;
   final TextEditingController controller;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -25,14 +26,12 @@ class PatientNameField extends StatelessWidget {
         controller: controller,
         textCapitalization: TextCapitalization.words,
         decoration: InputDecoration(
-          labelText: label,
-          helperText: warn
-              ? 'Please use English letters: bills and prescriptions cannot print these.'
-              : 'In English letters. This name prints on bills and prescriptions.',
+          labelText: label ?? tr.fullName,
+          helperText: warn ? tr.pleaseUseEnglishLettersBillsAnd : tr.inEnglishLettersThisNamePrints,
           helperStyle: warn ? TextStyle(color: Theme.of(context).colorScheme.error) : null,
           helperMaxLines: 2,
         ),
-        validator: (v) => (v == null || v.trim().length < 2) ? 'Enter the patient\'s name' : null,
+        validator: (v) => (v == null || v.trim().length < 2) ? tr.enterThePatientsName : null,
       );
     },
   );
@@ -49,9 +48,9 @@ class PatientLanguageField extends StatelessWidget {
     key: const Key('patient-language'),
     initialValue: value,
     isExpanded: true,
-    decoration: const InputDecoration(
-      labelText: 'Patient\'s language',
-      helperText: 'For messages and patient pages. Bills and prescriptions stay in English.',
+    decoration: InputDecoration(
+      labelText: tr.patientsLanguage,
+      helperText: tr.forMessagesAndPatientPagesBills,
       helperMaxLines: 2,
     ),
     items: [
@@ -79,7 +78,7 @@ class PatientLanguageMenu extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return PopupMenuButton<String>(
       key: const Key('change-language'),
-      tooltip: 'Language for messages and patient pages',
+      tooltip: tr.languageForMessagesAndPatientPages,
       initialValue: patient.language,
       onSelected: (language) async {
         if (language == patient.language) return;

@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// Picks a procedure from the catalogue (search by name or code).
-Future<Procedure?> pickProcedure(BuildContext context, {String title = 'Add procedure'}) => showDialog<Procedure>(
+Future<Procedure?> pickProcedure(BuildContext context, {String? title}) => showDialog<Procedure>(
   context: context,
-  builder: (_) => _ProcedurePicker(title: title),
+  builder: (_) => _ProcedurePicker(title: title ?? tr.addProcedure),
 );
 
 class _ProcedurePicker extends ConsumerStatefulWidget {
@@ -36,7 +37,7 @@ class _ProcedurePickerState extends ConsumerState<_ProcedurePicker> {
             TextField(
               key: const Key('procedure-search'),
               autofocus: true,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Name or code'),
+              decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr.nameOrCode),
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             ),
             Expanded(
@@ -54,7 +55,7 @@ class _ProcedurePickerState extends ConsumerState<_ProcedurePicker> {
                         subtitle: Text(
                           [
                             p.code,
-                            '${p.minutes} min',
+                            tr.minutesCount(p.minutes),
                             if (p.tax.treatment == TaxTreatment.taxable) 'GST ${p.tax.rateBps / 100}%',
                           ].join(' · '),
                         ),
@@ -68,7 +69,7 @@ class _ProcedurePickerState extends ConsumerState<_ProcedurePicker> {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel))],
     );
   }
 }
@@ -107,7 +108,7 @@ class _AmountDialogState extends State<_AmountDialog> {
     final text = _controller.text.trim();
     final value = text.isEmpty ? 0.0 : double.tryParse(text);
     if (value == null || value < 0) {
-      setState(() => _error = 'Enter an amount in rupees');
+      setState(() => _error = tr.enterAnAmountInRupees);
       return;
     }
     Navigator.pop(context, Money.rupees(value));
@@ -126,8 +127,8 @@ class _AmountDialogState extends State<_AmountDialog> {
       onSubmitted: (_) => _save(),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(key: const Key('amount-ok'), onPressed: _save, child: const Text('Save')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+      FilledButton(key: const Key('amount-ok'), onPressed: _save, child: Text(tr.save)),
     ],
   );
 }
@@ -166,7 +167,7 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
   );
   late var _isAlternative = widget.item.isAlternative;
   late final _group = TextEditingController(
-    text: widget.item.optionGroup ?? (widget.item.tooth != null ? 'Tooth ${widget.item.tooth!.fdi}' : ''),
+    text: widget.item.optionGroup ?? (widget.item.tooth != null ? tr.tooth(widget.item.tooth!.fdi) : ''),
   );
   late var _key = widget.item.optionKey ?? 'A';
   late final _label = TextEditingController(text: widget.item.optionLabel ?? '');
@@ -183,7 +184,7 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
   void _save() {
     final rupees = _discount.text.trim().isEmpty ? 0.0 : double.tryParse(_discount.text.trim());
     if (rupees == null) {
-      setState(() => _error = 'Enter the discount in rupees');
+      setState(() => _error = tr.enterTheDiscountInRupees);
       return;
     }
     final updated = _isAlternative
@@ -196,7 +197,7 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
           )
         : widget.item.copyWith(phase: _phase, discount: Money.rupees(rupees), clearOption: true);
     if (updated.problem case final problem?) {
-      setState(() => _error = problem);
+      setState(() => _error = trCore(problem));
       return;
     }
     Navigator.pop(context, SaveItem(updated));
@@ -213,11 +214,11 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(widget.item.displayName, style: text.titleMedium),
-            Text('${inr(widget.item.price)} · ${widget.item.chairMinutes} min', style: text.bodySmall),
+            Text(tr.priceAndMinutes(inr(widget.item.price), widget.item.chairMinutes), style: text.bodySmall),
             const SizedBox(height: 16),
             Row(
               children: [
-                const Expanded(child: Text('Visit')),
+                Expanded(child: Text(tr.visit)),
                 IconButton(
                   key: const Key('phase-down'),
                   onPressed: _phase > 1 ? () => setState(() => _phase--) : null,
@@ -236,14 +237,14 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
               controller: _discount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-              decoration: const InputDecoration(labelText: 'Discount', prefixText: '₹ '),
+              decoration: InputDecoration(labelText: tr.discount, prefixText: '₹ '),
             ),
             const SizedBox(height: 8),
             SwitchListTile(
               key: const Key('alternative'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Offer as an alternative'),
-              subtitle: const Text('The patient chooses one option in each set, e.g. root canal + crown or implant.'),
+              title: Text(tr.offerAsAnAlternative),
+              subtitle: Text(tr.thePatientChoosesOneOptionIn),
               value: _isAlternative,
               onChanged: (v) => setState(() => _isAlternative = v),
             ),
@@ -251,10 +252,7 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
               TextField(
                 key: const Key('option-group'),
                 controller: _group,
-                decoration: const InputDecoration(
-                  labelText: 'Set of alternatives',
-                  helperText: 'Items in the same set are alternatives',
-                ),
+                decoration: InputDecoration(labelText: tr.setOfAlternatives, helperText: tr.itemsInTheSameSetAre),
               ),
               if (widget.existingGroups.isNotEmpty)
                 Wrap(
@@ -267,7 +265,7 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
               const SizedBox(height: 12),
               SegmentedButton<String>(
                 segments: [
-                  for (final k in ['A', 'B', 'C', 'D']) ButtonSegment(value: k, label: Text('Option $k')),
+                  for (final k in ['A', 'B', 'C', 'D']) ButtonSegment(value: k, label: Text(tr.option(k))),
                 ],
                 selected: {_key},
                 onSelectionChanged: (s) => setState(() => _key = s.first),
@@ -276,10 +274,7 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
               TextField(
                 key: const Key('option-label'),
                 controller: _label,
-                decoration: const InputDecoration(
-                  labelText: 'Option name shown to the patient',
-                  hintText: 'e.g. Save the tooth',
-                ),
+                decoration: InputDecoration(labelText: tr.optionNameShownToThePatient, hintText: tr.eGSaveTheTooth),
               ),
             ],
             if (_error != null)
@@ -295,10 +290,10 @@ class _PlanItemSheetState extends State<_PlanItemSheet> {
                     key: const Key('remove-item'),
                     onPressed: () => Navigator.pop(context, RemoveItem()),
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Remove'),
+                    label: Text(tr.remove),
                   ),
                 const Spacer(),
-                FilledButton(key: const Key('save-item'), onPressed: _save, child: const Text('Save')),
+                FilledButton(key: const Key('save-item'), onPressed: _save, child: Text(tr.save)),
               ],
             ),
           ],

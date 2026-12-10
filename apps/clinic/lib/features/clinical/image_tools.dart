@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// How an image is being looked at. Only the view changes, never the file.
 @immutable
 class ImageLook {
@@ -170,8 +172,8 @@ class _ImageToolbarState extends State<ImageToolbar> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 children: [
-                  _slider('tool-brightness', 'Brightness', look.brightness, (v) => look.copyWith(brightness: v)),
-                  _slider('tool-contrast', 'Contrast', look.contrast, (v) => look.copyWith(contrast: v)),
+                  _slider('tool-brightness', tr.brightness, look.brightness, (v) => look.copyWith(brightness: v)),
+                  _slider('tool-contrast', tr.contrast, look.contrast, (v) => look.copyWith(contrast: v)),
                 ],
               ),
             ),
@@ -182,37 +184,37 @@ class _ImageToolbarState extends State<ImageToolbar> {
           children: [
             IconButton(
               key: const Key('tool-zoom-out'),
-              tooltip: 'Zoom out',
+              tooltip: tr.zoomOut,
               onPressed: () => widget.onZoom(1 / 1.5),
               icon: const Icon(Icons.zoom_out),
             ),
             IconButton(
               key: const Key('tool-zoom-in'),
-              tooltip: 'Zoom in',
+              tooltip: tr.zoomIn,
               onPressed: () => widget.onZoom(1.5),
               icon: const Icon(Icons.zoom_in),
             ),
             IconButton(
               key: const Key('tool-adjust'),
-              tooltip: 'Brightness and contrast',
+              tooltip: tr.brightnessAndContrast,
               isSelected: _sliders,
               onPressed: () => setState(() => _sliders = !_sliders),
               icon: const Icon(Icons.tune),
             ),
             IconButton(
               key: const Key('tool-invert'),
-              tooltip: 'Swap black and white',
+              tooltip: tr.swapBlackAndWhite,
               isSelected: look.invert,
               onPressed: () => widget.onLook(look.copyWith(invert: !look.invert)),
               icon: const Icon(Icons.invert_colors),
             ),
             IconButton(
               key: const Key('tool-rotate'),
-              tooltip: 'Rotate',
+              tooltip: tr.rotate,
               onPressed: () => widget.onLook(look.copyWith(quarterTurns: look.quarterTurns + 1)),
               icon: const Icon(Icons.rotate_90_degrees_cw_outlined),
             ),
-            TextButton(key: const Key('tool-reset'), onPressed: widget.onReset, child: const Text('Reset')),
+            TextButton(key: const Key('tool-reset'), onPressed: widget.onReset, child: Text(tr.reset)),
             ?widget.trailing,
           ],
         ),

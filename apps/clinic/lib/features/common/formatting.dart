@@ -5,30 +5,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException, PostgrestException;
 
-final timeFormat = DateFormat('h:mm a');
-final dayFormat = DateFormat('EEEE, d MMMM');
+import '../../l10n/l10n.dart';
+
+DateFormat get timeFormat => DateFormat('h:mm a');
+DateFormat get dayFormat => DateFormat('EEEE, d MMMM');
 
 String inr(Money m) => formatInr(m, showPaise: m.paise % 100 != 0);
 
 String statusLabel(AppointmentStatus s) => switch (s) {
-  AppointmentStatus.booked => 'Booked',
-  AppointmentStatus.confirmed => 'Confirmed',
-  AppointmentStatus.arrived => 'Waiting',
-  AppointmentStatus.inChair => 'In chair',
-  AppointmentStatus.completed => 'Done',
-  AppointmentStatus.noShow => 'No-show',
-  AppointmentStatus.cancelled => 'Cancelled',
+  AppointmentStatus.booked => tr.booked,
+  AppointmentStatus.confirmed => tr.confirmed,
+  AppointmentStatus.arrived => tr.waiting,
+  AppointmentStatus.inChair => tr.inChair,
+  AppointmentStatus.completed => tr.statusDone,
+  AppointmentStatus.noShow => tr.noShow,
+  AppointmentStatus.cancelled => tr.cancelled,
+};
+
+String genderLabel(Gender g) => switch (g) {
+  Gender.female => tr.genderFemale,
+  Gender.male => tr.genderMale,
+  Gender.other => tr.genderOther,
+  Gender.undisclosed => tr.genderUndisclosed,
 };
 
 /// The button label for moving an appointment to [s].
 String actionLabel(AppointmentStatus s) => switch (s) {
-  AppointmentStatus.confirmed => 'Confirm',
-  AppointmentStatus.arrived => 'Arrived',
-  AppointmentStatus.inChair => 'Seat',
-  AppointmentStatus.completed => 'Complete',
-  AppointmentStatus.noShow => 'No-show',
-  AppointmentStatus.cancelled => 'Cancel',
-  AppointmentStatus.booked => 'Book',
+  AppointmentStatus.confirmed => tr.confirm,
+  AppointmentStatus.arrived => tr.arrived,
+  AppointmentStatus.inChair => tr.seat,
+  AppointmentStatus.completed => tr.complete,
+  AppointmentStatus.noShow => tr.noShow,
+  AppointmentStatus.cancelled => tr.cancel,
+  AppointmentStatus.booked => tr.book,
 };
 
 /// Text and tint for an appointment status in the current theme.
@@ -50,24 +59,24 @@ class AppointmentStatusPill extends StatelessWidget {
 String friendlyError(Object e) {
   switch (e) {
     case ArgumentError(:final String message):
-      return message;
+      return trCore(message);
     case StateError(:final message):
-      return message;
+      return trCore(message);
     case SlotConflictException():
-      return '$e';
+      return trCore('$e');
     // Postgres's own refusals are technical; say what they mean.
     case PostgrestException(code: '42501', :final message)
         when message.contains('row-level security') || message.contains('permission denied'):
-      return 'You do not have permission to do this. Ask the clinic owner.';
+      return tr.youDoNotHavePermissionTo;
     // The codes our migrations raise with wording meant for staff.
     case PostgrestException(code: 'P0001' || '22000' || '42501', :final message):
-      return message;
+      return trCore(message);
     case PostgrestException() || FunctionException():
       debugPrint('Server refused: $e');
-      return 'The server could not do this. Try again, or ask the clinic owner if it keeps happening.';
+      return tr.theServerCouldNotDoThis;
     default:
       debugPrint('Unexpected error: $e');
-      return 'Something went wrong. Check the internet connection and try again.';
+      return tr.somethingWentWrongCheckTheInternet;
   }
 }
 
@@ -77,7 +86,12 @@ void showMessage(BuildContext context, String message) =>
 /// Renders loading and error states consistently.
 Widget asyncView<T>(AsyncValue<T> value, Widget Function(T data) builder, {VoidCallback? onRetry}) => switch (value) {
   AsyncData(:final value) => builder(value),
-  AsyncError(:final error) => ErrorState(message: friendlyError(error), onRetry: onRetry),
+  AsyncError(:final error) => ErrorState(
+    title: tr.couldNotLoad,
+    retryLabel: tr.tryAgain,
+    message: friendlyError(error),
+    onRetry: onRetry,
+  ),
   _ => const Center(child: CircularProgressIndicator()),
 };
 
@@ -93,24 +107,24 @@ Money? parseRupees(String text) {
 /// Rupees for an input field: "1500" or "1500.50".
 String rupeesText(Money m) => m.paise % 100 == 0 ? '${m.paise ~/ 100}' : (m.paise / 100).toStringAsFixed(2);
 
-String methodLabel(PaymentMethod m) => switch (m) {
-  PaymentMethod.cash => 'Cash',
-  PaymentMethod.card => 'Card',
+/// [l] is for printed documents, which stay in English.
+String methodLabel(PaymentMethod m, [L10n? l]) => switch (m) {
+  PaymentMethod.cash => (l ?? tr).cash,
+  PaymentMethod.card => (l ?? tr).card,
   PaymentMethod.upi => 'UPI',
-  PaymentMethod.paymentLink => 'Payment link',
-  PaymentMethod.bankTransfer => 'Bank transfer',
+  PaymentMethod.paymentLink => (l ?? tr).paymentLink,
+  PaymentMethod.bankTransfer => (l ?? tr).bankTransfer,
 };
 
 String messageStatusLabel(MessageStatus s) => switch (s) {
-  MessageStatus.queued => 'Queued',
-  MessageStatus.sent => 'Sent',
-  MessageStatus.delivered => 'Delivered',
-  MessageStatus.read => 'Read',
-  MessageStatus.failed => 'Failed',
-  MessageStatus.skippedNoConsent => 'Not sent (no WhatsApp consent)',
+  MessageStatus.queued => tr.queued,
+  MessageStatus.sent => tr.sent,
+  MessageStatus.delivered => tr.delivered,
+  MessageStatus.read => tr.read,
+  MessageStatus.failed => tr.failed,
+  MessageStatus.skippedNoConsent => tr.notSentNoWhatsappConsent,
 };
 
 /// What to tell staff after queuing a WhatsApp message.
-String queuedText(MessageStatus s, String what) => s == MessageStatus.skippedNoConsent
-    ? 'Not sent: the patient has not agreed to WhatsApp messages or replied STOP'
-    : '$what queued on WhatsApp';
+String queuedText(MessageStatus s, String what) =>
+    s == MessageStatus.skippedNoConsent ? tr.notSentThePatientHasNot : tr.queuedOnWhatsapp(what);

@@ -1,0 +1,1510 @@
+{
+  "@@locale": "en",
+  "cashCountShort": "The count is short by {amount}. Add a note saying why before closing.",
+  "@cashCountShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashCountOver": "The count is over by {amount}. Add a note saying why before closing.",
+  "@cashCountOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentCount": "{count, plural, =1{1 payment.} other{{count} payments.}}",
+  "@paymentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentAndRefundCount": "{payments, plural, =1{1 payment} other{{payments} payments}}, {refunds, plural, =1{1 refund} other{{refunds} refunds}}.",
+  "@paymentAndRefundCount": {
+    "placeholders": {
+      "payments": {
+        "type": "int"
+      },
+      "refunds": {
+        "type": "int"
+      }
+    }
+  },
+  "onlyCashIsCountedHere": "Card, UPI and payment-link totals are checked against the bank and Razorpay settlements; only cash is counted here.",
+  "addendumCount": "{count, plural, =1{1 addendum} other{{count} addenda}}",
+  "@addendumCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billDoneTreatments": "{count, plural, =1{Bill 1 done treatment} other{Bill {count} done treatments}}",
+  "@billDoneTreatments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chairFreeAt": "{chair} is free at {time}.",
+  "@chairFreeAt": {
+    "placeholders": {
+      "chair": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chairFreeAtIn": "{chair} is free at {time} (in {minutes} min).",
+  "@chairFreeAtIn": {
+    "placeholders": {
+      "chair": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "noFreeSlot": "No free slot in {chair} for {minutes} min.",
+  "@noFreeSlot": {
+    "placeholders": {
+      "chair": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "thisChair": "this chair",
+  "smsPartsBeforePlaceholders": "{parts, plural, =1{1 SMS} other{{parts} SMS parts}} before placeholders are filled in; links and names make it longer.",
+  "@smsPartsBeforePlaceholders": {
+    "placeholders": {
+      "parts": {
+        "type": "int"
+      }
+    }
+  },
+  "placeholders": "Placeholders",
+  "unsentChangesWillBeLost": "{count, plural, =1{1 change made offline has} other{{count} changes made offline have}} not been sent yet and will be lost. Reconnect and wait for the banner to clear first if you can.",
+  "@unsentChangesWillBeLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineChangesNotSaved": "{count, plural, =1{1 change made offline could not be saved.} other{{count} changes made offline could not be saved.}}",
+  "@offlineChangesNotSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changesSentOnReconnect": "{count, plural, =1{1 change will be sent when you reconnect.} other{{count} changes will be sent when you reconnect.}}",
+  "@changesSentOnReconnect": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sendingSavedChanges": "{count, plural, =1{Sending 1 saved change…} other{Sending {count} saved changes…}}",
+  "@sendingSavedChanges": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setUpYourClinic": "Set up your clinic",
+  "tellUsAboutYourClinic": "Tell us about your clinic",
+  "thisTakesAMinuteChairsOpening": "This takes a minute. Chairs, opening hours and prices can be changed later in Settings.",
+  "yourNameEGDrKavya": "Your name (e.g. Dr. Kavya Rao)",
+  "required": "Required",
+  "clinicName": "Clinic name",
+  "branchAreaEGIndiranagar": "Branch / area (e.g. Indiranagar)",
+  "stateForGst": "State (for GST)",
+  "invoicePrefix14LettersE": "Invoice prefix (1–4 letters, e.g. IND)",
+  "n14LettersOrDigits": "1–4 letters or digits",
+  "createClinic": "Create clinic",
+  "wrongEmailOrPassword": "Wrong email or password.",
+  "confirmYourEmailFirstOpenThe": "Confirm your email first: open the link in the email we sent you, then sign in.",
+  "thereIsAlreadyAnAccountFor": "There is already an account for this email. Sign in, or use \"Forgot password?\".",
+  "thatCodeIsWrongOrHas": "That code is wrong or has expired. Ask for a new one.",
+  "tooManyAttemptsWaitAFew": "Too many attempts. Wait a few minutes and try again.",
+  "accountCreatedOpenTheConfirmationLink": "Account created. Open the confirmation link we emailed to {email}, then sign in here.",
+  "@accountCreatedOpenTheConfirmationLink": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "ifHasAnAccountAReset": "If {email} has an account, a reset code is on its way.",
+  "@ifHasAnAccountAReset": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotReachTheServerCheck": "Could not reach the server. Check the internet connection and try again.",
+  "enterYourWorkEmail": "Enter your work email",
+  "atLeastCharacters": "At least {minPasswordLength} characters",
+  "@atLeastCharacters": {
+    "placeholders": {
+      "minPasswordLength": {
+        "type": "Object"
+      }
+    }
+  },
+  "signIn": "Sign in",
+  "createYourAccount": "Create your account",
+  "createAccount": "Create account",
+  "forgotPassword": "Forgot password",
+  "sendResetCode": "Send reset code",
+  "chooseANewPassword": "Choose a new password",
+  "savePasswordAndSignIn": "Save password and sign in",
+  "dantaraLogo": "Dantara logo",
+  "workEmail": "Work email",
+  "codeFromTheEmail": "Code from the email",
+  "enterTheCodeFromTheEmail": "Enter the code from the email",
+  "newPassword": "New password",
+  "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "enterYourPassword": "Enter your password",
+  "typeTheNewPasswordAgain": "Type the new password again",
+  "thePasswordsDoNotMatch": "The passwords do not match",
+  "forgotPasswordQuestion": "Forgot password?",
+  "newHereCreateAnAccount": "New here? Create an account",
+  "backToSignIn": "Back to sign in",
+  "runYourDentalClinicGrowYour": "Run your dental clinic, grow your practice.",
+  "billing": "Billing",
+  "refresh": "Refresh",
+  "cashUp": "Cash-up",
+  "newInvoice": "New invoice",
+  "noInvoicesYet": "No invoices yet",
+  "billCompletedTreatmentFromAPatients": "Bill completed treatment from a patient's plan, or start a new invoice.",
+  "outstanding": "Outstanding",
+  "collectedToday": "Collected today",
+  "billed": "Billed",
+  "all": "All",
+  "due": "Due",
+  "paid": "Paid",
+  "nothingIsDue": "Nothing is due",
+  "noPaidInvoicesYet": "No paid invoices yet",
+  "amountDue": "{amount} due",
+  "@amountDue": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "unpaid": "Unpaid",
+  "credited": "credited {amount}",
+  "@credited": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "invoiceActions": "Invoice actions",
+  "recordPayment": "Record payment",
+  "paymentLinkQr": "Payment link / QR",
+  "creditNote": "Credit note",
+  "printInvoice": "Print invoice",
+  "print": "Print",
+  "nothingDue": "Nothing due",
+  "advanceHeld": "Advance held {amount}",
+  "@advanceHeld": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "noCompletedTreatmentWaitingToBe": "No completed treatment waiting to be billed.",
+  "doneNotYetBilled": "{count} done, not yet billed",
+  "@doneNotYetBilled": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "noInvoicesYetSentence": "No invoices yet.",
+  "invoices": "Invoices",
+  "payments": "Payments",
+  "creditNotes": "Credit notes",
+  "advance": "Advance",
+  "invoice": "Invoice",
+  "linkSentNotPaidYet": "Link sent, not paid yet",
+  "linkCancelledOrExpired": "Link cancelled or expired",
+  "refunded": "Refunded {amount}",
+  "@refunded": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentReference": "ref {reference}",
+  "@paymentReference": {
+    "placeholders": {
+      "reference": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentActions": "Payment actions",
+  "scanToPay": "Scan to pay {amount}",
+  "@scanToPay": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "close": "Close",
+  "paymentLink": "Payment link",
+  "printReceipt": "Print receipt",
+  "refund": "Refund",
+  "showQr": "Show QR",
+  "sendAgainOnWhatsapp": "Send again on WhatsApp",
+  "cancelLink": "Cancel link",
+  "enterTheCashCountedInThe": "Enter the cash counted in the drawer",
+  "collectionsSoFar": "Collections so far",
+  "closedAt": "Closed at {date}",
+  "@closedAt": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "nothingReceivedOnThisDay": "Nothing received on this day",
+  "total": "Total",
+  "cashCounted": "Cash counted",
+  "difference": "Difference",
+  "none": "None",
+  "note": "Note: {note}",
+  "@note": {
+    "placeholders": {
+      "note": {
+        "type": "Object"
+      }
+    }
+  },
+  "expectedCashInTheDrawer": "Expected cash in the drawer: {amount}",
+  "@expectedCashInTheDrawer": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "cashCountedRupees": "Cash counted (₹)",
+  "noteNeededIfTheCountDoes": "Note (needed if the count does not match)",
+  "closeTheDay": "Close the day",
+  "aGstinHas15Characters": "A GSTIN has 15 characters.",
+  "completedTreatment": "Completed treatment",
+  "nothingDoneIsWaitingToBe": "Nothing done is waiting to be billed.",
+  "otherItems": "Other items",
+  "remove": "Remove",
+  "addToInvoice": "Add to invoice",
+  "addItem": "Add item",
+  "businessCustomerGstin": "Business customer (GSTIN)",
+  "customerGstinOptional": "Customer GSTIN (optional)",
+  "placeOfSupply": "Place of supply {stateLabel}",
+  "@placeOfSupply": {
+    "placeholders": {
+      "stateLabel": {
+        "type": "Object"
+      }
+    }
+  },
+  "discounts": "Discounts",
+  "taxableValue": "Taxable value",
+  "exemptFromGst": "Exempt from GST",
+  "issueDocument": "Issue {title}",
+  "@issueDocument": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "issueThis": "Issue this {title}?",
+  "@issueThis": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "forIssuedInvoicesCannotBeEdited": "{amount} for {patientName}. Issued invoices cannot be edited or deleted; mistakes are corrected with a credit note.",
+  "@forIssuedInvoicesCannotBeEdited": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      },
+      "patientName": {
+        "type": "Object"
+      }
+    }
+  },
+  "back": "Back",
+  "issueAction": "Issue",
+  "issued": "{number} issued",
+  "@issued": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "billedTo": "{amount} billed to {patientName}.",
+  "@billedTo": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      },
+      "patientName": {
+        "type": "Object"
+      }
+    }
+  },
+  "doneAction": "Done",
+  "enterTheAmountReceived": "Enter the amount received",
+  "towards": "Towards",
+  "invoiceAmountDue": "{number} · {amount} due",
+  "@invoiceAmountDue": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      },
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "advanceNotAgainstAnInvoice": "Advance (not against an invoice)",
+  "amount": "Amount (₹)",
+  "upiReferenceUtrOptional": "UPI reference (UTR), optional",
+  "referenceOptional": "Reference, optional",
+  "cancel": "Cancel",
+  "record": "Record",
+  "enterAnAmount": "Enter an amount",
+  "paymentLinkFor": "Payment link · {number}",
+  "@paymentLinkFor": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "isDueThePatientPaysBy": "{amount} is due. The patient pays by UPI or card; the payment is recorded automatically.",
+  "@isDueThePatientPaysBy": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "sendItOnWhatsappToo": "Send it on WhatsApp too",
+  "createLink": "Create link",
+  "linkCopied": "Link copied",
+  "copy": "Copy",
+  "enterTheAmountToRefund": "Enter the amount to refund",
+  "refundPayment": "Refund {methodLabel} payment",
+  "@refundPayment": {
+    "placeholders": {
+      "methodLabel": {
+        "type": "Object"
+      }
+    }
+  },
+  "upToCanBeRefunded": "Up to {amount} can be refunded.",
+  "@upToCanBeRefunded": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "reason": "Reason",
+  "enterTheAmountToCredit": "Enter the amount to credit",
+  "creditNoteIssued": "Credit note {number} issued",
+  "@creditNoteIssued": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditNoteFor": "Credit note · {number}",
+  "@creditNoteFor": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "invoicesCannotBeEditedACredit": "Invoices cannot be edited. A credit note reduces what the patient owes and is numbered in its own series. If the patient has already paid, refund the money as well.",
+  "forReferenceUseYourImagingSoftware": "For reference. Use your imaging software for diagnosis.",
+  "download": "Download",
+  "previous": "Previous",
+  "next": "Next",
+  "positionOf": "{index} of {count}",
+  "@positionOf": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisFileCannotBeShownHere": "This file cannot be shown here",
+  "thisDeviceCannotReadTheImage": "This device cannot read the image format. Download it to open it in another app.",
+  "downloadItAndOpenItIn": "Download it and open it in your imaging software.",
+  "before": "Before",
+  "after": "After",
+  "compare": "Compare",
+  "moveEachImageOnItsOwn": "Move each image on its own",
+  "moveBothImagesTogether": "Move both images together",
+  "visitNoteSigned": "Visit note signed.",
+  "draftSaved": "Draft saved.",
+  "signVisitNote": "Sign visit note?",
+  "aSignedNoteBecomesPartOf": "A signed note becomes part of the medical record and cannot be edited. Later corrections are added as addenda.",
+  "sign": "Sign",
+  "addAddendum": "Add addendum",
+  "add": "Add",
+  "saveDraft": "Save draft",
+  "addendum": "Addendum",
+  "signedBy": "Signed by {dentistName}",
+  "@signedBy": {
+    "placeholders": {
+      "dentistName": {
+        "type": "Object"
+      }
+    }
+  },
+  "alerts": "Alerts: {map}",
+  "@alerts": {
+    "placeholders": {
+      "map": {
+        "type": "Object"
+      }
+    }
+  },
+  "treatingDentist": "Treating dentist",
+  "bpMmhg": "BP (mmHg)",
+  "chiefComplaint": "Chief complaint",
+  "diagnosis": "Diagnosis",
+  "clinicalNotesFindings": "Clinical notes / findings",
+  "treatmentDone": "Treatment done",
+  "tickPlannedItemsCompletedInThis": "Tick planned items completed in this visit:",
+  "treatmentPerformed": "Treatment performed",
+  "materialsUsed": "Materials used",
+  "nextVisitPlan": "Next visit plan",
+  "prescriptions": "Prescriptions",
+  "writePrescription": "Write prescription",
+  "photosAndXRays": "Photos and X-rays",
+  "attach": "Attach",
+  "addenda": "Addenda",
+  "onlyPhotosAndXRayImages": "Only photos and X-ray images can be compared.",
+  "compareSelected": "Compare {count}/2",
+  "@compareSelected": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "upload": "Upload",
+  "noFilesYet": "No files yet",
+  "photosXRaysScansAndLab": "Photos, X-rays, scans and lab reports for this patient will be here.",
+  "anyTooth": "Any tooth",
+  "tooth": "Tooth {fdi}",
+  "@tooth": {
+    "placeholders": {
+      "fdi": {
+        "type": "Object"
+      }
+    }
+  },
+  "noFilesMatch": "No files match",
+  "chooseAllOrAnotherTooth": "Choose All or another tooth.",
+  "brightness": "Brightness",
+  "contrast": "Contrast",
+  "zoomOut": "Zoom out",
+  "zoomIn": "Zoom in",
+  "brightnessAndContrast": "Brightness and contrast",
+  "swapBlackAndWhite": "Swap black and white",
+  "rotate": "Rotate",
+  "reset": "Reset",
+  "prescriptionFor": "Prescription for {fullName}",
+  "@prescriptionFor": {
+    "placeholders": {
+      "fullName": {
+        "type": "Object"
+      }
+    }
+  },
+  "quickAdd": "Quick add",
+  "otherMedicine": "Other medicine",
+  "medicine": "Medicine {value}",
+  "@medicine": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "dose": "Dose",
+  "howOften": "How often",
+  "forLabel": "For",
+  "instructions": "Instructions",
+  "iHaveReviewedTheseWarningsAnd": "I have reviewed these warnings and want to prescribe anyway",
+  "adviceOptional": "Advice (optional)",
+  "issuePrescription": "Issue prescription",
+  "takePhoto": "Take photo",
+  "chooseFile": "Choose file",
+  "addFile": "Add file",
+  "addFileFor": "Add file for {fullName}",
+  "@addFileFor": {
+    "placeholders": {
+      "fullName": {
+        "type": "Object"
+      }
+    }
+  },
+  "type": "Type",
+  "teethFdiLabel": "Teeth (FDI, e.g. 36, 37)",
+  "hideTeeth": "Hide teeth",
+  "pickTeeth": "Pick teeth",
+  "caption": "Caption",
+  "notUploaded": "Not uploaded. {error}",
+  "@notUploaded": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "uploading": "Uploading…",
+  "tryAgain": "Try again",
+  "noPreviewForThisFormatCheck": "No preview for this format. Check the file name.",
+  "thePickedImage": "The picked image",
+  "firstPageOfThePickedPdf": "First page of the picked PDF",
+  "upper": "Upper",
+  "lower": "Lower",
+  "forMilkTeethTypeTheNumbers": "For milk teeth, type the numbers (51 to 85).",
+  "newVisitNote": "New visit note",
+  "noVisitNotesYet": "No visit notes yet.",
+  "startANoteToRecordThe": "Start a note to record the complaint, findings and treatment.",
+  "visit": "Visit",
+  "prescriptionIssued": "prescription issued",
+  "signed": "Signed",
+  "draft": "Draft",
+  "save": "Save",
+  "saved": "Saved {safeFileName}",
+  "@saved": {
+    "placeholders": {
+      "safeFileName": {
+        "type": "Object"
+      }
+    }
+  },
+  "theFileCouldNotBeSaved": "The file could not be saved. Try again.",
+  "thePrinterCouldNotBeOpened": "The printer could not be opened. Save the file and print it from there.",
+  "booked": "Booked",
+  "confirmed": "Confirmed",
+  "waiting": "Waiting",
+  "inChair": "In chair",
+  "statusDone": "Done",
+  "noShow": "No-show",
+  "cancelled": "Cancelled",
+  "confirm": "Confirm",
+  "arrived": "Arrived",
+  "seat": "Seat",
+  "complete": "Complete",
+  "book": "Book",
+  "youDoNotHavePermissionTo": "You do not have permission to do this. Ask the clinic owner.",
+  "theServerCouldNotDoThis": "The server could not do this. Try again, or ask the clinic owner if it keeps happening.",
+  "somethingWentWrongCheckTheInternet": "Something went wrong. Check the internet connection and try again.",
+  "cash": "Cash",
+  "card": "Card",
+  "bankTransfer": "Bank transfer",
+  "queued": "Queued",
+  "sent": "Sent",
+  "delivered": "Delivered",
+  "read": "Read",
+  "failed": "Failed",
+  "notSentNoWhatsappConsent": "Not sent (no WhatsApp consent)",
+  "notSentThePatientHasNot": "Not sent: the patient has not agreed to WhatsApp messages or replied STOP",
+  "queuedOnWhatsapp": "{what} queued on WhatsApp",
+  "@queuedOnWhatsapp": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisPdfCannotBeShownHere": "This PDF cannot be shown here",
+  "itMayBeDamagedOrLocked": "It may be damaged or locked with a password. You can still print it or save it.",
+  "n1Page": "1 page",
+  "pageOf": "Page {current} of {count}",
+  "@pageOf": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisPageCouldNotBeDrawn": "This page could not be drawn.",
+  "removeNamed": "Remove {label}?",
+  "@removeNamed": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "theFindingIsHiddenFromThe": "The finding is hidden from the chart but kept in the record history.",
+  "adult": "Adult",
+  "mixed": "Mixed",
+  "primary": "Primary",
+  "swipeTheChartToSeeAll": "Swipe the chart to see all teeth.",
+  "findings": "Findings",
+  "tapAToothSurfaceToChart": "Tap a tooth surface to chart.",
+  "removeChartedInError": "Remove (charted in error)",
+  "treatmentPlanned": "treatment planned",
+  "caries": "Caries",
+  "existingWork": "Existing work",
+  "planned": "Planned",
+  "completed": "Completed",
+  "missing": "Missing",
+  "condition": "Condition",
+  "surfaces": "Surfaces",
+  "found": "Found",
+  "planTreatment": "Plan treatment",
+  "doneToday": "Done today",
+  "addToTreatmentPlan": "Add to treatment plan",
+  "procedure": "Procedure",
+  "visitNumber": "Visit {value}",
+  "@visitNumber": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "xRaysAndPhotos": "X-rays and photos",
+  "medicalAlert": "Medical alert",
+  "fullName": "Full name",
+  "pleaseUseEnglishLettersBillsAnd": "Please use English letters: bills and prescriptions cannot print these.",
+  "inEnglishLettersThisNamePrints": "In English letters. This name prints on bills and prescriptions.",
+  "enterThePatientsName": "Enter the patient's name",
+  "patientsLanguage": "Patient's language",
+  "forMessagesAndPatientPagesBills": "For messages and patient pages. Bills and prescriptions stay in English.",
+  "languageForMessagesAndPatientPages": "Language for messages and patient pages",
+  "nameOrMobile": "Name or mobile",
+  "newLabel": "New",
+  "noMatchUseNewToRegister": "No match. Use \"New\" to register.",
+  "newPatient": "New patient",
+  "mobile": "Mobile",
+  "n10DigitMobile": "10-digit mobile",
+  "patientConsentsToDataProcessing": "Patient consents to data processing",
+  "whatsappOrSmsMessages": "WhatsApp or SMS messages",
+  "register": "Register",
+  "chart": "Chart",
+  "visits": "Visits",
+  "treatmentPlan": "Treatment plan",
+  "files": "Files",
+  "bookVisit": "Book visit",
+  "agreedToWhatsappSms": "Agreed to WhatsApp + SMS",
+  "agreedToWhatsapp": "Agreed to WhatsApp",
+  "noConsentToMessages": "No consent to messages",
+  "patients": "Patients",
+  "searchByNamePhoneOrPatient": "Search by name, phone or patient ID",
+  "noPatientsFound": "No patients found.",
+  "registerYourFirstPatientToGet": "Register your first patient to get started.",
+  "checkTheSpellingOrTheLast": "Check the spelling or the last digits of the mobile number, or register them as new.",
+  "thePatientMustConsentToData": "The patient must consent to data processing before registration.",
+  "registerPatient": "Register patient",
+  "fullNameRequired": "Full name *",
+  "mobileWhatsapp": "Mobile (WhatsApp) *",
+  "enterA10DigitIndianMobile": "Enter a 10-digit Indian mobile number",
+  "age": "Age",
+  "invalid": "Invalid",
+  "female": "Female",
+  "male": "Male",
+  "otherLabel": "Other",
+  "medicalAlertsAllergies": "Medical alerts / allergies",
+  "eGPenicillinAllergyDiabetesBlood": "e.g. Penicillin allergy, diabetes, blood thinners (comma separated)",
+  "consent": "Consent",
+  "dataProcessingRequired": "Data processing (required)",
+  "whatsappOrSmsMessagesOptional": "WhatsApp or SMS messages (optional)",
+  "addProcedure": "Add procedure",
+  "nameOrCode": "Name or code",
+  "minutesCount": "{minutes} min",
+  "@minutesCount": {
+    "placeholders": {
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "enterAnAmountInRupees": "Enter an amount in rupees",
+  "enterTheDiscountInRupees": "Enter the discount in rupees",
+  "priceAndMinutes": "{amount} · {chairMinutes} min",
+  "@priceAndMinutes": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      },
+      "chairMinutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "discount": "Discount",
+  "offerAsAnAlternative": "Offer as an alternative",
+  "thePatientChoosesOneOptionIn": "The patient chooses one option in each set, e.g. root canal + crown or implant.",
+  "setOfAlternatives": "Set of alternatives",
+  "itemsInTheSameSetAre": "Items in the same set are alternatives",
+  "option": "Option {value}",
+  "@option": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "optionNameShownToThePatient": "Option name shown to the patient",
+  "eGSaveTheTooth": "e.g. Save the tooth",
+  "noPlannedTreatmentYet": "No planned treatment yet.",
+  "onTheChartTabTapA": "On the Chart tab, tap a tooth and choose \"Plan treatment\", or add a procedure here.",
+  "startANewPlan": "Start a new plan",
+  "discountOnTheWholePlan": "Discount on the whole plan",
+  "sharedAcrossTheTreatmentsInProportion": "Shared across the treatments in proportion to their price",
+  "changedSinceVersionWasShownPresent": "Changed since version {version} was shown. Present it again before the patient signs.",
+  "@changedSinceVersionWasShownPresent": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "discountOf": "discount {amount}",
+  "@discountOf": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "notAccepted": "Not accepted",
+  "totalsUseTheFirstOptionIn": "Totals use the first option in each set of alternatives.",
+  "subtotal": "Subtotal",
+  "itemDiscounts": "Item discounts",
+  "planDiscount": "Plan discount",
+  "estimatedTotal": "Estimated total",
+  "acceptedTotal": "Accepted total",
+  "visitsChairTime": "Visits · chair time",
+  "presentSign": "Present & sign",
+  "printEstimate": "Print estimate",
+  "printPlan": "Print plan",
+  "printSignedPlan": "Print signed plan",
+  "sendOnWhatsapp": "Send on WhatsApp",
+  "noWhatsappConsent": "No WhatsApp consent",
+  "shownToPatientV": "Shown to patient · v{version}",
+  "@shownToPatientV": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "acceptedV": "Accepted · v{version}",
+  "@acceptedV": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "acceptedInPartV": "Accepted in part · v{version}",
+  "@acceptedInPartV": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "declinedV": "Declined · v{version}",
+  "@declinedV": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "change": "Change",
+  "recordedThePatientDeclinedThePlan": "Recorded: the patient declined the plan.",
+  "planAcceptedInPartAndSigned": "Plan accepted in part and signed.",
+  "planAcceptedAndSigned": "Plan accepted and signed.",
+  "patientDeclinesThePlan": "Patient declines the plan?",
+  "thePlanIsClosedAsDeclined": "The plan is closed as declined. You can start a new plan later.",
+  "recordDecline": "Record decline",
+  "treatmentPlanFor": "Treatment plan for {fullName}",
+  "@treatmentPlanFor": {
+    "placeholders": {
+      "fullName": {
+        "type": "Object"
+      }
+    }
+  },
+  "patientDeclines": "Patient declines",
+  "version": "{title} · version {version}",
+  "@version": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "alreadyDone": "Already done",
+  "chooseOne": "Choose one: {group}",
+  "@chooseOne": {
+    "placeholders": {
+      "group": {
+        "type": "Object"
+      }
+    }
+  },
+  "treatmentYouAreAccepting": "Treatment you are accepting",
+  "thePlanDiscountIsMoreThan": "The plan discount is more than the treatment selected. Ask the dentist to adjust the plan.",
+  "nameOfPatientOrGuardian": "Name of patient or guardian",
+  "clearSignature": "Clear signature",
+  "tickAtLeastOneTreatmentOr": "Tick at least one treatment, or use \"Patient declines\".",
+  "stillNeededNameAndSignature": "Still needed: name and signature.",
+  "stillNeededName": "Still needed: name.",
+  "stillNeededSignature": "Still needed: signature.",
+  "acceptAndSign": "Accept and sign",
+  "acceptSelectedAndSign": "Accept selected and sign",
+  "recommended": "{label} · recommended",
+  "@recommended": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemVisit": "{displayName} · visit {phase}",
+  "@itemVisit": {
+    "placeholders": {
+      "displayName": {
+        "type": "Object"
+      },
+      "phase": {
+        "type": "Object"
+      }
+    }
+  },
+  "reports": "Reports",
+  "copyAsCsvForExcelOr": "Copy as CSV (for Excel or your CA)",
+  "reportCopiedAsCsvPasteIt": "Report copied as CSV. Paste it into a spreadsheet.",
+  "thisWeek": "This week",
+  "thisMonth": "This month",
+  "last30Days": "Last 30 days",
+  "pickDates": "Pick dates",
+  "collected": "Collected",
+  "netOfRefunds": "net of refunds",
+  "inThisPeriod": "in this period",
+  "allUnpaidBillsAnyDate": "all unpaid bills, any date",
+  "planAcceptance": "Plan acceptance",
+  "ofDecided": "{accepted} of {decided} decided",
+  "@ofDecided": {
+    "placeholders": {
+      "accepted": {
+        "type": "Object"
+      },
+      "decided": {
+        "type": "Object"
+      }
+    }
+  },
+  "appointments": "Appointments",
+  "seenWalkIns": "{completed} seen · {walkIns} walk-ins",
+  "@seenWalkIns": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "walkIns": {
+        "type": "Object"
+      }
+    }
+  },
+  "noShowRate": "No-show rate",
+  "missedCancelled": "{noShows} missed · {cancelled} cancelled",
+  "@missedCancelled": {
+    "placeholders": {
+      "noShows": {
+        "type": "Object"
+      },
+      "cancelled": {
+        "type": "Object"
+      }
+    }
+  },
+  "chairUtilisation": "Chair utilisation",
+  "bookedOpenChairTime": "booked ÷ open chair time",
+  "recallConversion": "Recall conversion",
+  "ofBooked": "{booked} of {due} booked",
+  "@ofBooked": {
+    "placeholders": {
+      "booked": {
+        "type": "Object"
+      },
+      "due": {
+        "type": "Object"
+      }
+    }
+  },
+  "revenueByProcedure": "Revenue by procedure",
+  "nothingBilledInThisPeriod": "Nothing billed in this period.",
+  "andMoreInTheCsv": "and {count} more in the CSV",
+  "@andMoreInTheCsv": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "collectedByMethod": "Collected by method",
+  "nothingReceivedInThisPeriod": "Nothing received in this period.",
+  "chairUtilisationByDay": "Chair utilisation by day",
+  "theClinicWasClosedAllPeriod": "The clinic was closed all period.",
+  "outstandingByAge": "Outstanding by age",
+  "upTo30Days": "Up to 30 days",
+  "n3160Days": "31–60 days",
+  "n6190Days": "61–90 days",
+  "over90Days": "Over 90 days",
+  "oldestUnpaid": "Oldest unpaid",
+  "treatmentPlans": "Treatment plans",
+  "presented": "Presented",
+  "acceptedFullyOrInPart": "Accepted (fully or in part)",
+  "declined": "Declined",
+  "waitingForThePatient": "Waiting for the patient",
+  "recallsDueInThisPeriod": "Recalls due in this period",
+  "recallsDueCount": "Due",
+  "contacted": "Contacted",
+  "bookedOrSeen": "Booked or seen",
+  "dismissed": "Dismissed",
+  "tipLongPressAnAppointmentOn": "Tip: long-press an appointment on the grid and drag it to move it.",
+  "sendAfterCareOnWhatsapp": "Send after-care on WhatsApp",
+  "afterCareLink": "After-care link",
+  "openPatient": "Open patient",
+  "cancelAppointment": "Cancel appointment",
+  "markNoShow": "Mark no-show",
+  "pickAnotherTime": "{value} Pick another time.",
+  "@pickAnotherTime": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "addToWaitlist": "Add to waitlist",
+  "walkIn": "Walk-in",
+  "bookRecall": "Book recall",
+  "bookAppointment": "Book appointment",
+  "changePatient": "Change patient",
+  "notDecided": "Not decided",
+  "length": "Length",
+  "chair": "Chair",
+  "dentist": "Dentist",
+  "time": "Time · {date}",
+  "@time": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeDay": "Change day",
+  "clinicClosedOnThisDay": "Clinic closed on this day.",
+  "notesOptional": "Notes (optional)",
+  "checkIn": "Check in",
+  "noChair": "No chair",
+  "unassigned": "Unassigned",
+  "theClinicIsClosedAt": "The clinic is closed at {date}.",
+  "@theClinicIsClosedAt": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "thatTimeHasPassedUseWalk": "That time has passed. Use Walk-in for patients who are here now.",
+  "doesNotFitInsideClinicHours": "{patientName} does not fit inside clinic hours at {date}.",
+  "@doesNotFitInsideClinicHours": {
+    "placeholders": {
+      "patientName": {
+        "type": "Object"
+      },
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "movedTo": "Moved {patientName} to {name}, {date}.",
+  "@movedTo": {
+    "placeholders": {
+      "patientName": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      },
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "theClinicIsClosedOnThis": "The clinic is closed on this day.",
+  "openingDaysAreInSettingsChairs": "Opening days are in Settings → Chairs and opening hours.",
+  "preferenceEGEveningsSaturday": "Preference (e.g. evenings, Saturday)",
+  "nobodyIsWaiting": "Nobody is waiting.",
+  "addPatientsWhoWantAnEarlier": "Add patients who want an earlier slot, then book them when one opens.",
+  "since": "since {format}",
+  "@since": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRecallsDue": "No recalls due.",
+  "overdue": "Overdue",
+  "dueThisWeek": "Due this week",
+  "later": "Later",
+  "patientsWhoAgreedToWhatsappGet": "Patients who agreed to WhatsApp get a recall message automatically a week before the due date. Send one now, or call and mark them contacted.",
+  "daysOverdue": "{days} days overdue",
+  "@daysOverdue": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "dueToday": "due today",
+  "dueInDays": "due in {days} days",
+  "@dueInDays": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "recall": "Recall",
+  "more": "More",
+  "markContacted": "Mark contacted",
+  "dismiss": "Dismiss",
+  "schedule": "Schedule",
+  "day": "Day",
+  "week": "Week",
+  "waitlist": "Waitlist{waiting}",
+  "@waitlist": {
+    "placeholders": {
+      "waiting": {
+        "type": "Object"
+      }
+    }
+  },
+  "recalls": "Recalls{recallsDue}",
+  "@recalls": {
+    "placeholders": {
+      "recallsDue": {
+        "type": "Object"
+      }
+    }
+  },
+  "weekOf": "Week of {date}",
+  "@weekOf": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "todayDate": "Today, {date}",
+  "@todayDate": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "today": "Today",
+  "chairs": "Chairs",
+  "dentists": "Dentists",
+  "cancelThisAppointment": "Cancel this appointment?",
+  "markAsNoShow": "Mark as no-show?",
+  "onTheChairTimeIsFreed": "{patientName}, {date} on {date2}. The chair time is freed and this cannot be undone.",
+  "@onTheChairTimeIsFreed": {
+    "placeholders": {
+      "patientName": {
+        "type": "Object"
+      },
+      "date": {
+        "type": "Object"
+      },
+      "date2": {
+        "type": "Object"
+      }
+    }
+  },
+  "keepAppointment": "Keep appointment",
+  "appointmentsThisWeek": "{totalLive} appointments this week",
+  "@appointmentsThisWeek": {
+    "placeholders": {
+      "totalLive": {
+        "type": "Object"
+      }
+    }
+  },
+  "closed": "Closed",
+  "bookedChairs": "{count} booked · {value}% chairs",
+  "@bookedChairs": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "moreCount": "+{count} more",
+  "@moreCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "auditLog": "Audit log",
+  "searchStaffPatientOrChange": "Search staff, patient or change",
+  "everything": "Everything",
+  "entriesCannotBeEditedOrDeleted": "Entries cannot be edited or deleted. Opening a patient record is logged too.",
+  "nothingRecordedYet": "Nothing recorded yet.",
+  "loadOlderEntries": "Load older entries",
+  "system": "System",
+  "invoiceSeriesAndGstin": "Invoice series and GSTIN",
+  "billingSettingsSaved": "Billing settings saved",
+  "dentalTreatmentIsExemptFromGst": "Dental treatment is exempt from GST, so many clinics are not registered. You need a GSTIN only to bill taxable items such as whitening or products. Confirm each procedure's GST setting with your CA.",
+  "clinicGstin": "Clinic GSTIN",
+  "leaveEmptyIfNotRegistered": "Leave empty if not registered",
+  "stateOfTheClinic": "State of the clinic",
+  "invoicePrefix": "Invoice prefix",
+  "firstInvoiceThisYear": "First invoice this year: {example}",
+  "@firstInvoiceThisYear": {
+    "placeholders": {
+      "example": {
+        "type": "Object"
+      }
+    }
+  },
+  "numbersRunInSequenceForEach": "Numbers run in sequence for each financial year (April–March) and are never reused. Change the prefix only at the start of a financial year.",
+  "mon": "Mon",
+  "tue": "Tue",
+  "wed": "Wed",
+  "thu": "Thu",
+  "fri": "Fri",
+  "sat": "Sat",
+  "sun": "Sun",
+  "chairsAndOpeningHours": "Chairs and opening hours",
+  "onlyManagersChangeThese": "Only an owner or a manager can change these.",
+  "addChair": "Add chair",
+  "eachChairIsAColumnIn": "Each chair is a column in the schedule. Reports count open time per active chair.",
+  "retiredKeptForPastAppointments": "Retired: kept for past appointments",
+  "rename": "Rename",
+  "retire": "Retire",
+  "bringBack": "Bring back",
+  "renameChair": "Rename chair",
+  "name": "Name",
+  "openingHoursSaved": "Opening hours saved.",
+  "openingHours": "Opening hours",
+  "bookingsMustFitInsideASession": "Bookings must fit inside a session. Changing hours does not move existing appointments.",
+  "openOn": "Open on",
+  "sessions": "Sessions",
+  "morning": "Morning",
+  "evening": "Evening",
+  "session": "Session {value}",
+  "@session": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeSession": "Remove session",
+  "addSession": "Add session",
+  "bookingSlots": "Booking slots",
+  "saveHours": "Save hours",
+  "undoChanges": "Undo changes",
+  "whatsappAndSmsMessages": "WhatsApp and SMS messages",
+  "patientsGetTheseOnlyIfThey": "Patients get these only if they agreed to messages and have not replied STOP. Reminders go out the day before and two hours before a visit; recalls go out a week before they are due. When WhatsApp cannot deliver a message, it goes by SMS instead if the message has an SMS template and the patient agreed to the newer wording that mentions SMS.",
+  "switchAMessageOnOnlyAfter": "Switch a message on only after WhatsApp has approved this wording in {language} under the same template name. Until then these patients get the English message. An SMS in this language has about 70 characters per part instead of 160, so it costs more.",
+  "@switchAMessageOnOnlyAfter": {
+    "placeholders": {
+      "language": {
+        "type": "Object"
+      }
+    }
+  },
+  "edit": "Edit",
+  "recentMessages": "Recent messages",
+  "nothingSentYet": "Nothing sent yet.",
+  "smsAsWhatsappFailed": "SMS, as WhatsApp failed",
+  "approvedWhatsappTemplateName": "Approved WhatsApp template name",
+  "whatsappWordingExactlyAsApproved": "WhatsApp wording, exactly as approved",
+  "smsWhenWhatsappFails": "SMS when WhatsApp fails",
+  "registerThisWordingOnDltThrough": "Register this wording on DLT through MSG91 (write each placeholder as ##name##), then paste the template id MSG91 gives you. Leave the id empty to send no SMS for this message.",
+  "msg91TemplateId": "MSG91 template id",
+  "notSetUp": "not set up",
+  "smsWordingExactlyAsRegistered": "SMS wording, exactly as registered",
+  "procedureCatalogue": "Procedure catalogue",
+  "gstExempt": "GST exempt",
+  "recallAfterDays": "recall {followUpDays} d",
+  "@recallAfterDays": {
+    "placeholders": {
+      "followUpDays": {
+        "type": "Object"
+      }
+    }
+  },
+  "newProcedure": "New procedure",
+  "code": "Code",
+  "n28Letters": "2–8 letters",
+  "price": "Price",
+  "enterAPrice": "Enter a price",
+  "chairTime": "Chair time",
+  "atLeast5": "At least 5",
+  "category": "Category",
+  "recallAfter": "Recall after",
+  "exemptHealthcare": "Exempt (healthcare)",
+  "sacHsn": "SAC / HSN",
+  "n48Digits": "4–8 digits",
+  "afterCareForThePatient": "After-care for the patient",
+  "oneInstructionPerLine": "One instruction per line",
+  "shownOnThePatientDocumentsPage": "Shown on the patient documents page after a completed visit.",
+  "teluguForPatients": "Telugu for patients",
+  "notWrittenPatientsSeeEnglish": "Not written: patients see English",
+  "shownToPatientsWhoReadTelugu": "Shown to patients who read Telugu",
+  "draftPatientsSeeEnglishUntilIt": "Draft: patients see English until it is checked",
+  "nameInTelugu": "Name in Telugu",
+  "theEnglishNameIsShownBeneath": "The English name is shown beneath it. Bills stay in English.",
+  "afterCareInTelugu": "After-care in Telugu",
+  "checkedShowToPatients": "Checked: show to patients",
+  "turnsOffWhenTheEnglishName": "Turns off when the English name or after-care changes.",
+  "doneOnASpecificTooth": "Done on a specific tooth",
+  "confirmGstTreatmentWithYourCa": "Confirm GST treatment with your CA. Clinical dental treatment is usually exempt; cosmetic work is usually taxable.",
+  "settings": "Settings",
+  "pricesChairTimeGstAndRecall": "Prices, chair time, GST and recall intervals",
+  "staffAndRoles": "Staff and roles",
+  "invitePeopleAndChooseWhatThey": "Invite people and choose what they can do",
+  "chairsSessionsSlotLengthAndClosed": "Chairs, sessions, slot length and closed days",
+  "templatesSmsFallbackRemindersAndWhat": "Templates, SMS fallback, reminders and what was sent",
+  "gstRegistrationStateAndInvoiceNumbering": "GST registration, state and invoice numbering",
+  "whoChangedOrOpenedWhatAnd": "Who changed or opened what, and when",
+  "signOut": "Sign out",
+  "removesClinicDataSavedOnThis": "Removes clinic data saved on this device",
+  "nameRemovesClinicData": "{name} · removes clinic data saved on this device",
+  "@nameRemovesClinicData": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "signOutQuestion": "Sign out?",
+  "patientDataSavedOnThisDevice": "Patient data saved on this device for offline use will be removed.",
+  "staySignedIn": "Stay signed in",
+  "signOutAndDiscard": "Sign out and discard",
+  "invitationReady": "Invitation ready",
+  "askToInstallDantaraOrOpen": "Ask {name} to install Dantara or open it in a browser and sign in with {email}. They join as {roleLabel} the first time they sign in. The invitation lasts until {format}.",
+  "@askToInstallDantaraOrOpen": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "email": {
+        "type": "Object"
+      },
+      "roleLabel": {
+        "type": "Object"
+      },
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "ok": "OK",
+  "cancelInvitationQuestion": "Cancel invitation?",
+  "willNoLongerBeAbleTo": "{email} will no longer be able to join by signing in.",
+  "@willNoLongerBeAbleTo": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "keep": "Keep",
+  "cancelInvitation": "Cancel invitation",
+  "invite": "Invite",
+  "registrationShort": "Reg. {registrationNumber}",
+  "@registrationShort": {
+    "placeholders": {
+      "registrationNumber": {
+        "type": "Object"
+      }
+    }
+  },
+  "you": "You",
+  "onlyManagersChangeStaff": "Only an owner or a manager can change staff.",
+  "team": "Team ({count})",
+  "@team": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingToJoin": "Waiting to join",
+  "expiredInviteAgain": "expired, invite again",
+  "until": "until {format}",
+  "@until": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "switchedOff": "Switched off",
+  "theyCannotSignInTheirNotes": "They cannot sign in. Their notes, bills and history stay.",
+  "role": "Role",
+  "inviteToTheClinic": "Invite to the clinic",
+  "emailTheySignInWith": "Email they sign in with",
+  "nameShownInTheApp": "Name shown in the app",
+  "eGDrAnuVarghese": "e.g. Dr. Anu Varghese",
+  "dentalCouncilRegistrationNoOptional": "Dental Council registration no. (optional)",
+  "printedOnPrescriptions": "Printed on prescriptions",
+  "yourDetails": "Your details",
+  "dentalCouncilRegistrationNo": "Dental Council registration no.",
+  "canSignIn": "Can sign in",
+  "active": "Active",
+  "switchedOffTheirRecordsStay": "Switched off: their records stay",
+  "youCannotChangeYourOwnRole": "You cannot change your own role or switch yourself off.",
+  "onlyAnOwnerCanChangeAn": "Only an owner can change an owner.",
+  "findPatient": "Find patient",
+  "demoModeSampleDataOnlyNothing": "Demo mode: sample data only, nothing is saved.",
+  "notSaved": "Not saved",
+  "details": "Details",
+  "offlineShowingSavedCopies": "Offline: showing saved copies.{waiting}",
+  "@offlineShowingSavedCopies": {
+    "placeholders": {
+      "waiting": {
+        "type": "Object"
+      }
+    }
+  },
+  "tryNow": "Try now",
+  "comingUp": "Coming up",
+  "now": "Now",
+  "finished": "Finished",
+  "showAllVisits": "Show all visits",
+  "noAppointmentsToday": "No appointments today",
+  "nobodyHereRightNow": "Nobody here right now",
+  "bookAVisitOrCheckIn": "Book a visit, or check in a patient who walks in.",
+  "minLate": "{late} min late",
+  "@minLate": {
+    "placeholders": {
+      "late": {
+        "type": "Object"
+      }
+    }
+  },
+  "bill": "Bill",
+  "findingFound": "found",
+  "findingDone": "done",
+  "toTime": "to",
+  "couldNotLoad": "Could not load this",
+  "aDentist": "dentist",
+  "billedTag": "billed",
+  "noSms": "no SMS",
+  "minutesShort": "min",
+  "daysWord": "days",
+  "noneWord": "none",
+  "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appLanguage": "Language",
+  "appLanguageHelp": "For the staff app on this device. Bills and prescriptions stay in English.",
+  "pageNotFound": "Page not found: {address}",
+  "@pageNotFound": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "newVisit": "New visit",
+  "ageYears": "{age} y",
+  "@ageYears": {
+    "placeholders": {
+      "age": {
+        "type": "Object"
+      }
+    }
+  },
+  "genderFemale": "female",
+  "genderMale": "male",
+  "genderOther": "other",
+  "genderUndisclosed": "undisclosed",
+  "signHere": "Sign here"
+}

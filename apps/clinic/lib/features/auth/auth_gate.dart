@@ -8,6 +8,7 @@ import '../../data/offline/offline_repository.dart';
 import '../../data/offline/offline_store.dart';
 import '../../data/session_scope.dart';
 import '../../data/supabase_repository.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'sign_in_screen.dart';
 
@@ -75,7 +76,12 @@ class _AuthGateState extends State<AuthGate> {
         }
         if (snap.hasError) {
           return Scaffold(
-            body: ErrorState(message: friendlyError(snap.error!), onRetry: () => setState(_reload)),
+            body: ErrorState(
+              title: tr.couldNotLoad,
+              retryLabel: tr.tryAgain,
+              message: friendlyError(snap.error!),
+              onRetry: () => setState(_reload),
+            ),
           );
         }
         final ctx = snap.data;
@@ -119,7 +125,7 @@ class _OnboardingScreenState extends State<_OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Set up your clinic')),
+    appBar: AppBar(title: Text(tr.setUpYourClinic)),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -128,42 +134,39 @@ class _OnboardingScreenState extends State<_OnboardingScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text('Tell us about your clinic', style: Theme.of(context).textTheme.headlineSmall),
+              Text(tr.tellUsAboutYourClinic, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 4),
-              Text(
-                'This takes a minute. Chairs, opening hours and prices can be changed later in Settings.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(tr.thisTakesAMinuteChairsOpening, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 24),
               TextFormField(
                 controller: _you,
-                decoration: const InputDecoration(labelText: 'Your name (e.g. Dr. Kavya Rao)'),
-                validator: (v) => v!.trim().isEmpty ? 'Required' : null,
+                decoration: InputDecoration(labelText: tr.yourNameEGDrKavya),
+                validator: (v) => v!.trim().isEmpty ? tr.required : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _clinic,
-                decoration: const InputDecoration(labelText: 'Clinic name'),
-                validator: (v) => v!.trim().isEmpty ? 'Required' : null,
+                decoration: InputDecoration(labelText: tr.clinicName),
+                validator: (v) => v!.trim().isEmpty ? tr.required : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _branch,
-                decoration: const InputDecoration(labelText: 'Branch / area (e.g. Indiranagar)'),
-                validator: (v) => v!.trim().isEmpty ? 'Required' : null,
+                decoration: InputDecoration(labelText: tr.branchAreaEGIndiranagar),
+                validator: (v) => v!.trim().isEmpty ? tr.required : null,
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _state,
-                decoration: const InputDecoration(labelText: 'State (for GST)'),
+                decoration: InputDecoration(labelText: tr.stateForGst),
                 items: [for (final e in _states.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                 onChanged: (v) => _state = v!,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _prefix,
-                decoration: const InputDecoration(labelText: 'Invoice prefix (1–4 letters, e.g. IND)'),
-                validator: (v) => RegExp(r'^[A-Za-z0-9]{1,4}$').hasMatch(v!.trim()) ? null : '1–4 letters or digits',
+                decoration: InputDecoration(labelText: tr.invoicePrefix14LettersE),
+                validator: (v) => RegExp(r'^[A-Za-z0-9]{1,4}$').hasMatch(v!.trim()) ? null : tr.n14LettersOrDigits,
               ),
               const SizedBox(height: 24),
               FilledButton(
@@ -192,7 +195,7 @@ class _OnboardingScreenState extends State<_OnboardingScreen> {
                           if (mounted) setState(() => _busy = false);
                         }
                       },
-                child: const Text('Create clinic'),
+                child: Text(tr.createClinic),
               ),
             ],
           ),

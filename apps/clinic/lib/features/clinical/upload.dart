@@ -9,6 +9,7 @@ import '../../data/file_source.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
 import '../../data/thumbnails.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'attachment_viewer.dart';
 
@@ -35,12 +36,12 @@ Future<void> uploadFlow(BuildContext context, WidgetRef ref, {required String pa
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take photo'),
+              title: Text(tr.takePhoto),
               onTap: () => Navigator.pop(ctx, FileSourceKind.camera),
             ),
             ListTile(
               leading: const Icon(Icons.folder_open),
-              title: const Text('Choose file'),
+              title: Text(tr.chooseFile),
               onTap: () => Navigator.pop(ctx, FileSourceKind.files),
             ),
           ],
@@ -53,7 +54,7 @@ Future<void> uploadFlow(BuildContext context, WidgetRef ref, {required String pa
   final file = await ref.read(pickFileProvider)(source);
   if (file == null || !context.mounted) return;
   final problem = attachmentProblem(fileName: file.name, sizeBytes: file.bytes.length);
-  if (problem != null) return showMessage(context, problem);
+  if (problem != null) return showMessage(context, trCore(problem));
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -109,7 +110,7 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
     try {
       teeth = parseTeeth(_teeth.text);
     } on FormatException catch (e) {
-      return setState(() => _teethError = e.message);
+      return setState(() => _teethError = trCore(e.message));
     }
     setState(() {
       _uploading = true;
@@ -151,7 +152,7 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
       child: AlertDialog(
         insetPadding: const EdgeInsets.all(16),
         scrollable: true,
-        title: Text(patient == null ? 'Add file' : 'Add file for ${patient.fullName}'),
+        title: Text(patient == null ? tr.addFile : tr.addFileFor(patient.fullName)),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -169,8 +170,10 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
               DropdownButtonFormField<AttachmentKind>(
                 initialValue: _kind,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Type'),
-                items: [for (final k in AttachmentKind.values) DropdownMenuItem(value: k, child: Text(k.label))],
+                decoration: InputDecoration(labelText: tr.type),
+                items: [
+                  for (final k in AttachmentKind.values) DropdownMenuItem(value: k, child: Text(trCore(k.label))),
+                ],
                 onChanged: _uploading ? null : (k) => setState(() => _kind = k!),
               ),
               const SizedBox(height: 12),
@@ -180,11 +183,11 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
                 enabled: !_uploading,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  labelText: 'Teeth (FDI, e.g. 36, 37)',
+                  labelText: tr.teethFdiLabel,
                   errorText: _teethError,
                   suffixIcon: IconButton(
                     key: const Key('upload-pick-teeth'),
-                    tooltip: _picking ? 'Hide teeth' : 'Pick teeth',
+                    tooltip: _picking ? tr.hideTeeth : tr.pickTeeth,
                     onPressed: () => setState(() => _picking = !_picking),
                     icon: Icon(_picking ? Icons.expand_less : Icons.grid_on_outlined),
                   ),
@@ -196,7 +199,7 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
                 key: const Key('upload-caption'),
                 controller: _caption,
                 enabled: !_uploading,
-                decoration: const InputDecoration(labelText: 'Caption'),
+                decoration: InputDecoration(labelText: tr.caption),
               ),
               if (_error != null)
                 Container(
@@ -206,7 +209,7 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
                   decoration: BoxDecoration(color: danger.background, borderRadius: BorderRadius.circular(8)),
                   child: Semantics(
                     liveRegion: true,
-                    child: Text('Not uploaded. $_error', style: TextStyle(color: danger.foreground)),
+                    child: Text(tr.notUploaded(_error!), style: TextStyle(color: danger.foreground)),
                   ),
                 ),
               if (_uploading) const Padding(padding: EdgeInsets.only(top: 16), child: LinearProgressIndicator()),
@@ -214,16 +217,16 @@ class _UploadDialogState extends ConsumerState<_UploadDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: _uploading ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: _uploading ? null : () => Navigator.pop(context), child: Text(tr.cancel)),
           FilledButton(
             key: const Key('upload-save'),
             onPressed: _uploading ? null : _upload,
             child: Text(
               _uploading
-                  ? 'Uploading…'
+                  ? tr.uploading
                   : _error == null
-                  ? 'Upload'
-                  : 'Try again',
+                  ? tr.upload
+                  : tr.tryAgain,
             ),
           ),
         ],
@@ -247,7 +250,7 @@ class _Preview extends StatelessWidget {
       children: [
         const Icon(Icons.insert_drive_file_outlined, size: 40),
         const SizedBox(height: 8),
-        Text('No preview for this format. Check the file name.', style: Theme.of(context).textTheme.bodySmall),
+        Text(tr.noPreviewForThisFormatCheck, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
     return Container(
@@ -260,7 +263,7 @@ class _Preview extends StatelessWidget {
               file.bytes,
               fit: BoxFit.contain,
               cacheWidth: 840,
-              semanticLabel: 'The picked image',
+              semanticLabel: tr.thePickedImage,
               errorBuilder: (_, _, _) => none,
             )
           : FutureBuilder(
@@ -269,7 +272,7 @@ class _Preview extends StatelessWidget {
                 AsyncSnapshot(data: final png?) => Image.memory(
                   png,
                   fit: BoxFit.contain,
-                  semanticLabel: 'First page of the picked PDF',
+                  semanticLabel: tr.firstPageOfThePickedPdf,
                 ),
                 AsyncSnapshot(connectionState: ConnectionState.done) => none,
                 _ => const Center(child: CircularProgressIndicator()),
@@ -318,7 +321,7 @@ class _ToothGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (label, right, left) in [('Upper', 1, 2), ('Lower', 4, 3)])
+        for (final (label, right, left) in [(tr.upper, 1, 2), (tr.lower, 4, 3)])
           // A row of 16 is too small to tap on a phone, so each side has its own.
           for (final (side, quadrant, order) in [
             ('right', right, [8, 7, 6, 5, 4, 3, 2, 1]),
@@ -332,7 +335,7 @@ class _ToothGrid extends StatelessWidget {
           ],
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('For milk teeth, type the numbers (51 to 85).', style: Theme.of(context).textTheme.bodySmall),
+          child: Text(tr.forMilkTeethTypeTheNumbers, style: Theme.of(context).textTheme.bodySmall),
         ),
       ],
     );

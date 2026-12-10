@@ -2,6 +2,9 @@ import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../l10n/l10n.dart';
+import '../common/language_picker.dart';
+
 /// What the sign-in screen needs from the auth service, so it can be tested
 /// without Supabase.
 abstract interface class PasswordAuth {
@@ -86,18 +89,18 @@ class _SignInScreenState extends State<SignInScreen> {
   /// Supabase's wording for the common cases is technical; say it plainly.
   static String friendly(AuthException e) {
     final m = e.message.toLowerCase();
-    if (m.contains('invalid login credentials')) return 'Wrong email or password.';
+    if (m.contains('invalid login credentials')) return tr.wrongEmailOrPassword;
     if (m.contains('email not confirmed')) {
-      return 'Confirm your email first: open the link in the email we sent you, then sign in.';
+      return tr.confirmYourEmailFirstOpenThe;
     }
     if (m.contains('already registered') || m.contains('already been registered')) {
-      return 'There is already an account for this email. Sign in, or use "Forgot password?".';
+      return tr.thereIsAlreadyAnAccountFor;
     }
     if (m.contains('expired') || (m.contains('invalid') && m.contains('token'))) {
-      return 'That code is wrong or has expired. Ask for a new one.';
+      return tr.thatCodeIsWrongOrHas;
     }
     if (m.contains('rate limit') || m.contains('too many')) {
-      return 'Too many attempts. Wait a few minutes and try again.';
+      return tr.tooManyAttemptsWaitAFew;
     }
     return e.message;
   }
@@ -117,21 +120,18 @@ class _SignInScreenState extends State<SignInScreen> {
         case _Mode.create:
           final signedIn = await widget.auth.createAccount(email, _password.text);
           if (!signedIn && mounted) {
-            _switchTo(
-              _Mode.signIn,
-              notice: 'Account created. Open the confirmation link we emailed to $email, then sign in here.',
-            );
+            _switchTo(_Mode.signIn, notice: tr.accountCreatedOpenTheConfirmationLink(email));
           }
         case _Mode.forgot:
           await widget.auth.sendResetCode(email);
-          if (mounted) _switchTo(_Mode.reset, notice: 'If $email has an account, a reset code is on its way.');
+          if (mounted) _switchTo(_Mode.reset, notice: tr.ifHasAnAccountAReset(email));
         case _Mode.reset:
           await widget.auth.resetPassword(email, _code.text.trim(), _password.text);
       }
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = friendly(e));
     } catch (e) {
-      if (mounted) setState(() => _error = 'Could not reach the server. Check the internet connection and try again.');
+      if (mounted) setState(() => _error = tr.couldNotReachTheServerCheck);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -139,21 +139,21 @@ class _SignInScreenState extends State<SignInScreen> {
 
   String? _validateEmail(String? v) {
     final s = v!.trim();
-    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s) ? null : 'Enter your work email';
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s) ? null : tr.enterYourWorkEmail;
   }
 
   String? _validateNewPassword(String? v) =>
-      v!.length < SignInScreen.minPasswordLength ? 'At least ${SignInScreen.minPasswordLength} characters' : null;
+      v!.length < SignInScreen.minPasswordLength ? tr.atLeastCharacters(SignInScreen.minPasswordLength) : null;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final newPassword = _mode == _Mode.create || _mode == _Mode.reset;
     final (title, button) = switch (_mode) {
-      _Mode.signIn => ('Sign in', 'Sign in'),
-      _Mode.create => ('Create your account', 'Create account'),
-      _Mode.forgot => ('Forgot password', 'Send reset code'),
-      _Mode.reset => ('Choose a new password', 'Save password and sign in'),
+      _Mode.signIn => (tr.signIn, tr.signIn),
+      _Mode.create => (tr.createYourAccount, tr.createAccount),
+      _Mode.forgot => (tr.forgotPassword, tr.sendResetCode),
+      _Mode.reset => (tr.chooseANewPassword, tr.savePasswordAndSignIn),
     };
     final wide = ScreenSize.of(context) == ScreenSize.expanded;
     final form = Center(
@@ -168,8 +168,10 @@ class _SignInScreenState extends State<SignInScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Center(child: LanguagePicker()),
+                  const SizedBox(height: 24),
                   if (!wide) ...[
-                    Center(child: Image.asset('assets/logo.png', width: 72, height: 72, semanticLabel: 'Dantara logo')),
+                    Center(child: Image.asset('assets/logo.png', width: 72, height: 72, semanticLabel: tr.dantaraLogo)),
                     const SizedBox(height: 12),
                     Text('Dantara', style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
                     const SizedBox(height: 16),
@@ -191,7 +193,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     enabled: _mode != _Mode.reset,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'Work email'),
+                    decoration: InputDecoration(labelText: tr.workEmail),
                     validator: _validateEmail,
                   ),
                   if (_mode == _Mode.reset) ...[
@@ -201,9 +203,8 @@ class _SignInScreenState extends State<SignInScreen> {
                       controller: _code,
                       keyboardType: TextInputType.number,
                       autofillHints: const [AutofillHints.oneTimeCode],
-                      decoration: const InputDecoration(labelText: 'Code from the email'),
-                      validator: (v) =>
-                          RegExp(r'^\d{6,10}$').hasMatch(v!.trim()) ? null : 'Enter the code from the email',
+                      decoration: InputDecoration(labelText: tr.codeFromTheEmail),
+                      validator: (v) => RegExp(r'^\d{6,10}$').hasMatch(v!.trim()) ? null : tr.enterTheCodeFromTheEmail,
                     ),
                   ],
                   if (_mode != _Mode.forgot) ...[
@@ -214,15 +215,15 @@ class _SignInScreenState extends State<SignInScreen> {
                       obscureText: _hidePassword,
                       autofillHints: [newPassword ? AutofillHints.newPassword : AutofillHints.password],
                       decoration: InputDecoration(
-                        labelText: newPassword ? 'New password' : 'Password',
-                        helperText: newPassword ? 'At least ${SignInScreen.minPasswordLength} characters' : null,
+                        labelText: newPassword ? tr.newPassword : tr.password,
+                        helperText: newPassword ? tr.atLeastCharacters(SignInScreen.minPasswordLength) : null,
                         suffixIcon: IconButton(
-                          tooltip: _hidePassword ? 'Show password' : 'Hide password',
+                          tooltip: _hidePassword ? tr.showPassword : tr.hidePassword,
                           icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                           onPressed: () => setState(() => _hidePassword = !_hidePassword),
                         ),
                       ),
-                      validator: newPassword ? _validateNewPassword : (v) => v!.isEmpty ? 'Enter your password' : null,
+                      validator: newPassword ? _validateNewPassword : (v) => v!.isEmpty ? tr.enterYourPassword : null,
                       onFieldSubmitted: newPassword || _busy ? null : (_) => _submit(),
                     ),
                   ],
@@ -233,8 +234,8 @@ class _SignInScreenState extends State<SignInScreen> {
                       controller: _confirm,
                       obscureText: _hidePassword,
                       autofillHints: const [AutofillHints.newPassword],
-                      decoration: const InputDecoration(labelText: 'Type the new password again'),
-                      validator: (v) => v != _password.text ? 'The passwords do not match' : null,
+                      decoration: InputDecoration(labelText: tr.typeTheNewPasswordAgain),
+                      validator: (v) => v != _password.text ? tr.thePasswordsDoNotMatch : null,
                       onFieldSubmitted: _busy ? null : (_) => _submit(),
                     ),
                   ],
@@ -252,13 +253,10 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (_mode == _Mode.signIn) ...[
-                    TextButton(onPressed: () => _switchTo(_Mode.forgot), child: const Text('Forgot password?')),
-                    TextButton(
-                      onPressed: () => _switchTo(_Mode.create),
-                      child: const Text('New here? Create an account'),
-                    ),
+                    TextButton(onPressed: () => _switchTo(_Mode.forgot), child: Text(tr.forgotPasswordQuestion)),
+                    TextButton(onPressed: () => _switchTo(_Mode.create), child: Text(tr.newHereCreateAnAccount)),
                   ] else
-                    TextButton(onPressed: () => _switchTo(_Mode.signIn), child: const Text('Back to sign in')),
+                    TextButton(onPressed: () => _switchTo(_Mode.signIn), child: Text(tr.backToSignIn)),
                 ],
               ),
             ),
@@ -299,12 +297,12 @@ class _BrandPanel extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset('assets/logo.png', width: 80, height: 80, semanticLabel: 'Dantara logo'),
+          Image.asset('assets/logo.png', width: 80, height: 80, semanticLabel: tr.dantaraLogo),
           const SizedBox(height: 24),
           Text('Dantara', style: text.displaySmall?.copyWith(color: Colors.white)),
           const SizedBox(height: 8),
           Text(
-            'Run your dental clinic, grow your practice.',
+            tr.runYourDentalClinicGrowYour,
             style: text.titleLarge?.copyWith(color: const Color(0xFFD6EFEA), fontWeight: FontWeight.w400),
           ),
         ],

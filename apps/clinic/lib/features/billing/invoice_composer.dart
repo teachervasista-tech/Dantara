@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/document_preview.dart';
 import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
@@ -52,7 +53,7 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New invoice')),
+      appBar: AppBar(title: Text(tr.newInvoice)),
       body: _patientId == null
           ? Padding(
               padding: const EdgeInsets.all(16),
@@ -108,9 +109,11 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
       billables: billables,
     );
     final problem = gstinText.isNotEmpty && gstinText.length != 15
-        ? 'A GSTIN has 15 characters.'
+        ? tr.aGstinHas15Characters
         : invoiceProblem(draft, branchGstin: clinic.gstin, alreadyBilled: billed);
-    final title = invoiceDocumentTitle(gstRegistered: clinic.gstRegistered, hasTaxableLines: draft.hasTaxableLines);
+    final title = trCore(
+      invoiceDocumentTitle(gstRegistered: clinic.gstRegistered, hasTaxableLines: draft.hasTaxableLines),
+    );
 
     return Center(
       child: ConstrainedBox(
@@ -122,12 +125,9 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
             Text(patient.fullName, style: text.titleLarge),
             Text('${patient.code} · +91 ${patient.phone}', style: text.bodySmall),
             const SizedBox(height: 16),
-            Text('Completed treatment', style: text.titleMedium),
+            Text(tr.completedTreatment, style: text.titleMedium),
             if (ready.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('Nothing done is waiting to be billed.'),
-              ),
+              Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(tr.nothingDoneIsWaitingToBe)),
             for (final (_, i) in ready)
               CheckboxListTile(
                 key: ValueKey('bill-${i.id}'),
@@ -139,7 +139,7 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
                 secondary: Text(inr(i.price - i.discount)),
               ),
             const SizedBox(height: 8),
-            Text('Other items', style: text.titleMedium),
+            Text(tr.otherItems, style: text.titleMedium),
             for (final (n, e) in _extras.indexed)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -152,7 +152,7 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
                   children: [
                     Text(inr(e.procedure.price)),
                     IconButton(
-                      tooltip: 'Remove',
+                      tooltip: tr.remove,
                       onPressed: () => setState(() => _extras.removeAt(n)),
                       icon: const Icon(Icons.close),
                     ),
@@ -164,43 +164,43 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
               child: TextButton.icon(
                 key: const Key('add-line'),
                 onPressed: () async {
-                  final proc = await pickProcedure(context, title: 'Add to invoice');
+                  final proc = await pickProcedure(context, title: tr.addToInvoice);
                   if (proc != null) setState(() => _extras.add(_ExtraLine(proc)));
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('Add item'),
+                label: Text(tr.addItem),
               ),
             ),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('Business customer (GSTIN)'),
+              title: Text(tr.businessCustomerGstin),
               children: [
                 TextField(
                   key: const Key('customer-gstin'),
                   controller: _gstin,
                   textCapitalization: TextCapitalization.characters,
                   maxLength: 15,
-                  decoration: const InputDecoration(labelText: 'Customer GSTIN (optional)'),
+                  decoration: InputDecoration(labelText: tr.customerGstinOptional),
                   onChanged: (_) => setState(() {}),
                 ),
               ],
             ),
             const Divider(height: 24),
             Text(title, style: text.titleMedium),
-            Text('Place of supply ${stateLabel(draft.placeOfSupply)}', style: text.bodySmall),
+            Text(tr.placeOfSupply(stateLabel(draft.placeOfSupply)), style: text.bodySmall),
             const SizedBox(height: 8),
-            if (!draft.discount.isZero) _Line('Discounts', '- ${inr(draft.discount)}'),
-            if (draft.hasTaxableLines) _Line('Taxable value', inr(draft.taxableValue - draft.exemptValue)),
-            if (!draft.exemptValue.isZero) _Line('Exempt from GST', inr(draft.exemptValue)),
+            if (!draft.discount.isZero) _Line(tr.discounts, '- ${inr(draft.discount)}'),
+            if (draft.hasTaxableLines) _Line(tr.taxableValue, inr(draft.taxableValue - draft.exemptValue)),
+            if (!draft.exemptValue.isZero) _Line(tr.exemptFromGst, inr(draft.exemptValue)),
             if (!draft.cgst.isZero) _Line('CGST', inr(draft.cgst)),
             if (!draft.sgst.isZero) _Line('SGST', inr(draft.sgst)),
             if (!draft.igst.isZero) _Line('IGST', inr(draft.igst)),
-            _Line('Total', inr(draft.total), key: const Key('invoice-total'), bold: true),
+            _Line(tr.total, inr(draft.total), key: const Key('invoice-total'), bold: true),
             if (problem != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  problem,
+                  trCore(problem),
                   key: const Key('invoice-problem'),
                   style: TextStyle(color: scheme.error),
                 ),
@@ -210,7 +210,7 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
               key: const Key('issue-invoice'),
               onPressed: problem != null || _issuing ? null : () => _issue(draft, title),
               icon: const Icon(Icons.receipt_long),
-              label: Text('Issue $title'),
+              label: Text(tr.issueDocument(title)),
             ),
           ],
         ),
@@ -222,17 +222,14 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Issue this $title?'),
-        content: Text(
-          '${inr(draft.total)} for ${draft.patientName}. Issued invoices cannot be edited or deleted; '
-          'mistakes are corrected with a credit note.',
-        ),
+        title: Text(tr.issueThis(title)),
+        content: Text(tr.forIssuedInvoicesCannotBeEdited(inr(draft.total), draft.patientName)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Back')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.back)),
           FilledButton(
             key: const Key('confirm-issue'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Issue'),
+            child: Text(tr.issueAction),
           ),
         ],
       ),
@@ -246,19 +243,19 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
       final print = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('${issued.number} issued'),
-          content: Text('${inr(issued.total)} billed to ${issued.patientName}. Payments are recorded from week 5.'),
+          title: Text(tr.issued(issued.number)),
+          content: Text(tr.billedTo(inr(issued.total), issued.patientName)),
           actions: [
             TextButton(
               key: const Key('issued-done'),
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Done'),
+              child: Text(tr.doneAction),
             ),
             FilledButton.icon(
               key: const Key('issued-print'),
               onPressed: () => Navigator.pop(ctx, true),
               icon: const Icon(Icons.print_outlined),
-              label: const Text('Print'),
+              label: Text(tr.print),
             ),
           ],
         ),
@@ -268,7 +265,7 @@ class _InvoiceComposerScreenState extends ConsumerState<InvoiceComposerScreen> {
     } on ArgumentError catch (e) {
       if (!mounted) return;
       setState(() => _issuing = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${e.message}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trCore('${e.message}'))));
     }
   }
 }

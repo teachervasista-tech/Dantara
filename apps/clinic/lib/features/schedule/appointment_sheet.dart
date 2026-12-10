@@ -2,6 +2,7 @@ import 'package:dantara_core/dantara_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../billing/payment_dialogs.dart' show sendOnWhatsApp;
 import '../common/formatting.dart';
 import '../patients/patient_screen.dart';
@@ -48,8 +49,7 @@ class _AppointmentSheet extends ConsumerWidget {
             const SizedBox(height: 8),
             AppointmentStatusPill(a.status),
             const SizedBox(height: 4),
-            if (!a.status.isTerminal)
-              Text('Tip: long-press an appointment on the grid and drag it to move it.', style: text.bodySmall),
+            if (!a.status.isTerminal) Text(tr.tipLongPressAnAppointmentOn, style: text.bodySmall),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -67,7 +67,7 @@ class _AppointmentSheet extends ConsumerWidget {
                   OutlinedButton.icon(
                     key: const Key('send-aftercare'),
                     icon: const Icon(Icons.healing_outlined),
-                    label: const Text('Send after-care on WhatsApp'),
+                    label: Text(tr.sendAfterCareOnWhatsapp),
                     onPressed: () async {
                       // Close only after queueing: the sheet's ref is gone once it closes.
                       await sendOnWhatsApp(
@@ -75,7 +75,7 @@ class _AppointmentSheet extends ConsumerWidget {
                         ref,
                         patientId: a.patientId,
                         kind: MessageKind.postOp,
-                        what: 'After-care link',
+                        what: tr.afterCareLink,
                         relatedType: 'appointment',
                         relatedId: a.id,
                         vars: {'procedure': a.procedureName ?? 'visit'},
@@ -85,7 +85,7 @@ class _AppointmentSheet extends ConsumerWidget {
                   ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.person_outline),
-                  label: const Text('Open patient'),
+                  label: Text(tr.openPatient),
                   onPressed: () {
                     Navigator.pop(context);
                     openPatient(context, a.patientId);
@@ -99,7 +99,7 @@ class _AppointmentSheet extends ConsumerWidget {
                       side: BorderSide(color: scheme.error),
                     ),
                     onPressed: () => move(s),
-                    child: Text(s == AppointmentStatus.cancelled ? 'Cancel appointment' : 'Mark no-show'),
+                    child: Text(s == AppointmentStatus.cancelled ? tr.cancelAppointment : tr.markNoShow),
                   ),
               ],
             ),

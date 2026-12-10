@@ -2,6 +2,8 @@ import 'package:dantara_core/dantara_core.dart';
 import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Medical alerts in full: never shortened, never behind a tap. High-severity
 /// ones come first, in red.
 class MedicalAlerts extends StatelessWidget {
@@ -38,7 +40,7 @@ class _AlertStrip extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded, size: 20, color: c.foreground, semanticLabel: 'Medical alert'),
+          Icon(Icons.warning_amber_rounded, size: 20, color: c.foreground, semanticLabel: tr.medicalAlert),
           const SizedBox(width: 8),
           Expanded(
             child: Wrap(

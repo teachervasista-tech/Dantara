@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Strokes drawn on a [SignaturePad], exported as SVG so the signature stays
 /// sharp on the printed plan and is small to store.
 class SignatureController extends ChangeNotifier {
@@ -80,7 +82,7 @@ class SignaturePad extends StatelessWidget {
                   painter: _SignaturePainter(controller.strokes),
                   child: controller.isEmpty
                       ? Center(
-                          child: Text('Sign here', style: TextStyle(color: scheme.outline)),
+                          child: Text(tr.signHere, style: TextStyle(color: scheme.outline)),
                         )
                       : const SizedBox.expand(),
                 ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import '../common/page.dart';
 import 'patient_screen.dart';
@@ -23,11 +24,11 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
     final results = ref.watch(patientSearchProvider(_query));
     final today = ref.watch(clockProvider)();
     return PageScaffold(
-      title: 'Patients',
+      title: tr.patients,
       primary: PageAction(
         onPressed: () => context.go('/patients/new'),
         icon: Icons.person_add_alt_1,
-        label: 'Register',
+        label: tr.register,
       ),
       body: Column(
         children: [
@@ -35,10 +36,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: TextField(
               key: const Key('patient-search'),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search by name, phone or patient ID',
-              ),
+              decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr.searchByNamePhoneOrPatient),
               onChanged: (v) => setState(() => _query = v),
             ),
           ),
@@ -48,10 +46,8 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
               (patients) => patients.isEmpty
                   ? EmptyState(
                       icon: Icons.person_search_outlined,
-                      title: 'No patients found.',
-                      message: _query.trim().isEmpty
-                          ? 'Register your first patient to get started.'
-                          : 'Check the spelling or the last digits of the mobile number, or register them as new.',
+                      title: tr.noPatientsFound,
+                      message: _query.trim().isEmpty ? tr.registerYourFirstPatientToGet : tr.checkTheSpellingOrTheLast,
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
@@ -86,7 +82,7 @@ class _PatientTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text([patient.code, patient.phone, if (age != null) '$age y'].join(' · ')),
+            Text([patient.code, patient.phone, if (age != null) tr.ageYears(age)].join(' · ')),
             if (patient.hasHighAlerts)
               Row(
                 children: [

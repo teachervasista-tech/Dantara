@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'appointment_sheet.dart';
 import 'booking_sheet.dart';
@@ -96,7 +97,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
       final unassigned = visible
           .where((a) => a.chairId == null || !widget.chairs.any((c) => c.id == a.chairId))
           .toList();
-      if (unassigned.isNotEmpty) cols.add(_GridColumn(key: 'none', label: 'No chair', appointments: unassigned));
+      if (unassigned.isNotEmpty) cols.add(_GridColumn(key: 'none', label: tr.noChair, appointments: unassigned));
       return cols;
     }
     return [
@@ -108,7 +109,11 @@ class _DayGridState extends ConsumerState<DayGrid> {
           appointments: visible.where((a) => a.dentistId == d.id).toList(),
         ),
       if (visible.any((a) => a.dentistId == null))
-        _GridColumn(key: 'none', label: 'Unassigned', appointments: visible.where((a) => a.dentistId == null).toList()),
+        _GridColumn(
+          key: 'none',
+          label: tr.unassigned,
+          appointments: visible.where((a) => a.dentistId == null).toList(),
+        ),
     ];
   }
 
@@ -120,11 +125,11 @@ class _DayGridState extends ConsumerState<DayGrid> {
     final hours = ref.read(hoursProvider);
     final start = _at(minute);
     if (!hours.fits(start, Duration(minutes: hours.slotMinutes))) {
-      _snack('The clinic is closed at ${timeFormat.format(start)}.');
+      _snack(tr.theClinicIsClosedAt(timeFormat.format(start)));
       return;
     }
     if (start.isBefore(ref.read(clockProvider)().subtract(const Duration(minutes: 15)))) {
-      _snack('That time has passed. Use Walk-in for patients who are here now.');
+      _snack(tr.thatTimeHasPassedUseWalk);
       return;
     }
     await showBookingSheet(context, day: widget.day, start: start, chair: col.chair, dentist: col.dentist);
@@ -136,12 +141,12 @@ class _DayGridState extends ConsumerState<DayGrid> {
     final start = _at(minute);
     if (start == a.startsAt && chair.id == a.chairId) return;
     if (!ref.read(hoursProvider).fits(start, a.duration)) {
-      _snack('${a.patientName} does not fit inside clinic hours at ${timeFormat.format(start)}.');
+      _snack(tr.doesNotFitInsideClinicHours(a.patientName, timeFormat.format(start)));
       return;
     }
     try {
       await ref.read(repositoryProvider).reschedule(a, start, chair);
-      if (mounted) _snack('Moved ${a.patientName} to ${chair.name}, ${timeFormat.format(start)}.');
+      if (mounted) _snack(tr.movedTo(a.patientName, chair.name, timeFormat.format(start)));
     } on SlotConflictException catch (e) {
       if (mounted) _snack('$e');
     } catch (e) {
@@ -159,10 +164,10 @@ class _DayGridState extends ConsumerState<DayGrid> {
     final scheme = Theme.of(context).colorScheme;
 
     if (!hours.isOpenOn(widget.day)) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.door_front_door_outlined,
-        title: 'The clinic is closed on this day.',
-        message: 'Opening days are in Settings → Chairs and opening hours.',
+        title: tr.theClinicIsClosedOnThis,
+        message: tr.openingDaysAreInSettingsChairs,
       );
     }
 

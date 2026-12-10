@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../common/document_preview.dart';
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
 import '../billing/payment_dialogs.dart' show sendOnWhatsApp;
@@ -31,10 +32,10 @@ class PlanTab extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (list.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.assignment_outlined,
-                title: 'No planned treatment yet.',
-                message: 'On the Chart tab, tap a tooth and choose "Plan treatment", or add a procedure here.',
+                title: tr.noPlannedTreatmentYet,
+                message: tr.onTheChartTabTapA,
               ),
             if (!hasOpen)
               Align(
@@ -43,7 +44,7 @@ class PlanTab extends ConsumerWidget {
                   key: const Key('add-procedure'),
                   onPressed: () => _addProcedure(context, ref),
                   icon: const Icon(Icons.add),
-                  label: Text(list.isEmpty ? 'Add procedure' : 'Start a new plan'),
+                  label: Text(list.isEmpty ? tr.addProcedure : tr.startANewPlan),
                 ),
               ),
             for (final plan in list) _PlanSection(patient: patient, plan: plan, supply: supply),
@@ -80,9 +81,9 @@ class _PlanSection extends ConsumerWidget {
     try {
       await action();
     } on StateError catch (e) {
-      if (context.mounted) _snack(context, e.message);
+      if (context.mounted) _snack(context, trCore(e.message));
     } on ArgumentError catch (e) {
-      if (context.mounted) _snack(context, '${e.message}');
+      if (context.mounted) _snack(context, trCore('${e.message}'));
     }
     invalidatePlans(ref, patient.id);
   }
@@ -104,9 +105,9 @@ class _PlanSection extends ConsumerWidget {
   Future<void> _discount(BuildContext context, WidgetRef ref) async {
     final amount = await askAmount(
       context,
-      title: 'Discount on the whole plan',
+      title: tr.discountOnTheWholePlan,
       initial: plan.planDiscount,
-      help: 'Shared across the treatments in proportion to their price',
+      help: tr.sharedAcrossTheTreatmentsInProportion,
     );
     if (amount == null || !context.mounted) return;
     await _run(context, ref, () => ref.read(repositoryProvider).setPlanDiscount(plan.id, amount));
@@ -119,7 +120,7 @@ class _PlanSection extends ConsumerWidget {
       invalidatePlans(ref, patient.id);
       if (context.mounted) await context.push('/patients/${patient.id}/plans/${plan.id}/present/${v.version}');
     } on StateError catch (e) {
-      if (context.mounted) _snack(context, e.message);
+      if (context.mounted) _snack(context, trCore(e.message));
     }
   }
 
@@ -133,7 +134,7 @@ class _PlanSection extends ConsumerWidget {
       ref,
       patientId: patient.id,
       kind: MessageKind.planShare,
-      what: 'Treatment plan',
+      what: tr.treatmentPlan,
       relatedType: 'treatment_plan',
       relatedId: plan.id,
     );
@@ -194,14 +195,14 @@ class _PlanSection extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Changed since version ${plan.version} was shown. Present it again before the patient signs.',
+                  tr.changedSinceVersionWasShownPresent(plan.version),
                   style: text.bodySmall?.copyWith(color: scheme.tertiary),
                 ),
               ),
             for (final MapEntry(key: phase, value: items) in byPhase.entries) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 4),
-                child: Text('Visit $phase', style: text.titleSmall),
+                child: Text(tr.visitNumber(phase), style: text.titleSmall),
               ),
               for (final i in items)
                 ListTile(
@@ -217,11 +218,11 @@ class _PlanSection extends ConsumerWidget {
                   title: Text(i.displayName),
                   subtitle: Text(
                     [
-                      '${i.chairMinutes} min',
+                      tr.minutesCount(i.chairMinutes),
                       if (i.tax.treatment == TaxTreatment.taxable) 'GST ${i.tax.rateBps / 100}%',
                       if (i.isAlternative) '${plan.optionLabel(i.optionGroup!, i.optionKey!)} (${i.optionGroup})',
-                      if (!i.discount.isZero) 'discount ${inr(i.discount)}',
-                      if (billed.contains(i.id)) 'billed',
+                      if (!i.discount.isZero) tr.discountOf(inr(i.discount)),
+                      if (billed.contains(i.id)) tr.billedTag,
                     ].join(' · '),
                   ),
                   trailing: Text(inr(i.price - i.discount), style: text.titleSmall),
@@ -231,7 +232,7 @@ class _PlanSection extends ConsumerWidget {
             if (declined.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 4),
-                child: Text('Not accepted', style: text.titleSmall),
+                child: Text(tr.notAccepted, style: text.titleSmall),
               ),
               for (final i in declined)
                 Text(
@@ -240,13 +241,12 @@ class _PlanSection extends ConsumerWidget {
                 ),
             ],
             const Divider(height: 24),
-            if (groups.isNotEmpty && plan.isEditable)
-              Text('Totals use the first option in each set of alternatives.', style: text.bodySmall),
-            _Row('Subtotal', inr(estimate.subtotal)),
-            if (!estimate.itemDiscounts.isZero) _Row('Item discounts', '- ${inr(estimate.itemDiscounts)}'),
+            if (groups.isNotEmpty && plan.isEditable) Text(tr.totalsUseTheFirstOptionIn, style: text.bodySmall),
+            _Row(tr.subtotal, inr(estimate.subtotal)),
+            if (!estimate.itemDiscounts.isZero) _Row(tr.itemDiscounts, '- ${inr(estimate.itemDiscounts)}'),
             if (!estimate.planDiscount.isZero || plan.isEditable)
               _Row(
-                'Plan discount',
+                tr.planDiscount,
                 estimate.planDiscount.isZero ? '—' : '- ${inr(estimate.planDiscount)}',
                 onEdit: plan.isEditable ? () => _discount(context, ref) : null,
               ),
@@ -257,8 +257,8 @@ class _PlanSection extends ConsumerWidget {
               ] else
                 _Row('IGST', inr(estimate.tax.igst)),
             ],
-            _Row(plan.isEditable ? 'Estimated total' : 'Accepted total', inr(estimate.total), bold: true),
-            _Row('Visits · chair time', '${estimate.visits} · ${estimate.chairMinutes} min'),
+            _Row(plan.isEditable ? tr.estimatedTotal : tr.acceptedTotal, inr(estimate.total), bold: true),
+            _Row(tr.visitsChairTime, tr.priceAndMinutes(estimate.visits, estimate.chairMinutes)),
             const SizedBox(height: 16),
             Wrap(
               spacing: 12,
@@ -269,13 +269,13 @@ class _PlanSection extends ConsumerWidget {
                     key: const Key('present-plan'),
                     onPressed: plan.selectedItems().isEmpty ? null : () => _present(context, ref),
                     icon: const Icon(Icons.draw_outlined),
-                    label: const Text('Present & sign'),
+                    label: Text(tr.presentSign),
                   ),
                   OutlinedButton.icon(
                     key: const Key('add-procedure'),
                     onPressed: () => _addToPlan(context, ref),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add procedure'),
+                    label: Text(tr.addProcedure),
                   ),
                 ],
                 OutlinedButton.icon(
@@ -283,9 +283,9 @@ class _PlanSection extends ConsumerWidget {
                   onPressed: plan.isEditable && plan.selectedItems().isEmpty ? null : () => _print(context, ref),
                   icon: const Icon(Icons.print_outlined),
                   label: Text(switch (plan.status) {
-                    PlanStatus.draft || PlanStatus.presented => 'Print estimate',
-                    PlanStatus.declined => 'Print plan',
-                    _ => 'Print signed plan',
+                    PlanStatus.draft || PlanStatus.presented => tr.printEstimate,
+                    PlanStatus.declined => tr.printPlan,
+                    _ => tr.printSignedPlan,
                   }),
                 ),
                 if (plan.isEditable)
@@ -295,14 +295,14 @@ class _PlanSection extends ConsumerWidget {
                         ? null
                         : () => _share(context, ref),
                     icon: const Icon(Icons.chat_outlined),
-                    label: Text(patient.whatsappConsent ? 'Send on WhatsApp' : 'No WhatsApp consent'),
+                    label: Text(patient.whatsappConsent ? tr.sendOnWhatsapp : tr.noWhatsappConsent),
                   ),
                 if (toBill > 0)
                   FilledButton.tonalIcon(
                     key: const Key('bill-plan'),
                     onPressed: () => context.push('/patients/${patient.id}/invoice'),
                     icon: const Icon(Icons.receipt_long_outlined),
-                    label: Text('Bill $toBill done ${toBill == 1 ? 'treatment' : 'treatments'}'),
+                    label: Text(tr.billDoneTreatments(toBill)),
                   ),
               ],
             ),
@@ -335,16 +335,16 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, tone, icon) = switch (plan.status) {
-      PlanStatus.draft => ('Draft', StatusTone.neutral, Icons.edit_outlined),
-      PlanStatus.presented => ('Shown to patient · v${plan.version}', StatusTone.waiting, Icons.hourglass_top),
-      PlanStatus.accepted => ('Accepted · v${plan.version}', StatusTone.success, Icons.check_circle_outline),
+      PlanStatus.draft => (tr.draft, StatusTone.neutral, Icons.edit_outlined),
+      PlanStatus.presented => (tr.shownToPatientV(plan.version), StatusTone.waiting, Icons.hourglass_top),
+      PlanStatus.accepted => (tr.acceptedV(plan.version), StatusTone.success, Icons.check_circle_outline),
       PlanStatus.partiallyAccepted => (
-        'Accepted in part · v${plan.version}',
+        tr.acceptedInPartV(plan.version),
         StatusTone.success,
         Icons.check_circle_outline,
       ),
-      PlanStatus.declined => ('Declined · v${plan.version}', StatusTone.danger, Icons.block),
-      PlanStatus.completed => ('Completed', StatusTone.success, Icons.done_all),
+      PlanStatus.declined => (tr.declinedV(plan.version), StatusTone.danger, Icons.block),
+      PlanStatus.completed => (tr.completed, StatusTone.success, Icons.done_all),
     };
     return StatusPill(label: label, tone: tone, icon: icon);
   }
@@ -368,7 +368,7 @@ class _Row extends StatelessWidget {
             IconButton(
               key: Key('edit-$label'),
               visualDensity: VisualDensity.compact,
-              tooltip: 'Change',
+              tooltip: tr.change,
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined, size: 18),
             ),

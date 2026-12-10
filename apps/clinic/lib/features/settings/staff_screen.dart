@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
-final _date = DateFormat('d MMM');
+DateFormat get _date => DateFormat('d MMM');
 
 void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -29,13 +30,16 @@ class StaffScreen extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Invitation ready'),
+        title: Text(tr.invitationReady),
         content: Text(
-          'Ask ${invite.name} to install Dantara or open it in a browser and sign in with '
-          '${invite.email}. They join as ${roleLabel(invite.role).toLowerCase()} the first time they sign in. '
-          'The invitation lasts until ${_date.format(invite.expiresAt)}.',
+          tr.askToInstallDantaraOrOpen(
+            invite.name,
+            invite.email,
+            trRole(invite.role).toLowerCase(),
+            _date.format(invite.expiresAt),
+          ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.ok))],
       ),
     );
   }
@@ -64,11 +68,11 @@ class StaffScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel invitation?'),
-        content: Text('${invite.email} will no longer be able to join by signing in.'),
+        title: Text(tr.cancelInvitationQuestion),
+        content: Text(tr.willNoLongerBeAbleTo(invite.email)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel invitation')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.keep)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr.cancelInvitation)),
         ],
       ),
     );
@@ -96,13 +100,13 @@ class StaffScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Staff and roles')),
+      appBar: AppBar(title: Text(tr.staffAndRoles)),
       floatingActionButton: canManage
           ? FloatingActionButton.extended(
               key: const Key('invite-staff'),
               onPressed: () => _invite(context, ref, me?.role),
               icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Invite'),
+              label: Text(tr.invite),
             )
           : null,
       body: asyncView(staff, (all) {
@@ -118,11 +122,12 @@ class StaffScreen extends ConsumerWidget {
               title: Text(s.name),
               subtitle: Text(
                 [
-                  roleLabel(s.role),
-                  if (s.registrationNumber != null && s.registrationNumber!.isNotEmpty) 'Reg. ${s.registrationNumber}',
+                  trRole(s.role),
+                  if (s.registrationNumber != null && s.registrationNumber!.isNotEmpty)
+                    tr.registrationShort(s.registrationNumber!),
                 ].join(' · '),
               ),
-              trailing: isMe ? const Chip(label: Text('You')) : (canManage ? const Icon(Icons.edit_outlined) : null),
+              trailing: isMe ? Chip(label: Text(tr.you)) : (canManage ? const Icon(Icons.edit_outlined) : null),
               onTap: canManage && me != null ? () => _edit(context, ref, s, me, all) : null,
             ),
           );
@@ -134,12 +139,12 @@ class StaffScreen extends ConsumerWidget {
             if (!canManage)
               Padding(
                 padding: const EdgeInsets.all(4),
-                child: Text('Only an owner or a manager can change staff.', style: text.bodySmall),
+                child: Text(tr.onlyManagersChangeStaff, style: text.bodySmall),
               ),
-            heading('Team (${active.length})'),
+            heading(tr.team(active.length)),
             for (final s in active) tile(s),
             if (canManage && invites.isNotEmpty) ...[
-              heading('Waiting to join'),
+              heading(tr.waitingToJoin),
               for (final i in invites)
                 Card(
                   margin: const EdgeInsets.only(bottom: 6),
@@ -150,13 +155,13 @@ class StaffScreen extends ConsumerWidget {
                     subtitle: Text(
                       [
                         i.email,
-                        roleLabel(i.role),
-                        i.isExpired(now) ? 'expired, invite again' : 'until ${_date.format(i.expiresAt)}',
+                        trRole(i.role),
+                        i.isExpired(now) ? tr.expiredInviteAgain : tr.until(_date.format(i.expiresAt)),
                       ].join(' · '),
                     ),
                     trailing: IconButton(
                       key: ValueKey('revoke-${i.email}'),
-                      tooltip: 'Cancel invitation',
+                      tooltip: tr.cancelInvitation,
                       icon: const Icon(Icons.close),
                       onPressed: () => _revoke(context, ref, i),
                     ),
@@ -164,10 +169,10 @@ class StaffScreen extends ConsumerWidget {
                 ),
             ],
             if (off.isNotEmpty) ...[
-              heading('Switched off'),
+              heading(tr.switchedOff),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-                child: Text('They cannot sign in. Their notes, bills and history stay.', style: text.bodySmall),
+                child: Text(tr.theyCannotSignInTheirNotes, style: text.bodySmall),
               ),
               for (final s in off) tile(s),
             ],
@@ -196,15 +201,15 @@ Widget _roleField({
         key: key,
         initialValue: value,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Role'),
+        decoration: InputDecoration(labelText: tr.role),
         items: [
-          for (final r in {...roles, value}) DropdownMenuItem(value: r, child: Text(roleLabel(r))),
+          for (final r in {...roles, value}) DropdownMenuItem(value: r, child: Text(trRole(r))),
         ],
         onChanged: onChanged == null ? null : (v) => onChanged(v!),
       ),
       Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text(staffRoleDescriptions[value] ?? '', style: Theme.of(context).textTheme.bodySmall),
+        child: Text(trCore(staffRoleDescriptions[value] ?? ''), style: Theme.of(context).textTheme.bodySmall),
       ),
     ],
   ),
@@ -259,7 +264,7 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
   Widget build(BuildContext context) {
     final clinical = _role == 'dentist' || _role == 'owner';
     return AlertDialog(
-      title: const Text('Invite to the clinic'),
+      title: Text(tr.inviteToTheClinic),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -272,16 +277,13 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(labelText: 'Email they sign in with'),
+                decoration: InputDecoration(labelText: tr.emailTheySignInWith),
               ),
               TextField(
                 key: const Key('invite-name'),
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Name shown in the app',
-                  hintText: 'e.g. Dr. Anu Varghese',
-                ),
+                decoration: InputDecoration(labelText: tr.nameShownInTheApp, hintText: tr.eGDrAnuVarghese),
               ),
               const SizedBox(height: 12),
               _roleField(
@@ -294,9 +296,9 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
                 TextField(
                   key: const Key('invite-reg'),
                   controller: _reg,
-                  decoration: const InputDecoration(
-                    labelText: 'Dental Council registration no. (optional)',
-                    helperText: 'Printed on prescriptions',
+                  decoration: InputDecoration(
+                    labelText: tr.dentalCouncilRegistrationNoOptional,
+                    helperText: tr.printedOnPrescriptions,
                   ),
                 ),
               if (_error != null)
@@ -309,8 +311,8 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(key: const Key('send-invite'), onPressed: _busy ? null : _send, child: const Text('Invite')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+        FilledButton(key: const Key('send-invite'), onPressed: _busy ? null : _send, child: Text(tr.invite)),
       ],
     );
   }
@@ -355,7 +357,7 @@ class _StaffDialogState extends State<StaffDialog> {
       everyone: widget.everyone,
     );
     if (problem != null) {
-      setState(() => _error = problem);
+      setState(() => _error = trCore(problem));
       return;
     }
     Navigator.pop(context, updated);
@@ -366,7 +368,7 @@ class _StaffDialogState extends State<StaffDialog> {
     final isMe = widget.member.id == widget.me.id;
     final ownerLocked = widget.member.role == 'owner' && widget.me.role != 'owner';
     return AlertDialog(
-      title: Text(isMe ? 'Your details' : widget.member.name),
+      title: Text(isMe ? tr.yourDetails : widget.member.name),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -379,7 +381,7 @@ class _StaffDialogState extends State<StaffDialog> {
                 controller: _name,
                 enabled: !ownerLocked,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr.name),
               ),
               const SizedBox(height: 12),
               _roleField(
@@ -392,23 +394,19 @@ class _StaffDialogState extends State<StaffDialog> {
                 key: const Key('staff-reg'),
                 controller: _reg,
                 enabled: !ownerLocked,
-                decoration: const InputDecoration(labelText: 'Dental Council registration no.'),
+                decoration: InputDecoration(labelText: tr.dentalCouncilRegistrationNo),
               ),
               const SizedBox(height: 8),
               SwitchListTile(
                 key: const Key('staff-active'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Can sign in'),
-                subtitle: Text(_active ? 'Active' : 'Switched off: their records stay'),
+                title: Text(tr.canSignIn),
+                subtitle: Text(_active ? tr.active : tr.switchedOffTheirRecordsStay),
                 value: _active,
                 onChanged: isMe || ownerLocked ? null : (v) => setState(() => _active = v),
               ),
-              if (isMe)
-                Text(
-                  'You cannot change your own role or switch yourself off.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              if (ownerLocked) Text('Only an owner can change an owner.', style: Theme.of(context).textTheme.bodySmall),
+              if (isMe) Text(tr.youCannotChangeYourOwnRole, style: Theme.of(context).textTheme.bodySmall),
+              if (ownerLocked) Text(tr.onlyAnOwnerCanChangeAn, style: Theme.of(context).textTheme.bodySmall),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -419,8 +417,8 @@ class _StaffDialogState extends State<StaffDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(key: const Key('save-staff'), onPressed: ownerLocked ? null : _save, child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+        FilledButton(key: const Key('save-staff'), onPressed: ownerLocked ? null : _save, child: Text(tr.save)),
       ],
     );
   }

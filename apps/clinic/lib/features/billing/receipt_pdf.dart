@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../data/printing.dart';
 import '../../data/providers.dart';
+import '../../l10n/strings_en.dart';
 import '../common/document_preview.dart';
 import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
@@ -54,11 +55,14 @@ Future<Uint8List> buildReceiptPdf({
             'Received from',
             [patientName, if (patientCode != null && patientCode.isNotEmpty) '($patientCode)'].join(' '),
           ),
-          row('Date', DateFormat('d MMM y, h:mm a').format(payment.receivedAt)),
+          row('Date', DateFormat('d MMM y, h:mm a', 'en_US').format(payment.receivedAt)),
           row('Towards', invoice == null ? 'Advance for treatment' : 'Invoice ${invoice.number}'),
           row(
             'Paid by',
-            [methodLabel(payment.method), if (payment.reference != null) 'ref ${payment.reference}'].join(' · '),
+            [
+              methodLabel(payment.method, L10nEn()),
+              if (payment.reference != null) 'ref ${payment.reference}',
+            ].join(' · '),
           ),
           pw.SizedBox(height: 8),
           pw.Container(

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/offline/offline_repository.dart';
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
+import '../common/language_picker.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -12,43 +14,51 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr.settings)),
       body: ListView(
         children: [
           ListTile(
+            leading: const Icon(Icons.translate),
+            title: Text(tr.appLanguage),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text(tr.appLanguageHelp), const SizedBox(height: 8), const LanguagePicker()],
+            ),
+          ),
+          ListTile(
             leading: const Icon(Icons.medical_services_outlined),
-            title: const Text('Procedure catalogue'),
-            subtitle: const Text('Prices, chair time, GST and recall intervals'),
+            title: Text(tr.procedureCatalogue),
+            subtitle: Text(tr.pricesChairTimeGstAndRecall),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/procedures'),
           ),
           ListTile(
             key: const Key('open-staff'),
             leading: const Icon(Icons.badge_outlined),
-            title: const Text('Staff and roles'),
-            subtitle: const Text('Invite people and choose what they can do'),
+            title: Text(tr.staffAndRoles),
+            subtitle: Text(tr.invitePeopleAndChooseWhatThey),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/staff'),
           ),
           ListTile(
             key: const Key('open-chairs'),
             leading: const Icon(Icons.schedule),
-            title: const Text('Chairs and opening hours'),
-            subtitle: const Text('Chairs, sessions, slot length and closed days'),
+            title: Text(tr.chairsAndOpeningHours),
+            subtitle: Text(tr.chairsSessionsSlotLengthAndClosed),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/chairs'),
           ),
           ListTile(
             leading: const Icon(Icons.chat_outlined),
-            title: const Text('WhatsApp and SMS messages'),
-            subtitle: const Text('Templates, SMS fallback, reminders and what was sent'),
+            title: Text(tr.whatsappAndSmsMessages),
+            subtitle: Text(tr.templatesSmsFallbackRemindersAndWhat),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/messages'),
           ),
           ListTile(
             leading: const Icon(Icons.receipt_outlined),
-            title: const Text('Invoice series and GSTIN'),
-            subtitle: const Text('GST registration, state and invoice numbering'),
+            title: Text(tr.invoiceSeriesAndGstin),
+            subtitle: Text(tr.gstRegistrationStateAndInvoiceNumbering),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/billing'),
           ),
@@ -56,8 +66,8 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               key: const Key('open-audit'),
               leading: const Icon(Icons.policy_outlined),
-              title: const Text('Audit log'),
-              subtitle: const Text('Who changed or opened what, and when'),
+              title: Text(tr.auditLog),
+              subtitle: Text(tr.whoChangedOrOpenedWhatAnd),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go('/settings/audit'),
             ),
@@ -66,12 +76,8 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               key: const Key('sign-out'),
               leading: const Icon(Icons.logout),
-              title: const Text('Sign out'),
-              subtitle: Text(
-                me == null
-                    ? 'Removes clinic data saved on this device'
-                    : '${me.name} · removes clinic data saved on this device',
-              ),
+              title: Text(tr.signOut),
+              subtitle: Text(me == null ? tr.removesClinicDataSavedOnThis : tr.nameRemovesClinicData(me.name)),
               onTap: () => _signOut(context, ref, signOut),
             ),
           ],
@@ -87,19 +93,14 @@ class SettingsScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: Text(
-          pending == 0
-              ? 'Patient data saved on this device for offline use will be removed.'
-              : '$pending change${pending == 1 ? '' : 's'} made offline ${pending == 1 ? 'has' : 'have'} not been sent yet and will be lost. '
-                    'Reconnect and wait for the banner to clear first if you can.',
-        ),
+        title: Text(tr.signOutQuestion),
+        content: Text(pending == 0 ? tr.patientDataSavedOnThisDevice : tr.unsentChangesWillBeLost(pending)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay signed in')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.staySignedIn)),
           FilledButton(
             key: const Key('confirm-sign-out'),
             onPressed: () => Navigator.pop(context, true),
-            child: Text(pending == 0 ? 'Sign out' : 'Sign out and discard'),
+            child: Text(pending == 0 ? tr.signOut : tr.signOutAndDiscard),
           ),
         ],
       ),

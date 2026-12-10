@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/pdf_pages.dart';
+import '../../l10n/l10n.dart';
 
 /// A PDF on screen: pages one under another, with zoom and the page count.
 /// Pages are drawn only when they scroll into view.
@@ -88,10 +89,10 @@ class _PdfPagesViewState extends ConsumerState<PdfPagesView> {
   @override
   Widget build(BuildContext context) {
     if (_failed) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.picture_as_pdf_outlined,
-        title: 'This PDF cannot be shown here',
-        message: 'It may be damaged or locked with a password. You can still print it or save it.',
+        title: tr.thisPdfCannotBeShownHere,
+        message: tr.itMayBeDamagedOrLocked,
       );
     }
     final doc = _doc;
@@ -166,19 +167,19 @@ class _PdfPagesViewState extends ConsumerState<PdfPagesView> {
                 children: [
                   ListenableBuilder(
                     listenable: _vertical,
-                    builder: (_, _) => Text(count == 1 ? '1 page' : 'Page ${current()} of $count'),
+                    builder: (_, _) => Text(count == 1 ? tr.n1Page : tr.pageOf(current(), count)),
                   ),
                   const SizedBox(width: 16),
                   IconButton(
                     key: const Key('pdf-zoom-out'),
-                    tooltip: 'Zoom out',
+                    tooltip: tr.zoomOut,
                     onPressed: _zoom > _minZoom ? () => _setZoom(_zoom - .5) : null,
                     icon: const Icon(Icons.zoom_out),
                   ),
                   Text('${(_zoom * 100).round()}%'),
                   IconButton(
                     key: const Key('pdf-zoom-in'),
-                    tooltip: 'Zoom in',
+                    tooltip: tr.zoomIn,
                     onPressed: _zoom < _maxZoom ? () => _setZoom(_zoom + .5) : null,
                     icon: const Icon(Icons.zoom_in),
                   ),
@@ -211,8 +212,8 @@ class _PageState extends State<_Page> {
     future: _png,
     builder: (context, snap) {
       if (snap.hasError) {
-        return const Center(
-          child: Text('This page could not be drawn.', style: TextStyle(color: Colors.black87)),
+        return Center(
+          child: Text(tr.thisPageCouldNotBeDrawn, style: TextStyle(color: Colors.black87)),
         );
       }
       if (!snap.hasData) return const Center(child: CircularProgressIndicator());
@@ -220,7 +221,7 @@ class _PageState extends State<_Page> {
         snap.data!,
         fit: BoxFit.fill,
         filterQuality: FilterQuality.medium,
-        semanticLabel: 'Page ${widget.index + 1} of ${widget.count}',
+        semanticLabel: tr.pageOf(widget.index + 1, widget.count),
       );
     },
   );

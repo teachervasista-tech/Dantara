@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config.dart';
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../patients/patient_picker.dart';
 import '../patients/patient_screen.dart';
 import 'sync_banner.dart';
@@ -20,13 +21,13 @@ class _Dest {
 
 /// In the order of a visit: arrive, see the dentist, pay. Same order as the
 /// branches in the router.
-const _destinations = [
-  _Dest('Today', Icons.today_outlined, Icons.today),
-  _Dest('Schedule', Icons.calendar_month_outlined, Icons.calendar_month),
-  _Dest('Patients', Icons.people_outline, Icons.people),
-  _Dest('Billing', Icons.receipt_long_outlined, Icons.receipt_long),
-  _Dest('Reports', Icons.insights_outlined, Icons.insights),
-  _Dest('Settings', Icons.settings_outlined, Icons.settings),
+List<_Dest> get _destinations => [
+  _Dest(tr.today, Icons.today_outlined, Icons.today),
+  _Dest(tr.schedule, Icons.calendar_month_outlined, Icons.calendar_month),
+  _Dest(tr.patients, Icons.people_outline, Icons.people),
+  _Dest(tr.billing, Icons.receipt_long_outlined, Icons.receipt_long),
+  _Dest(tr.reports, Icons.insights_outlined, Icons.insights),
+  _Dest(tr.settings, Icons.settings_outlined, Icons.settings),
 ];
 
 /// How many destinations a phone shows before "More".
@@ -37,12 +38,12 @@ Future<void> showFindPatient(BuildContext context) async {
   final patient = await showDialog<Patient>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Find patient'),
+      title: Text(tr.findPatient),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(child: PatientPicker(onSelected: (p) => Navigator.pop(ctx, p))),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr.close))],
     ),
   );
   if (patient != null && context.mounted) openPatient(context, patient.id);
@@ -134,7 +135,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             destinations: [
               for (final d in _destinations.take(_phoneTabs))
                 NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
-              const NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
+              NavigationDestination(icon: Icon(Icons.menu), label: tr.more),
             ],
           ),
         ),
@@ -182,7 +183,7 @@ class _DemoNotice extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Text(
-            'Demo mode: sample data only, nothing is saved.',
+            tr.demoModeSampleDataOnlyNothing,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(color: c.foreground),
             textAlign: TextAlign.center,
           ),
@@ -212,7 +213,7 @@ class _RailHeader extends StatelessWidget {
           const SizedBox(height: 12),
           IconButton.outlined(
             key: const Key('find-patient'),
-            tooltip: 'Find patient',
+            tooltip: tr.findPatient,
             onPressed: () => showFindPatient(context),
             icon: const Icon(Icons.search),
           ),
@@ -246,7 +247,7 @@ class _RailHeader extends StatelessWidget {
                 children: [
                   const Icon(Icons.search, size: 20),
                   const SizedBox(width: 8),
-                  const Expanded(child: Text('Find patient', overflow: TextOverflow.ellipsis)),
+                  Expanded(child: Text(tr.findPatient, overflow: TextOverflow.ellipsis)),
                   Text(
                     'Ctrl K',
                     style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -271,7 +272,7 @@ class _SignedInAs extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     if (me == null) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
-    final role = me.role.replaceAll('_', ' ');
+    final role = trRole(me.role);
     final avatar = PersonAvatar(me.name);
     if (!extended) {
       return Padding(
@@ -292,7 +293,7 @@ class _SignedInAs extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(me.name, style: text.titleSmall, overflow: TextOverflow.ellipsis),
-                  Text('${role[0].toUpperCase()}${role.substring(1)}', style: text.bodySmall),
+                  Text(role, style: text.bodySmall),
                 ],
               ),
             ),

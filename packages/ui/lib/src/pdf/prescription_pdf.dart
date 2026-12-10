@@ -15,7 +15,7 @@ Future<Uint8List> buildPrescriptionPdf({
   pw.ThemeData? theme,
 }) {
   final doc = pw.Document(title: 'Prescription ${patient.fullName}', author: clinic.clinicName, theme: theme);
-  final date = DateFormat('d MMM y').format(prescription.date);
+  final date = DateFormat('d MMM y', 'en_US').format(prescription.date);
   final age = patient.ageOn(today);
   final allergies = patient.alerts.where((a) => a.kind == 'allergy').map((a) => a.description).join(', ');
 

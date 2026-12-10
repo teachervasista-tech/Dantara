@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// WhatsApp templates, and the SMS sent instead when WhatsApp fails. The
@@ -34,19 +35,13 @@ class _MessageTemplatesScreenState extends ConsumerState<MessageTemplatesScreen>
     final log = ref.watch(messageLogProvider(null)).value ?? const <MessageLogEntry>[];
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('WhatsApp and SMS messages')),
+      appBar: AppBar(title: Text(tr.whatsappAndSmsMessages)),
       body: asyncView(
         templates,
         (list) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              'Patients get these only if they agreed to messages and have not replied STOP. '
-              'Reminders go out the day before and two hours before a visit; recalls go out a week before they are due. '
-              'When WhatsApp cannot deliver a message, it goes by SMS instead if the message has an SMS template '
-              'and the patient agreed to the newer wording that mentions SMS.',
-              style: text.bodySmall,
-            ),
+            Text(tr.patientsGetTheseOnlyIfThey, style: text.bodySmall),
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
@@ -64,9 +59,7 @@ class _MessageTemplatesScreenState extends ConsumerState<MessageTemplatesScreen>
             if (_language != 'en') ...[
               const SizedBox(height: 8),
               Text(
-                'Switch a message on only after WhatsApp has approved this wording in ${patientLanguages[_language]} '
-                'under the same template name. Until then these patients get the English message. '
-                'An SMS in this language has about 70 characters per part instead of 160, so it costs more.',
+                tr.switchAMessageOnOnlyAfter(patientLanguages[_language]!),
                 key: const Key('template-language-note'),
                 style: text.bodySmall,
               ),
@@ -76,9 +69,9 @@ class _MessageTemplatesScreenState extends ConsumerState<MessageTemplatesScreen>
                 margin: const EdgeInsets.only(top: 8),
                 child: SwitchListTile(
                   key: ValueKey('template-${_key(t)}'),
-                  title: Text(t.kind.label),
+                  title: Text(trCore(t.kind.label)),
                   subtitle: Text(
-                    '${t.body}\n${t.waTemplateName} · ${t.smsReady ? 'SMS ${t.smsTemplateId}' : 'no SMS'}',
+                    '${t.body}\n${t.waTemplateName} · ${t.smsReady ? 'SMS ${t.smsTemplateId}' : tr.noSms}',
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -90,7 +83,7 @@ class _MessageTemplatesScreenState extends ConsumerState<MessageTemplatesScreen>
                       : null,
                   secondary: IconButton(
                     key: ValueKey('edit-template-${_key(t)}'),
-                    tooltip: 'Edit',
+                    tooltip: tr.edit,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => showDialog<void>(
                       context: context,
@@ -100,8 +93,8 @@ class _MessageTemplatesScreenState extends ConsumerState<MessageTemplatesScreen>
                 ),
               ),
             const SizedBox(height: 24),
-            Text('Recent messages', style: text.titleSmall),
-            if (log.isEmpty) const Text('Nothing sent yet.'),
+            Text(tr.recentMessages, style: text.titleSmall),
+            if (log.isEmpty) Text(tr.nothingSentYet),
             for (final m in log.take(50))
               ListTile(
                 key: ValueKey('log-${m.id}'),
@@ -112,11 +105,11 @@ class _MessageTemplatesScreenState extends ConsumerState<MessageTemplatesScreen>
                   MessageStatus.queued => Icons.schedule,
                   _ => m.channel == MessageChannel.sms ? Icons.sms_outlined : Icons.check,
                 }),
-                title: Text('${m.kind.label} · ${maskPhone(m.toPhone)}'),
+                title: Text('${trCore(m.kind.label)} · ${maskPhone(m.toPhone)}'),
                 subtitle: Text(
                   [
                     DateFormat('d MMM, h:mm a').format(m.createdAt),
-                    if (m.channel == MessageChannel.sms) m.fallbackFor != null ? 'SMS, as WhatsApp failed' : 'SMS',
+                    if (m.channel == MessageChannel.sms) m.fallbackFor != null ? tr.smsAsWhatsappFailed : 'SMS',
                     messageStatusLabel(m.status),
                     if (m.error != null) m.error!,
                   ].join(' · '),
@@ -162,7 +155,7 @@ class _TemplateDialogState extends ConsumerState<_TemplateDialog> {
       smsBody: _smsBody.text,
     );
     final problem = templateProblem(updated);
-    if (problem != null) return setState(() => _error = problem);
+    if (problem != null) return setState(() => _error = trCore(problem));
     await ref.read(repositoryProvider).saveMessageTemplate(updated);
     ref.invalidate(messageTemplatesProvider);
     if (mounted) Navigator.pop(context);
@@ -175,8 +168,8 @@ class _TemplateDialogState extends ConsumerState<_TemplateDialog> {
     return AlertDialog(
       title: Text(
         widget.template.language == 'en'
-            ? widget.template.kind.label
-            : '${widget.template.kind.label} · ${patientLanguages[widget.template.language]}',
+            ? trCore(widget.template.kind.label)
+            : '${trCore(widget.template.kind.label)} · ${patientLanguages[widget.template.language]}',
       ),
       content: SizedBox(
         width: 480,
@@ -188,27 +181,23 @@ class _TemplateDialogState extends ConsumerState<_TemplateDialog> {
               TextField(
                 key: const Key('template-name'),
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Approved WhatsApp template name'),
+                decoration: InputDecoration(labelText: tr.approvedWhatsappTemplateName),
               ),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('template-body'),
                 controller: _body,
                 maxLines: 5,
-                decoration: const InputDecoration(labelText: 'WhatsApp wording, exactly as approved'),
+                decoration: InputDecoration(labelText: tr.whatsappWordingExactlyAsApproved),
               ),
               const SizedBox(height: 20),
-              Text('SMS when WhatsApp fails', style: Theme.of(context).textTheme.titleSmall),
+              Text(tr.smsWhenWhatsappFails, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 4),
-              Text(
-                'Register this wording on DLT through MSG91 (write each placeholder as ##name##), then paste the '
-                'template id MSG91 gives you. Leave the id empty to send no SMS for this message.',
-                style: small,
-              ),
+              Text(tr.registerThisWordingOnDltThrough, style: small),
               TextField(
                 key: const Key('template-sms-id'),
                 controller: _smsId,
-                decoration: const InputDecoration(labelText: 'MSG91 template id', hintText: 'not set up'),
+                decoration: InputDecoration(labelText: tr.msg91TemplateId, hintText: tr.notSetUp),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -217,15 +206,12 @@ class _TemplateDialogState extends ConsumerState<_TemplateDialog> {
                 maxLines: 4,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  labelText: 'SMS wording, exactly as registered',
-                  helperText: _smsBody.text.trim().isEmpty
-                      ? null
-                      : '${parts == 1 ? '1 SMS' : '$parts SMS parts'} before placeholders are filled in; '
-                            'links and names make it longer.',
+                  labelText: tr.smsWordingExactlyAsRegistered,
+                  helperText: _smsBody.text.trim().isEmpty ? null : tr.smsPartsBeforePlaceholders(parts),
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Placeholders: ${knownVariables.map((v) => '{{$v}}').join(' ')}', style: small),
+              Text('${tr.placeholders}: ${knownVariables.map((v) => '{{$v}}').join(' ')}', style: small),
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -235,8 +221,8 @@ class _TemplateDialogState extends ConsumerState<_TemplateDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(key: const Key('template-save'), onPressed: _save, child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+        FilledButton(key: const Key('template-save'), onPressed: _save, child: Text(tr.save)),
       ],
     );
   }

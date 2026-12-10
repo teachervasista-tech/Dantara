@@ -5,11 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'attachment_viewer.dart';
 import 'upload.dart';
 
-final _month = DateFormat('MMMM y');
+DateFormat get _month => DateFormat('MMMM y');
 
 /// Thumbnail with caption, type, teeth and date.
 class AttachmentTile extends StatelessWidget {
@@ -87,7 +88,7 @@ class _FilesTabState extends ConsumerState<FilesTab> {
       if (_selected.length == 2) _selected.removeAt(0);
       _selected.add(a);
     } else {
-      showMessage(context, 'Only photos and X-ray images can be compared.');
+      showMessage(context, tr.onlyPhotosAndXRayImages);
     }
   });
 
@@ -109,14 +110,14 @@ class _FilesTabState extends ConsumerState<FilesTab> {
                     )
                   : null,
               icon: const Icon(Icons.compare),
-              label: Text('Compare ${_selected.length}/2'),
+              label: Text(tr.compareSelected(_selected.length)),
             )
           : canAdd && !none
           ? FloatingActionButton.extended(
               heroTag: 'upload',
               onPressed: _upload,
               icon: const Icon(Icons.upload_file),
-              label: const Text('Upload'),
+              label: Text(tr.upload),
             )
           : null,
       body: asyncView(
@@ -124,14 +125,10 @@ class _FilesTabState extends ConsumerState<FilesTab> {
         (all) => all.isEmpty
             ? EmptyState(
                 icon: Icons.perm_media_outlined,
-                title: 'No files yet',
-                message: 'Photos, X-rays, scans and lab reports for this patient will be here.',
+                title: tr.noFilesYet,
+                message: tr.photosXRaysScansAndLab,
                 action: canAdd
-                    ? FilledButton.icon(
-                        onPressed: _upload,
-                        icon: const Icon(Icons.upload_file),
-                        label: const Text('Upload'),
-                      )
+                    ? FilledButton.icon(onPressed: _upload, icon: const Icon(Icons.upload_file), label: Text(tr.upload))
                     : null,
               )
             : _list(all),
@@ -161,7 +158,7 @@ class _FilesTabState extends ConsumerState<FilesTab> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 ChoiceChip(
-                  label: const Text('All'),
+                  label: Text(tr.all),
                   selected: _kind == null,
                   onSelected: (_) => setState(() => _kind = null),
                 ),
@@ -169,17 +166,17 @@ class _FilesTabState extends ConsumerState<FilesTab> {
                   if (all.any((a) => a.kind == k))
                     ChoiceChip(
                       key: ValueKey('kind-${k.name}'),
-                      label: Text(k.label),
+                      label: Text(trCore(k.label)),
                       selected: _kind == k,
                       onSelected: (_) => setState(() => _kind = k),
                     ),
                 if (teeth.isNotEmpty)
                   DropdownButton<Tooth?>(
                     value: _tooth,
-                    hint: const Text('Any tooth'),
+                    hint: Text(tr.anyTooth),
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('Any tooth')),
-                      for (final t in teeth) DropdownMenuItem(value: t, child: Text('Tooth ${t.fdi}')),
+                      DropdownMenuItem(value: null, child: Text(tr.anyTooth)),
+                      for (final t in teeth) DropdownMenuItem(value: t, child: Text(tr.tooth(t.fdi))),
                     ],
                     onChanged: (t) => setState(() => _tooth = t),
                   ),
@@ -187,7 +184,7 @@ class _FilesTabState extends ConsumerState<FilesTab> {
                   FilterChip(
                     key: const Key('compare-mode'),
                     avatar: const Icon(Icons.compare, size: 16),
-                    label: const Text('Compare'),
+                    label: Text(tr.compare),
                     selected: _compare,
                     onSelected: (v) => setState(() {
                       _compare = v;
@@ -199,12 +196,12 @@ class _FilesTabState extends ConsumerState<FilesTab> {
           ),
         ),
         if (list.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
               icon: Icons.filter_alt_off_outlined,
-              title: 'No files match',
-              message: 'Choose All or another tooth.',
+              title: tr.noFilesMatch,
+              message: tr.chooseAllOrAnotherTooth,
             ),
           ),
         for (final MapEntry(key: month, value: files) in months.entries) ...[

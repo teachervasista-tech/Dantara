@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+List<String> get _weekdays => [tr.mon, tr.tue, tr.wed, tr.thu, tr.fri, tr.sat, tr.sun];
 
 String _message(Object e) => friendlyError(e);
 
-String _time(BuildContext context, int minutes) =>
-    TimeOfDay(hour: minutes ~/ 60 % 24, minute: minutes % 60).format(context);
+String _time(int minutes) => timeFormat.format(DateTime(2000, 1, 1, minutes ~/ 60 % 24, minutes % 60));
 
 /// Settings → Chairs and opening hours.
 class ChairsHoursScreen extends ConsumerWidget {
@@ -20,14 +20,14 @@ class ChairsHoursScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final canManage = canManageClinic(ref.watch(meProvider).value?.role);
     return Scaffold(
-      appBar: AppBar(title: const Text('Chairs and opening hours')),
+      appBar: AppBar(title: Text(tr.chairsAndOpeningHours)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
         children: [
           if (!canManage)
             Padding(
               padding: const EdgeInsets.all(4),
-              child: Text('Only an owner or a manager can change these.', style: Theme.of(context).textTheme.bodySmall),
+              child: Text(tr.onlyManagersChangeThese, style: Theme.of(context).textTheme.bodySmall),
             ),
           _ChairsSection(canManage: canManage),
           const SizedBox(height: 24),
@@ -71,20 +71,17 @@ class _ChairsSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Chairs', style: text.titleMedium)),
+              Expanded(child: Text(tr.chairs, style: text.titleMedium)),
               if (canManage)
                 TextButton.icon(
                   key: const Key('add-chair'),
                   onPressed: () => _name(context, ref, all),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add chair'),
+                  label: Text(tr.addChair),
                 ),
             ],
           ),
-          Text(
-            'Each chair is a column in the schedule. Reports count open time per active chair.',
-            style: text.bodySmall,
-          ),
+          Text(tr.eachChairIsAColumnIn, style: text.bodySmall),
           const SizedBox(height: 8),
           for (final c in [...active, ...retired])
             Card(
@@ -93,7 +90,7 @@ class _ChairsSection extends ConsumerWidget {
                 key: ValueKey('chair-${c.name}'),
                 leading: Icon(Icons.chair_alt_outlined, color: c.active ? null : Theme.of(context).disabledColor),
                 title: Text(c.name),
-                subtitle: c.active ? null : const Text('Retired: kept for past appointments'),
+                subtitle: c.active ? null : Text(tr.retiredKeptForPastAppointments),
                 trailing: canManage
                     ? PopupMenuButton<String>(
                         key: ValueKey('chair-menu-${c.name}'),
@@ -103,10 +100,9 @@ class _ChairsSection extends ConsumerWidget {
                           _ => _save(context, ref, c.copyWith(active: true)),
                         },
                         itemBuilder: (_) => [
-                          const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                          if (c.active && active.length > 1)
-                            const PopupMenuItem(value: 'retire', child: Text('Retire')),
-                          if (!c.active) const PopupMenuItem(value: 'restore', child: Text('Bring back')),
+                          PopupMenuItem(value: 'rename', child: Text(tr.rename)),
+                          if (c.active && active.length > 1) PopupMenuItem(value: 'retire', child: Text(tr.retire)),
+                          if (!c.active) PopupMenuItem(value: 'restore', child: Text(tr.bringBack)),
                         ],
                       )
                     : null,
@@ -138,23 +134,23 @@ class _ChairNameDialogState extends State<_ChairNameDialog> {
 
   void _ok() {
     final problem = chairNameProblem(_name.text, widget.all, exceptId: widget.chair?.id);
-    if (problem != null) return setState(() => _error = problem);
+    if (problem != null) return setState(() => _error = trCore(problem));
     Navigator.pop(context, _name.text.trim());
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.chair == null ? 'Add chair' : 'Rename chair'),
+    title: Text(widget.chair == null ? tr.addChair : tr.renameChair),
     content: TextField(
       key: const Key('chair-name'),
       controller: _name,
       autofocus: true,
-      decoration: InputDecoration(labelText: 'Name', errorText: _error),
+      decoration: InputDecoration(labelText: tr.name, errorText: _error),
       onSubmitted: (_) => _ok(),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(key: const Key('save-chair'), onPressed: _ok, child: const Text('Save')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+      FilledButton(key: const Key('save-chair'), onPressed: _ok, child: Text(tr.save)),
     ],
   );
 }
@@ -200,7 +196,7 @@ class _HoursSectionState extends ConsumerState<_HoursSection> {
       invalidateClinicSetup(ref);
       setState(() => _saved = _draft = saved);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Opening hours saved.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.openingHoursSaved)));
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_message(e))));
@@ -219,13 +215,10 @@ class _HoursSectionState extends ConsumerState<_HoursSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Opening hours', style: text.titleMedium),
-        Text(
-          'Bookings must fit inside a session. Changing hours does not move existing appointments.',
-          style: text.bodySmall,
-        ),
+        Text(tr.openingHours, style: text.titleMedium),
+        Text(tr.bookingsMustFitInsideASession, style: text.bodySmall),
         const SizedBox(height: 12),
-        Text('Open on', style: text.labelLarge),
+        Text(tr.openOn, style: text.labelLarge),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
@@ -249,35 +242,36 @@ class _HoursSectionState extends ConsumerState<_HoursSection> {
           ],
         ),
         const SizedBox(height: 16),
-        Text('Sessions', style: text.labelLarge),
+        Text(tr.sessions, style: text.labelLarge),
         for (final (i, s) in sessions)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Row(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SizedBox(
                   width: 84,
                   child: Text(switch (i) {
-                    0 => 'Morning',
-                    1 => 'Evening',
-                    _ => 'Session ${i + 1}',
+                    0 => tr.morning,
+                    1 => tr.evening,
+                    _ => tr.session(i + 1),
                   }),
                 ),
                 OutlinedButton(
                   key: ValueKey('session-$i-open'),
                   onPressed: edit ? () => _pick(i, open: true) : null,
-                  child: Text(_time(context, s.open)),
+                  child: Text(_time(s.open)),
                 ),
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('to')),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(tr.toTime)),
                 OutlinedButton(
                   key: ValueKey('session-$i-close'),
                   onPressed: edit ? () => _pick(i, open: false) : null,
-                  child: Text(_time(context, s.close)),
+                  child: Text(_time(s.close)),
                 ),
                 if (edit && _draft.sessions.length > 1)
                   IconButton(
                     key: ValueKey('remove-session-$i'),
-                    tooltip: 'Remove session',
+                    tooltip: tr.removeSession,
                     icon: const Icon(Icons.remove_circle_outline),
                     onPressed: () => _set(_draft.copyWith(sessions: [..._draft.sessions]..removeAt(i))),
                   ),
@@ -291,22 +285,22 @@ class _HoursSectionState extends ConsumerState<_HoursSection> {
               key: const Key('add-session'),
               onPressed: _addSession,
               icon: const Icon(Icons.add),
-              label: const Text('Add session'),
+              label: Text(tr.addSession),
             ),
           ),
         const SizedBox(height: 16),
-        Text('Booking slots', style: text.labelLarge),
+        Text(tr.bookingSlots, style: text.labelLarge),
         const SizedBox(height: 4),
         SegmentedButton<int>(
           key: const Key('slot-minutes'),
-          segments: [for (final m in ClinicHours.slotChoices) ButtonSegment(value: m, label: Text('$m min'))],
+          segments: [for (final m in ClinicHours.slotChoices) ButtonSegment(value: m, label: Text(tr.minutesCount(m)))],
           selected: {_draft.slotMinutes},
           onSelectionChanged: edit ? (v) => _set(_draft.copyWith(slotMinutes: v.single)) : null,
         ),
         if (problems.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(problems.join('\n'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            child: Text(problems.map(trCore).join('\n'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
         if (edit)
           Padding(
@@ -316,10 +310,10 @@ class _HoursSectionState extends ConsumerState<_HoursSection> {
                 FilledButton(
                   key: const Key('save-hours'),
                   onPressed: dirty && problems.isEmpty && !_busy ? _save : null,
-                  child: const Text('Save hours'),
+                  child: Text(tr.saveHours),
                 ),
                 const SizedBox(width: 8),
-                if (dirty) TextButton(onPressed: () => _set(_saved), child: const Text('Undo changes')),
+                if (dirty) TextButton(onPressed: () => _set(_saved), child: Text(tr.undoChanges)),
               ],
             ),
           ),

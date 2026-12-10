@@ -1,6 +1,8 @@
 import 'package:dantara_core/dantara_core.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Writes a prescription: quick picks for common dental medicines, editable
 /// dose lines, and live allergy / interaction warnings from the patient's alerts.
 Future<({List<PrescriptionItem> items, String notes})?> showPrescriptionSheet(BuildContext context, Patient patient) =>
@@ -75,17 +77,17 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Prescription for ${widget.patient.fullName}', style: text.titleLarge),
+            Text(tr.prescriptionFor(widget.patient.fullName), style: text.titleLarge),
             if (widget.patient.alerts.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Alerts: ${widget.patient.alerts.map((a) => a.description).join(', ')}',
+                  tr.alerts(widget.patient.alerts.map((a) => a.description).join(', ')),
                   style: TextStyle(color: scheme.error),
                 ),
               ),
             const SizedBox(height: 12),
-            Text('Quick add', style: text.labelLarge),
+            Text(tr.quickAdd, style: text.labelLarge),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -93,7 +95,7 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
                 for (final t in drugTemplates) ActionChip(label: Text(t.drug), onPressed: () => _add(t)),
                 ActionChip(
                   avatar: const Icon(Icons.add, size: 16),
-                  label: const Text('Other medicine'),
+                  label: Text(tr.otherMedicine),
                   onPressed: () => _add(const PrescriptionItem(drug: '')),
                 ),
               ],
@@ -112,12 +114,12 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
                             child: TextField(
                               key: Key('rx-drug-$i'),
                               controller: l.drug,
-                              decoration: InputDecoration(labelText: 'Medicine ${i + 1}'),
+                              decoration: InputDecoration(labelText: tr.medicine(i + 1)),
                               onChanged: (_) => setState(() => _reviewed = false),
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Remove',
+                            tooltip: tr.remove,
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => setState(() => _lines.removeAt(i).dispose()),
                           ),
@@ -129,21 +131,21 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
                           Expanded(
                             child: TextField(
                               controller: l.dose,
-                              decoration: const InputDecoration(labelText: 'Dose'),
+                              decoration: InputDecoration(labelText: tr.dose),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
                               controller: l.frequency,
-                              decoration: const InputDecoration(labelText: 'How often'),
+                              decoration: InputDecoration(labelText: tr.howOften),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
                               controller: l.duration,
-                              decoration: const InputDecoration(labelText: 'For'),
+                              decoration: InputDecoration(labelText: tr.forLabel),
                             ),
                           ),
                         ],
@@ -151,7 +153,7 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
                       const SizedBox(height: 8),
                       TextField(
                         controller: l.instructions,
-                        decoration: const InputDecoration(labelText: 'Instructions'),
+                        decoration: InputDecoration(labelText: tr.instructions),
                       ),
                     ],
                   ),
@@ -174,7 +176,7 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
                               Icon(Icons.warning_amber_rounded, color: scheme.error, size: 18),
                               const SizedBox(width: 6),
                               Expanded(
-                                child: Text(w, style: TextStyle(color: scheme.onErrorContainer)),
+                                child: Text(trCore(w), style: TextStyle(color: scheme.onErrorContainer)),
                               ),
                             ],
                           ),
@@ -184,7 +186,7 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
                         contentPadding: EdgeInsets.zero,
                         value: _reviewed,
                         onChanged: (v) => setState(() => _reviewed = v!),
-                        title: const Text('I have reviewed these warnings and want to prescribe anyway'),
+                        title: Text(tr.iHaveReviewedTheseWarningsAnd),
                       ),
                     ],
                   ),
@@ -192,13 +194,13 @@ class _PrescriptionSheetState extends State<_PrescriptionSheet> {
               ),
             TextField(
               controller: _notes,
-              decoration: const InputDecoration(labelText: 'Advice (optional)'),
+              decoration: InputDecoration(labelText: tr.adviceOptional),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
               key: const Key('rx-issue'),
               icon: const Icon(Icons.check),
-              label: const Text('Issue prescription'),
+              label: Text(tr.issuePrescription),
               onPressed: items.isEmpty || (warnings.isNotEmpty && !_reviewed)
                   ? null
                   : () => Navigator.pop(context, (items: items, notes: _notes.text.trim())),

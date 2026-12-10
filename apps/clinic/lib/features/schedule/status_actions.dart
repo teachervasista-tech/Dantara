@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// The usual next steps of a visit, in order.
@@ -30,18 +31,17 @@ Future<bool> moveAppointment(BuildContext context, WidgetRef ref, Appointment a,
       builder: (ctx) {
         final scheme = Theme.of(ctx).colorScheme;
         return AlertDialog(
-          title: Text(cancelling ? 'Cancel this appointment?' : 'Mark as no-show?'),
+          title: Text(cancelling ? tr.cancelThisAppointment : tr.markAsNoShow),
           content: Text(
-            '${a.patientName}, ${timeFormat.format(a.startsAt)} on ${dayFormat.format(a.startsAt)}. '
-            'The chair time is freed and this cannot be undone.',
+            tr.onTheChairTimeIsFreed(a.patientName, timeFormat.format(a.startsAt), dayFormat.format(a.startsAt)),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep appointment')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.keepAppointment)),
             FilledButton(
               key: const Key('confirm-end-visit'),
               style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(cancelling ? 'Cancel appointment' : 'Mark no-show'),
+              child: Text(cancelling ? tr.cancelAppointment : tr.markNoShow),
             ),
           ],
         );

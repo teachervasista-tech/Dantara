@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// Procedure master: price, chair time, tax treatment and recall interval.
@@ -28,11 +29,11 @@ class ProceduresScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final procedures = ref.watch(proceduresProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Procedure catalogue')),
+      appBar: AppBar(title: Text(tr.procedureCatalogue)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Procedure'),
+        label: Text(tr.procedure),
       ),
       body: asyncView(procedures, (list) {
         final byCategory = <String, List<Procedure>>{};
@@ -57,9 +58,9 @@ class ProceduresScreen extends ConsumerWidget {
                     subtitle: Text(
                       [
                         p.code,
-                        '${p.minutes} min',
-                        p.tax.treatment == TaxTreatment.exempt ? 'GST exempt' : 'GST ${p.tax.rateBps ~/ 100}%',
-                        if (p.followUpDays != null) 'recall ${p.followUpDays} d',
+                        tr.minutesCount(p.minutes),
+                        p.tax.treatment == TaxTreatment.exempt ? tr.gstExempt : 'GST ${p.tax.rateBps ~/ 100}%',
+                        if (p.followUpDays != null) tr.recallAfterDays(p.followUpDays!),
                       ].join(' · '),
                     ),
                     trailing: Text(inr(p.price), style: Theme.of(context).textTheme.titleSmall),
@@ -122,14 +123,14 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
       'te': ProcedureTranslation(name: _teName.text.trim(), aftercare: _teAftercare.text.trim(), checked: _teChecked),
   };
 
-  String? _required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
+  String? _required(String? v) => (v == null || v.trim().isEmpty) ? tr.required : null;
 
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 12);
     final digits = [FilteringTextInputFormatter.digitsOnly];
     return AlertDialog(
-      title: Text(p == null ? 'New procedure' : p!.name),
+      title: Text(p == null ? tr.newProcedure : p!.name),
       content: SizedBox(
         width: 460,
         child: Form(
@@ -146,9 +147,9 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                         controller: _code,
                         enabled: p == null,
                         textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(labelText: 'Code'),
+                        decoration: InputDecoration(labelText: tr.code),
                         validator: (v) =>
-                            RegExp(r'^[A-Z0-9]{2,8}$').hasMatch(v!.trim().toUpperCase()) ? null : '2–8 letters',
+                            RegExp(r'^[A-Z0-9]{2,8}$').hasMatch(v!.trim().toUpperCase()) ? null : tr.n28Letters,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -157,7 +158,7 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                         key: const Key('proc-name'),
                         controller: _name,
                         onChanged: _englishChanged,
-                        decoration: const InputDecoration(labelText: 'Name'),
+                        decoration: InputDecoration(labelText: tr.name),
                         validator: _required,
                       ),
                     ),
@@ -171,8 +172,8 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                         key: const Key('proc-price'),
                         controller: _price,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Price', prefixText: '₹ '),
-                        validator: (v) => (double.tryParse(v!) ?? -1) < 0 ? 'Enter a price' : null,
+                        decoration: InputDecoration(labelText: tr.price, prefixText: '₹ '),
+                        validator: (v) => (double.tryParse(v!) ?? -1) < 0 ? tr.enterAPrice : null,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -180,8 +181,8 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                       child: TextFormField(
                         controller: _minutes,
                         inputFormatters: digits,
-                        decoration: const InputDecoration(labelText: 'Chair time', suffixText: 'min'),
-                        validator: (v) => (int.tryParse(v!) ?? 0) < 5 ? 'At least 5' : null,
+                        decoration: InputDecoration(labelText: tr.chairTime, suffixText: tr.minutesShort),
+                        validator: (v) => (int.tryParse(v!) ?? 0) < 5 ? tr.atLeast5 : null,
                       ),
                     ),
                   ],
@@ -192,7 +193,7 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                     Expanded(
                       child: TextFormField(
                         controller: _category,
-                        decoration: const InputDecoration(labelText: 'Category'),
+                        decoration: InputDecoration(labelText: tr.category),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -200,10 +201,10 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                       child: TextFormField(
                         controller: _followUp,
                         inputFormatters: digits,
-                        decoration: const InputDecoration(
-                          labelText: 'Recall after',
-                          suffixText: 'days',
-                          hintText: 'none',
+                        decoration: InputDecoration(
+                          labelText: tr.recallAfter,
+                          suffixText: tr.daysWord,
+                          hintText: tr.noneWord,
                         ),
                       ),
                     ),
@@ -217,8 +218,8 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                         initialValue: _rateBps,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'GST'),
-                        items: const [
-                          DropdownMenuItem(value: 0, child: Text('Exempt (healthcare)')),
+                        items: [
+                          DropdownMenuItem(value: 0, child: Text(tr.exemptHealthcare)),
                           DropdownMenuItem(value: 500, child: Text('5%')),
                           DropdownMenuItem(value: 1200, child: Text('12%')),
                           DropdownMenuItem(value: 1800, child: Text('18%')),
@@ -236,8 +237,8 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                       child: TextFormField(
                         controller: _sac,
                         inputFormatters: digits,
-                        decoration: const InputDecoration(labelText: 'SAC / HSN'),
-                        validator: (v) => v!.length < 4 ? '4–8 digits' : null,
+                        decoration: InputDecoration(labelText: tr.sacHsn),
+                        validator: (v) => v!.length < 4 ? tr.n48Digits : null,
                       ),
                     ),
                   ],
@@ -250,10 +251,10 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                   minLines: 3,
                   maxLines: 8,
                   maxLength: 4000,
-                  decoration: const InputDecoration(
-                    labelText: 'After-care for the patient',
-                    hintText: 'One instruction per line',
-                    helperText: 'Shown on the patient documents page after a completed visit.',
+                  decoration: InputDecoration(
+                    labelText: tr.afterCareForThePatient,
+                    hintText: tr.oneInstructionPerLine,
+                    helperText: tr.shownOnThePatientDocumentsPage,
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -263,22 +264,22 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                   childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
                   shape: const Border(),
                   maintainState: true,
-                  title: const Text('Telugu for patients'),
+                  title: Text(tr.teluguForPatients),
                   subtitle: Text(
                     !_hasTelugu
-                        ? 'Not written: patients see English'
+                        ? tr.notWrittenPatientsSeeEnglish
                         : _teChecked
-                        ? 'Shown to patients who read Telugu'
-                        : 'Draft: patients see English until it is checked',
+                        ? tr.shownToPatientsWhoReadTelugu
+                        : tr.draftPatientsSeeEnglishUntilIt,
                   ),
                   children: [
                     TextFormField(
                       key: const Key('proc-te-name'),
                       controller: _teName,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Name in Telugu',
-                        helperText: 'The English name is shown beneath it. Bills stay in English.',
+                      decoration: InputDecoration(
+                        labelText: tr.nameInTelugu,
+                        helperText: tr.theEnglishNameIsShownBeneath,
                         helperMaxLines: 2,
                       ),
                     ),
@@ -290,17 +291,17 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                       minLines: 3,
                       maxLines: 8,
                       maxLength: 4000,
-                      decoration: const InputDecoration(
-                        labelText: 'After-care in Telugu',
-                        hintText: 'One instruction per line',
+                      decoration: InputDecoration(
+                        labelText: tr.afterCareInTelugu,
+                        hintText: tr.oneInstructionPerLine,
                         alignLabelWithHint: true,
                       ),
                     ),
                     SwitchListTile(
                       key: const Key('proc-te-checked'),
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Checked: show to patients'),
-                      subtitle: const Text('Turns off when the English name or after-care changes.'),
+                      title: Text(tr.checkedShowToPatients),
+                      subtitle: Text(tr.turnsOffWhenTheEnglishName),
                       value: _hasTelugu && _teChecked,
                       onChanged: _hasTelugu ? (v) => setState(() => _teChecked = v) : null,
                     ),
@@ -308,21 +309,18 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Done on a specific tooth'),
+                  title: Text(tr.doneOnASpecificTooth),
                   value: _toothLevel,
                   onChanged: (v) => setState(() => _toothLevel = v),
                 ),
-                Text(
-                  'Confirm GST treatment with your CA. Clinical dental treatment is usually exempt; cosmetic work is usually taxable.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(tr.confirmGstTreatmentWithYourCa, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
         FilledButton(
           key: const Key('proc-save'),
           onPressed: () {
@@ -348,7 +346,7 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
               ),
             );
           },
-          child: const Text('Save'),
+          child: Text(tr.save),
         ),
       ],
     );

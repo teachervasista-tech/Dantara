@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// Seven-day overview: bookings and chair utilisation per day. Tap a day to open it.
@@ -25,7 +26,7 @@ class WeekView extends ConsumerWidget {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('$totalLive appointments this week', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr.appointmentsThisWeek(totalLive), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           Wrap(
             spacing: 12,
@@ -85,9 +86,9 @@ class _DayCard extends StatelessWidget {
                 Text(DateFormat('EEE d MMM').format(day), style: text.titleSmall),
                 const SizedBox(height: 6),
                 if (!open)
-                  Text('Closed', style: text.bodySmall)
+                  Text(tr.closed, style: text.bodySmall)
                 else ...[
-                  Text('${appointments.length} booked · ${(utilization * 100).round()}% chairs', style: text.bodySmall),
+                  Text(tr.bookedChairs(appointments.length, (utilization * 100).round()), style: text.bodySmall),
                   const SizedBox(height: 6),
                   LinearProgressIndicator(value: utilization, minHeight: 6, borderRadius: BorderRadius.circular(3)),
                   const SizedBox(height: 8),
@@ -97,7 +98,7 @@ class _DayCard extends StatelessWidget {
                       style: text.bodySmall,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  if (appointments.length > 3) Text('+${appointments.length - 3} more', style: text.bodySmall),
+                  if (appointments.length > 3) Text(tr.moreCount(appointments.length - 3), style: text.bodySmall),
                 ],
               ],
             ),

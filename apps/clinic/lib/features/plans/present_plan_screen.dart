@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/consent_texts.dart';
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'signature_pad.dart';
 
@@ -88,9 +89,9 @@ class _PresentationState extends ConsumerState<_Presentation> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(switch (decision.status) {
-            PlanStatus.declined => 'Recorded: the patient declined the plan.',
-            PlanStatus.partiallyAccepted => 'Plan accepted in part and signed.',
-            _ => 'Plan accepted and signed.',
+            PlanStatus.declined => tr.recordedThePatientDeclinedThePlan,
+            PlanStatus.partiallyAccepted => tr.planAcceptedInPartAndSigned,
+            _ => tr.planAcceptedAndSigned,
           }),
         ),
       );
@@ -107,14 +108,14 @@ class _PresentationState extends ConsumerState<_Presentation> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Patient declines the plan?'),
-        content: const Text('The plan is closed as declined. You can start a new plan later.'),
+        title: Text(tr.patientDeclinesThePlan),
+        content: Text(tr.thePlanIsClosedAsDeclined),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Back')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.back)),
           FilledButton(
             key: const Key('confirm-decline'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Record decline'),
+            child: Text(tr.recordDecline),
           ),
         ],
       ),
@@ -139,12 +140,12 @@ class _PresentationState extends ConsumerState<_Presentation> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Treatment plan for ${widget.patient.fullName}'),
+        title: Text(tr.treatmentPlanFor(widget.patient.fullName)),
         actions: [
           TextButton(
             key: const Key('decline-plan'),
             onPressed: _saving ? null : _confirmDecline,
-            child: const Text('Patient declines'),
+            child: Text(tr.patientDeclines),
           ),
         ],
       ),
@@ -155,12 +156,12 @@ class _PresentationState extends ConsumerState<_Presentation> {
             key: const Key('present-list'),
             padding: const EdgeInsets.all(20),
             children: [
-              Text('${_plan.title} · version ${widget.version.version}', style: text.bodySmall),
+              Text(tr.version(_plan.title, widget.version.version), style: text.bodySmall),
               const SizedBox(height: 8),
               for (final phase in phases) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 12, bottom: 4),
-                  child: Text('Visit $phase', style: text.titleMedium),
+                  child: Text(tr.visitNumber(phase), style: text.titleMedium),
                 ),
                 for (final i in fixedByPhase[phase]!)
                   CheckboxListTile(
@@ -171,7 +172,7 @@ class _PresentationState extends ConsumerState<_Presentation> {
                         ? null
                         : (v) => setState(() => v == true ? _declined.remove(i.id) : _declined.add(i.id)),
                     title: Text(i.displayName),
-                    subtitle: i.status == PlanItemStatus.completed ? const Text('Already done') : null,
+                    subtitle: i.status == PlanItemStatus.completed ? Text(tr.alreadyDone) : null,
                     secondary: Text(inr(i.price - i.discount), style: text.titleSmall),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
@@ -179,7 +180,7 @@ class _PresentationState extends ConsumerState<_Presentation> {
               for (final MapEntry(key: group, value: keys) in _plan.optionGroups.entries) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 16, bottom: 4),
-                  child: Text('Choose one: $group', style: text.titleMedium),
+                  child: Text(tr.chooseOne(group), style: text.titleMedium),
                 ),
                 for (final (n, key) in keys.indexed)
                   _OptionCard(
@@ -199,42 +200,39 @@ class _PresentationState extends ConsumerState<_Presentation> {
                   ),
               ],
               const Divider(height: 32),
-              _Total('Treatment you are accepting', '${accepted.length} of ${estimate.items.length}'),
+              _Total(tr.treatmentYouAreAccepting, tr.positionOf(accepted.length, estimate.items.length)),
               if (acceptedTotal == null)
-                Text(
-                  'The plan discount is more than the treatment selected. Ask the dentist to adjust the plan.',
-                  style: TextStyle(color: scheme.error),
-                )
+                Text(tr.thePlanDiscountIsMoreThan, style: TextStyle(color: scheme.error))
               else ...[
                 if (!acceptedTotal.totalTax.isZero) _Total('GST', inr(acceptedTotal.totalTax)),
-                _Total('Total', inr(acceptedTotal.grandTotal), key: const Key('present-total'), bold: true),
+                _Total(tr.total, inr(acceptedTotal.grandTotal), key: const Key('present-total'), bold: true),
               ],
               const SizedBox(height: 20),
-              Text('Consent', style: text.titleMedium),
+              Text(tr.consent, style: text.titleMedium),
               const SizedBox(height: 4),
               Text(ConsentTexts.text('treatment_plan', _consentVersion)),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('signed-name'),
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Name of patient or guardian'),
+                decoration: InputDecoration(labelText: tr.nameOfPatientOrGuardian),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 12),
               SignaturePad(key: const Key('signature'), controller: _signature),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: _signature.clear, child: const Text('Clear signature')),
+                child: TextButton(onPressed: _signature.clear, child: Text(tr.clearSignature)),
               ),
               if (_error != null) Text(_error!, style: TextStyle(color: scheme.error)),
               if (accepted.isEmpty)
-                Text('Tick at least one treatment, or use "Patient declines".', style: TextStyle(color: scheme.error))
+                Text(tr.tickAtLeastOneTreatmentOr, style: TextStyle(color: scheme.error))
               else if (acceptedTotal != null && !canSign && !_saving)
                 Text(
                   switch ((_name.text.trim().isEmpty, _signature.isEmpty)) {
-                    (true, true) => 'Still needed: name and signature.',
-                    (true, false) => 'Still needed: name.',
-                    _ => 'Still needed: signature.',
+                    (true, true) => tr.stillNeededNameAndSignature,
+                    (true, false) => tr.stillNeededName,
+                    _ => tr.stillNeededSignature,
                   },
                   key: const Key('still-needed'),
                   style: text.bodySmall,
@@ -246,7 +244,7 @@ class _PresentationState extends ConsumerState<_Presentation> {
                 icon: _saving
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.check),
-                label: Text(_declined.isEmpty ? 'Accept and sign' : 'Accept selected and sign'),
+                label: Text(_declined.isEmpty ? tr.acceptAndSign : tr.acceptSelectedAndSign),
               ),
               const SizedBox(height: 40),
             ],
@@ -315,8 +313,8 @@ class _OptionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(recommended ? '$label · recommended' : label, style: text.titleSmall),
-                    for (final i in items) Text('${i.displayName} · visit ${i.phase}', style: text.bodySmall),
+                    Text(recommended ? tr.recommended(label) : label, style: text.titleSmall),
+                    for (final i in items) Text(tr.itemVisit(i.displayName, i.phase), style: text.bodySmall),
                   ],
                 ),
               ),

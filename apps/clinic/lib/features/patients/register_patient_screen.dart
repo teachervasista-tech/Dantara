@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
 import '../../data/consent_texts.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'patient_language.dart';
 
@@ -47,9 +48,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (!_dataConsent) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('The patient must consent to data processing before registration.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.thePatientMustConsentToData)));
       return;
     }
     setState(() => _saving = true);
@@ -90,7 +89,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
     const gap = SizedBox(height: 16);
     final consent = registrationConsentVersions(_language);
     return Scaffold(
-      appBar: AppBar(title: const Text('Register patient')),
+      appBar: AppBar(title: Text(tr.registerPatient)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
@@ -99,15 +98,14 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                PatientNameField(fieldKey: const Key('name'), controller: _name, label: 'Full name *'),
+                PatientNameField(fieldKey: const Key('name'), controller: _name, label: tr.fullNameRequired),
                 gap,
                 TextFormField(
                   key: const Key('phone'),
                   controller: _phone,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Mobile (WhatsApp) *', prefixText: '+91 '),
-                  validator: (v) =>
-                      normalizeIndianMobile(v ?? '') == null ? 'Enter a 10-digit Indian mobile number' : null,
+                  decoration: InputDecoration(labelText: tr.mobileWhatsapp, prefixText: '+91 '),
+                  validator: (v) => normalizeIndianMobile(v ?? '') == null ? tr.enterA10DigitIndianMobile : null,
                 ),
                 gap,
                 Row(
@@ -119,11 +117,11 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                         controller: _age,
                         keyboardType: TextInputType.number,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        decoration: const InputDecoration(labelText: 'Age'),
+                        decoration: InputDecoration(labelText: tr.age),
                         validator: (v) {
                           if (v == null || v.isEmpty) return null;
                           final n = int.tryParse(v);
-                          return (n == null || n > 120) ? 'Invalid' : null;
+                          return (n == null || n > 120) ? tr.invalid : null;
                         },
                       ),
                     ),
@@ -131,10 +129,10 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                     Expanded(
                       child: SegmentedButton<Gender>(
                         emptySelectionAllowed: true,
-                        segments: const [
-                          ButtonSegment(value: Gender.female, label: Text('Female')),
-                          ButtonSegment(value: Gender.male, label: Text('Male')),
-                          ButtonSegment(value: Gender.other, label: Text('Other')),
+                        segments: [
+                          ButtonSegment(value: Gender.female, label: Text(tr.female)),
+                          ButtonSegment(value: Gender.male, label: Text(tr.male)),
+                          ButtonSegment(value: Gender.other, label: Text(tr.otherLabel)),
                         ],
                         selected: {?_gender},
                         onSelectionChanged: (s) => setState(() => _gender = s.firstOrNull),
@@ -145,9 +143,9 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                 gap,
                 TextFormField(
                   controller: _alerts,
-                  decoration: const InputDecoration(
-                    labelText: 'Medical alerts / allergies',
-                    hintText: 'e.g. Penicillin allergy, diabetes, blood thinners (comma separated)',
+                  decoration: InputDecoration(
+                    labelText: tr.medicalAlertsAllergies,
+                    hintText: tr.eGPenicillinAllergyDiabetesBlood,
                   ),
                 ),
                 gap,
@@ -162,12 +160,12 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                   }),
                 ),
                 const SizedBox(height: 24),
-                Text('Consent', style: Theme.of(context).textTheme.titleMedium),
+                Text(tr.consent, style: Theme.of(context).textTheme.titleMedium),
                 CheckboxListTile(
                   key: const Key('consent-data'),
                   value: _dataConsent,
                   onChanged: (v) => setState(() => _dataConsent = v ?? false),
-                  title: const Text('Data processing (required)'),
+                  title: Text(tr.dataProcessingRequired),
                   subtitle: Text(ConsentTexts.text('data_processing', consent.data)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
@@ -175,7 +173,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                   key: const Key('consent-messages'),
                   value: _whatsappConsent,
                   onChanged: (v) => setState(() => _whatsappConsent = v ?? false),
-                  title: const Text('WhatsApp or SMS messages (optional)'),
+                  title: Text(tr.whatsappOrSmsMessagesOptional),
                   subtitle: Text(ConsentTexts.text('whatsapp_messages', consent.messages)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
@@ -186,7 +184,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                   icon: _saving
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.check),
-                  label: const Text('Register'),
+                  label: Text(tr.register),
                 ),
               ],
             ),
