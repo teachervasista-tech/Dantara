@@ -20,6 +20,7 @@ import 'features/settings/settings_screen.dart';
 import 'features/settings/staff_screen.dart';
 import 'features/shell/adaptive_shell.dart';
 import 'features/today/today_screen.dart';
+import 'l10n/l10n.dart';
 
 GoRouter buildRouter() => GoRouter(
   initialLocation: '/today',
@@ -109,5 +110,5 @@ GoRouter buildRouter() => GoRouter(
       ],
     ),
   ],
-  errorBuilder: (_, state) => Scaffold(body: Center(child: Text('Page not found: ${state.uri}'))),
+  errorBuilder: (_, state) => Scaffold(body: Center(child: Text(tr.pageNotFound('${state.uri}')))),
 );

@@ -98,7 +98,7 @@ $);
 
 ## Languages
 
-Each patient has a language (English, Telugu or Hindi), chosen at registration and changeable on their record. It decides how patient pages open and which messages they get. The staff app, bills and all PDFs are in English.
+Each patient has a language (English, Telugu or Hindi), chosen at registration and changeable on their record. It decides how patient pages open and which messages they get. Bills and all PDFs are in English.
 
 Telugu wording is a draft until a fluent reader at the clinic has checked [docs/telugu-review.csv](docs/telugu-review.csv). The text on the patient pages shows as soon as it is deployed. The rest stays off, with English used instead, until switched on:
 
@@ -109,6 +109,10 @@ Telugu wording is a draft until a fluent reader at the clinic has checked [docs/
 | SMS | Also register the Telugu wording on DLT and MSG91, and paste its template id there. Telugu fits about 70 characters a part instead of 160, so it costs more. |
 | One-time codes | Get the code template approved in Telugu, then set `WHATSAPP_OTP_LANGUAGES=en,hi,te`. WhatsApp refuses a language it has not approved, which would lock patients out. |
 | Consent | Add `te` to `ConsentTexts.approvedLanguages` (clinic app) and `approvedConsentLanguages` (`_shared/consent.ts`) together, and deploy both. Telugu consent has its own version (`v1-te`, `v2-te`). To change wording after that, add a new version. |
+
+**Staff app.** English or Telugu, chosen on the sign-in screen or in Settings → Language and remembered on each device. English is the default. A fluent reader should check [docs/telugu-staff-review.csv](docs/telugu-staff-review.csv). Medicine names, tooth numbers and names, typed notes, the audit log, CSV exports and printed documents stay in English.
+
+Texts are in `apps/clinic/lib/l10n/app_en.arb` and `app_te.arb`. After editing them run `flutter gen-l10n` in `apps/clinic` and commit the generated files. In code, use `tr.name`. Labels and messages from `packages/core` and the database are English at the source and translated by `trCore` in `core_texts.dart`. To add a language, add its `.arb` file and an `AppLanguage` value, and its core texts.
 
 ## Test
 

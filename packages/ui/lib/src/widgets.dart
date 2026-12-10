@@ -218,18 +218,26 @@ class EmptyState extends StatelessWidget {
 
 /// Something failed to load: plain words and, where possible, a way to retry.
 class ErrorState extends StatelessWidget {
-  const ErrorState({super.key, required this.message, this.onRetry});
+  const ErrorState({
+    super.key,
+    required this.message,
+    this.onRetry,
+    this.title = 'Could not load this',
+    this.retryLabel = 'Try again',
+  });
+  final String title;
   final String message;
+  final String retryLabel;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) => EmptyState(
     icon: Icons.cloud_off_outlined,
-    title: 'Could not load this',
+    title: title,
     message: message,
     action: onRetry == null
         ? null
-        : FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Try again')),
+        : FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(retryLabel)),
   );
 }
 

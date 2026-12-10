@@ -6,21 +6,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/document_preview.dart';
 import '../common/formatting.dart';
 import '../common/pdf_view.dart';
 import '../patients/medical_alerts.dart';
 import 'image_tools.dart';
 
-final fileDateFormat = DateFormat('d MMM y');
+DateFormat get fileDateFormat => DateFormat('d MMM y');
 
 /// What the file is, for which teeth, and when: "IOPA X-ray · 36 · 8 Dec 2026".
 String attachmentSummary(Attachment a) =>
-    [a.kind.label, if (a.teeth.isNotEmpty) a.teeth.join(','), fileDateFormat.format(a.createdAt)].join(' · ');
+    [trCore(a.kind.label), if (a.teeth.isNotEmpty) a.teeth.join(','), fileDateFormat.format(a.createdAt)].join(' · ');
 
 bool isPdf(Attachment a) => a.mimeType == 'application/pdf';
 
-const _referenceOnly = 'For reference. Use your imaging software for diagnosis.';
+String get _referenceOnly => tr.forReferenceUseYourImagingSoftware;
 
 /// Opens [file]; next and previous move through [files], the list it was
 /// opened from.
@@ -161,13 +162,13 @@ class _AttachmentViewerState extends ConsumerState<AttachmentViewer> {
                     if (isPdf(a))
                       IconButton(
                         key: const Key('viewer-print'),
-                        tooltip: 'Print',
+                        tooltip: tr.print,
                         onPressed: bytes == null ? null : () => printFile(context, ref, bytes, a.fileName),
                         icon: const Icon(Icons.print_outlined),
                       ),
                     IconButton(
                       key: const Key('viewer-download'),
-                      tooltip: 'Download',
+                      tooltip: tr.download,
                       onPressed: bytes == null ? null : () => saveFile(context, ref, bytes, a.fileName, a.mimeType),
                       icon: const Icon(Icons.download_outlined),
                     ),
@@ -202,14 +203,14 @@ class _AttachmentViewerState extends ConsumerState<AttachmentViewer> {
                                   buttonKey: const Key('viewer-previous'),
                                   alignment: Alignment.centerLeft,
                                   icon: Icons.chevron_left,
-                                  tooltip: 'Previous',
+                                  tooltip: tr.previous,
                                   onPressed: _index > 0 ? () => _go(_index - 1) : null,
                                 ),
                                 _Arrow(
                                   buttonKey: const Key('viewer-next'),
                                   alignment: Alignment.centerRight,
                                   icon: Icons.chevron_right,
-                                  tooltip: 'Next',
+                                  tooltip: tr.next,
                                   onPressed: _index < widget.files.length - 1 ? () => _go(_index + 1) : null,
                                 ),
                               ],
@@ -232,7 +233,7 @@ class _AttachmentViewerState extends ConsumerState<AttachmentViewer> {
                             children: [
                               Text(
                                 [
-                                  if (many) '${_index + 1} of ${widget.files.length}',
+                                  if (many) tr.positionOf(_index + 1, widget.files.length),
                                   if (a.caption.isNotEmpty) a.caption,
                                   a.fileName,
                                   if (a.sizeBytes case final size?) fileSize(size),
@@ -267,7 +268,13 @@ String fileSize(int bytes) =>
     bytes < 1024 * 1024 ? '${(bytes / 1024).ceil()} KB' : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 
 class _Arrow extends StatelessWidget {
-  const _Arrow({required this.buttonKey, required this.alignment, required this.icon, required this.tooltip, this.onPressed});
+  const _Arrow({
+    required this.buttonKey,
+    required this.alignment,
+    required this.icon,
+    required this.tooltip,
+    this.onPressed,
+  });
   final Key buttonKey;
   final Alignment alignment;
   final IconData icon;
@@ -372,15 +379,13 @@ class _CannotShow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => EmptyState(
     icon: AttachmentThumbnail.iconFor(file),
-    title: 'This file cannot be shown here',
-    message: file.isImage
-        ? 'This device cannot read the image format. Download it to open it in another app.'
-        : 'Download it and open it in your imaging software.',
+    title: tr.thisFileCannotBeShownHere,
+    message: file.isImage ? tr.thisDeviceCannotReadTheImage : tr.downloadItAndOpenItIn,
     action: FilledButton.icon(
       key: const Key('cannot-show-download'),
       onPressed: () => saveFile(context, ref, bytes, file.fileName, file.mimeType),
       icon: const Icon(Icons.download_outlined),
-      label: const Text('Download'),
+      label: Text(tr.download),
     ),
   );
 }
@@ -421,7 +426,10 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.all(8),
-          child: Text('$label · ${a.kind.label} · ${fileDateFormat.format(a.createdAt)}', textAlign: TextAlign.center),
+          child: Text(
+            '$label · ${trCore(a.kind.label)} · ${fileDateFormat.format(a.createdAt)}',
+            textAlign: TextAlign.center,
+          ),
         ),
         Expanded(
           child: asyncView(
@@ -442,15 +450,15 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final before = _pane(_ordered[0], 'Before', _before);
-    final after = _pane(_ordered[1], 'After', _linked ? _before : _after);
+    final before = _pane(_ordered[0], tr.before, _before);
+    final after = _pane(_ordered[1], tr.after, _linked ? _before : _after);
     final name = ref.watch(patientProvider(widget.left.patientId)).value?.fullName;
     return Theme(
       data: DantaraTheme.dark(),
       child: Builder(
         builder: (context) => Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(title: Text(['Compare', ?name].join(' · '))),
+          appBar: AppBar(title: Text([tr.compare, ?name].join(' · '))),
           body: SafeArea(
             child: Column(
               children: [
@@ -473,7 +481,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                   },
                   trailing: IconButton(
                     key: const Key('compare-link'),
-                    tooltip: _linked ? 'Move each image on its own' : 'Move both images together',
+                    tooltip: _linked ? tr.moveEachImageOnItsOwn : tr.moveBothImagesTogether,
                     isSelected: _linked,
                     onPressed: _toggleLink,
                     icon: Icon(_linked ? Icons.link : Icons.link_off),

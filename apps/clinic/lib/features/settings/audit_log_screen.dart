@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 
 /// Who did what, and when: the append-only audit log (owner only).
 class AuditLogScreen extends ConsumerStatefulWidget {
@@ -54,7 +55,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         _more = page.length == _page;
       });
     } on StateError catch (e) {
-      setState(() => _error = e.message);
+      setState(() => _error = trCore(e.message));
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -65,7 +66,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     final shown = query.isEmpty ? _entries : _entries.where((e) => e.searchText.contains(query)).toList();
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Audit log')),
+      appBar: AppBar(title: Text(tr.auditLog)),
       body: _error != null
           ? Center(
               child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)),
@@ -84,9 +85,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                         child: TextField(
                           key: const Key('audit-search'),
                           controller: _search,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             prefixIcon: Icon(Icons.search),
-                            hintText: 'Search staff, patient or change',
+                            hintText: tr.searchStaffPatientOrChange,
                           ),
                           onChanged: (_) => setState(() {}),
                         ),
@@ -94,9 +95,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                       DropdownButton<String?>(
                         key: const Key('audit-table'),
                         value: _table,
-                        hint: const Text('Everything'),
+                        hint: Text(tr.everything),
                         items: [
-                          const DropdownMenuItem(value: null, child: Text('Everything')),
+                          DropdownMenuItem(value: null, child: Text(tr.everything)),
                           for (final e in auditTableLabels.entries)
                             DropdownMenuItem(value: e.key, child: Text(e.value)),
                         ],
@@ -110,10 +111,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Text(
-                    'Entries cannot be edited or deleted. Opening a patient record is logged too.',
-                    style: text.bodySmall,
-                  ),
+                  child: Text(tr.entriesCannotBeEditedOrDeleted, style: text.bodySmall),
                 ),
                 Expanded(
                   child: ListView.builder(
@@ -128,11 +126,11 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                           );
                         }
                         if (_entries.isEmpty) {
-                          return const Padding(padding: EdgeInsets.all(24), child: Text('Nothing recorded yet.'));
+                          return Padding(padding: EdgeInsets.all(24), child: Text(tr.nothingRecordedYet));
                         }
                         return _more
                             ? Center(
-                                child: TextButton(onPressed: _load, child: const Text('Load older entries')),
+                                child: TextButton(onPressed: _load, child: Text(tr.loadOlderEntries)),
                               )
                             : const SizedBox.shrink();
                       }
@@ -162,7 +160,7 @@ class _AuditTile extends StatelessWidget {
         : const JsonEncoder.withIndent('  ').convert(e.row);
     final subtitle = [
       DateFormat('d MMM y, h:mm:ss a').format(e.at),
-      e.actorName ?? 'System',
+      e.actorName ?? tr.system,
       ?e.patientName,
     ].join(' · ');
     final icon = Icon(switch (e.action) {

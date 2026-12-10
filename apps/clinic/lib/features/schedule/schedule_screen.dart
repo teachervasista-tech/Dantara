@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import '../common/page.dart';
 import 'booking_sheet.dart';
@@ -40,10 +41,10 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> with SingleTick
         .length;
 
     return PageScaffold(
-      title: 'Schedule',
+      title: tr.schedule,
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: tr.refresh,
           icon: const Icon(Icons.refresh),
           onPressed: () {
             ref.invalidate(chairsProvider);
@@ -55,17 +56,17 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> with SingleTick
           ? PageAction(
               onPressed: () => showBookingSheet(context, day: day.isBefore(dateOnly(today)) ? today : day),
               icon: Icons.add,
-              label: 'Book',
+              label: tr.book,
             )
           : null,
       bottom: TabBar(
         controller: _tabs,
         labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         tabs: [
-          const Tab(text: 'Day'),
-          const Tab(text: 'Week'),
-          Tab(text: 'Waitlist${waiting == null || waiting == 0 ? '' : ' ($waiting)'}'),
-          Tab(text: 'Recalls${recallsDue == null || recallsDue == 0 ? '' : ' ($recallsDue)'}'),
+          Tab(text: tr.day),
+          Tab(text: tr.week),
+          Tab(text: tr.waitlist(waiting == null || waiting == 0 ? '' : ' ($waiting)')),
+          Tab(text: tr.recalls(recallsDue == null || recallsDue == 0 ? '' : ' ($recallsDue)')),
         ],
       ),
       body: TabBarView(
@@ -113,8 +114,8 @@ class _DateBar extends ConsumerWidget {
     final today = dateOnly(ref.watch(clockProvider)());
     final notifier = ref.read(selectedDayProvider.notifier);
     final label = stepDays == 7
-        ? 'Week of ${DateFormat('d MMM').format(weekStart(day))}'
-        : (day == today ? 'Today, ${DateFormat('d MMM').format(day)}' : DateFormat('EEE, d MMM y').format(day));
+        ? tr.weekOf(DateFormat('d MMM').format(weekStart(day)))
+        : (day == today ? tr.todayDate(DateFormat('d MMM').format(day)) : DateFormat('EEE, d MMM y').format(day));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Wrap(
@@ -124,7 +125,7 @@ class _DateBar extends ConsumerWidget {
         children: [
           IconButton(
             key: const Key('date-prev'),
-            tooltip: 'Previous',
+            tooltip: tr.previous,
             icon: const Icon(Icons.chevron_left),
             onPressed: () => notifier.shift(-stepDays),
           ),
@@ -142,17 +143,17 @@ class _DateBar extends ConsumerWidget {
           ),
           IconButton(
             key: const Key('date-next'),
-            tooltip: 'Next',
+            tooltip: tr.next,
             icon: const Icon(Icons.chevron_right),
             onPressed: () => notifier.shift(stepDays),
           ),
-          if (day != today) TextButton(onPressed: () => notifier.set(today), child: const Text('Today')),
+          if (day != today) TextButton(onPressed: () => notifier.set(today), child: Text(tr.today)),
           if (mode != null)
             SegmentedButton<GridMode>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: GridMode.chairs, label: Text('Chairs'), icon: Icon(Icons.chair_alt_outlined)),
-                ButtonSegment(value: GridMode.dentists, label: Text('Dentists'), icon: Icon(Icons.person_outline)),
+              segments: [
+                ButtonSegment(value: GridMode.chairs, label: Text(tr.chairs), icon: Icon(Icons.chair_alt_outlined)),
+                ButtonSegment(value: GridMode.dentists, label: Text(tr.dentists), icon: Icon(Icons.person_outline)),
               ],
               selected: {mode!},
               onSelectionChanged: (s) => onMode!(s.first),

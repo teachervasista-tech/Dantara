@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr/qr.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'receipt_pdf.dart';
 
@@ -57,8 +58,8 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
 
   Future<void> _save() async {
     final amount = parseRupees(_amount.text);
-    final problem = amount == null ? 'Enter the amount received' : paymentProblem(amount: amount, against: _against);
-    if (problem != null) return setState(() => _error = problem);
+    final problem = amount == null ? tr.enterTheAmountReceived : paymentProblem(amount: amount, against: _against);
+    if (problem != null) return setState(() => _error = trCore(problem));
     setState(() => _saving = true);
     try {
       final payment = await ref
@@ -76,14 +77,14 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
     } on ArgumentError catch (e) {
       setState(() {
         _saving = false;
-        _error = '${e.message}';
+        _error = trCore('${e.message}');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Record payment'),
+    title: Text(tr.recordPayment),
     content: SizedBox(
       width: 420,
       child: SingleChildScrollView(
@@ -95,16 +96,19 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
               key: const Key('payment-invoice'),
               initialValue: _invoiceId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Towards'),
+              decoration: InputDecoration(labelText: tr.towards),
               items: [
                 for (final b in _open)
                   DropdownMenuItem(
                     value: b.invoice.id,
-                    child: Text('${b.invoice.number} · ${inr(b.outstanding)} due', overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      tr.invoiceAmountDue(b.invoice.number, inr(b.outstanding)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: null,
-                  child: Text('Advance (not against an invoice)', overflow: TextOverflow.ellipsis),
+                  child: Text(tr.advanceNotAgainstAnInvoice, overflow: TextOverflow.ellipsis),
                 ),
               ],
               onChanged: (v) => setState(() {
@@ -117,7 +121,7 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
               key: const Key('payment-amount'),
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Amount (₹)', prefixText: '₹ '),
+              decoration: InputDecoration(labelText: tr.amount, prefixText: '₹ '),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -138,7 +142,7 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                 key: const Key('payment-reference'),
                 controller: _reference,
                 decoration: InputDecoration(
-                  labelText: _method == PaymentMethod.upi ? 'UPI reference (UTR), optional' : 'Reference, optional',
+                  labelText: _method == PaymentMethod.upi ? tr.upiReferenceUtrOptional : tr.referenceOptional,
                 ),
               ),
             ],
@@ -146,7 +150,7 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
               contentPadding: EdgeInsets.zero,
               value: _print,
               onChanged: (v) => setState(() => _print = v ?? false),
-              title: const Text('Print receipt'),
+              title: Text(tr.printReceipt),
             ),
             if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
@@ -154,8 +158,8 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(key: const Key('payment-save'), onPressed: _saving ? null : _save, child: const Text('Record')),
+      TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(tr.cancel)),
+      FilledButton(key: const Key('payment-save'), onPressed: _saving ? null : _save, child: Text(tr.record)),
     ],
   );
 }
@@ -190,7 +194,7 @@ class _PaymentLinkDialogState extends ConsumerState<_PaymentLinkDialog> {
 
   Future<void> _create() async {
     final amount = parseRupees(_amount.text);
-    if (amount == null) return setState(() => _error = 'Enter an amount');
+    if (amount == null) return setState(() => _error = tr.enterAnAmount);
     setState(() => _busy = true);
     try {
       final link = await ref
@@ -204,12 +208,12 @@ class _PaymentLinkDialogState extends ConsumerState<_PaymentLinkDialog> {
     } on ArgumentError catch (e) {
       setState(() {
         _busy = false;
-        _error = '${e.message}';
+        _error = trCore('${e.message}');
       });
     } on StateError catch (e) {
       setState(() {
         _busy = false;
-        _error = e.message;
+        _error = trCore(e.message);
       });
     }
   }
@@ -218,7 +222,7 @@ class _PaymentLinkDialogState extends ConsumerState<_PaymentLinkDialog> {
   Widget build(BuildContext context) {
     final link = _link;
     return AlertDialog(
-      title: Text('Payment link · ${widget.balance.invoice.number}'),
+      title: Text(tr.paymentLinkFor(widget.balance.invoice.number)),
       content: SizedBox(
         width: 360,
         child: link == null
@@ -226,22 +230,19 @@ class _PaymentLinkDialogState extends ConsumerState<_PaymentLinkDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    '${inr(widget.balance.outstanding)} is due. The patient pays by UPI or card; the payment is '
-                    'recorded automatically.',
-                  ),
+                  Text(tr.isDueThePatientPaysBy(inr(widget.balance.outstanding))),
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('link-amount'),
                     controller: _amount,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Amount (₹)', prefixText: '₹ '),
+                    decoration: InputDecoration(labelText: tr.amount, prefixText: '₹ '),
                   ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _send,
                     onChanged: (v) => setState(() => _send = v ?? false),
-                    title: const Text('Send it on WhatsApp too'),
+                    title: Text(tr.sendItOnWhatsappToo),
                   ),
                   if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
@@ -249,7 +250,7 @@ class _PaymentLinkDialogState extends ConsumerState<_PaymentLinkDialog> {
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Scan to pay ${inr(link.amount)}', style: Theme.of(context).textTheme.titleMedium),
+                  Text(tr.scanToPay(inr(link.amount)), style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 12),
                   QrView(data: link.paymentUrl!, size: 220),
                   const SizedBox(height: 12),
@@ -259,23 +260,23 @@ class _PaymentLinkDialogState extends ConsumerState<_PaymentLinkDialog> {
       ),
       actions: link == null
           ? [
-              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(tr.cancel)),
               FilledButton(
                 key: const Key('link-create'),
                 onPressed: _busy ? null : _create,
-                child: const Text('Create link'),
+                child: Text(tr.createLink),
               ),
             ]
           : [
               TextButton.icon(
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: link.paymentUrl!));
-                  if (context.mounted) _snack(context, 'Link copied');
+                  if (context.mounted) _snack(context, tr.linkCopied);
                 },
                 icon: const Icon(Icons.copy),
-                label: const Text('Copy'),
+                label: Text(tr.copy),
               ),
-              FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+              FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr.doneAction)),
             ],
     );
   }
@@ -348,9 +349,9 @@ class _RefundDialogState extends ConsumerState<_RefundDialog> {
   Future<void> _save() async {
     final amount = parseRupees(_amount.text);
     final problem = amount == null
-        ? 'Enter the amount to refund'
+        ? tr.enterTheAmountToRefund
         : refundProblem(payment: widget.payment, amount: amount, reason: _reason.text);
-    if (problem != null) return setState(() => _error = problem);
+    if (problem != null) return setState(() => _error = trCore(problem));
     setState(() => _saving = true);
     try {
       await ref
@@ -361,27 +362,27 @@ class _RefundDialogState extends ConsumerState<_RefundDialog> {
     } on ArgumentError catch (e) {
       setState(() {
         _saving = false;
-        _error = '${e.message}';
+        _error = trCore('${e.message}');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Refund ${methodLabel(widget.payment.method).toLowerCase()} payment'),
+    title: Text(tr.refundPayment(methodLabel(widget.payment.method).toLowerCase())),
     content: SizedBox(
       width: 400,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Up to ${inr(widget.payment.refundable)} can be refunded.'),
+          Text(tr.upToCanBeRefunded(inr(widget.payment.refundable))),
           const SizedBox(height: 12),
           TextField(
             key: const Key('refund-amount'),
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Amount (₹)', prefixText: '₹ '),
+            decoration: InputDecoration(labelText: tr.amount, prefixText: '₹ '),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -399,7 +400,7 @@ class _RefundDialogState extends ConsumerState<_RefundDialog> {
           TextField(
             key: const Key('refund-reason'),
             controller: _reason,
-            decoration: const InputDecoration(labelText: 'Reason'),
+            decoration: InputDecoration(labelText: tr.reason),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
@@ -409,8 +410,8 @@ class _RefundDialogState extends ConsumerState<_RefundDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(key: const Key('refund-save'), onPressed: _saving ? null : _save, child: const Text('Refund')),
+      TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(tr.cancel)),
+      FilledButton(key: const Key('refund-save'), onPressed: _saving ? null : _save, child: Text(tr.refund)),
     ],
   );
 }
@@ -446,9 +447,9 @@ class _CreditNoteDialogState extends ConsumerState<_CreditNoteDialog> {
   Future<void> _save() async {
     final amount = parseRupees(_amount.text);
     final problem = amount == null
-        ? 'Enter the amount to credit'
+        ? tr.enterTheAmountToCredit
         : creditNoteProblem(balance: widget.balance, amount: amount, reason: _reason.text);
-    if (problem != null) return setState(() => _error = problem);
+    if (problem != null) return setState(() => _error = trCore(problem));
     setState(() => _saving = true);
     try {
       final note = await ref
@@ -456,42 +457,39 @@ class _CreditNoteDialogState extends ConsumerState<_CreditNoteDialog> {
           .issueCreditNote(widget.balance.invoice, amount: amount!, reason: _reason.text);
       invalidatePayments(ref, widget.balance.invoice.patientId);
       if (mounted) {
-        _snack(context, 'Credit note ${note.number} issued');
+        _snack(context, tr.creditNoteIssued(note.number));
         Navigator.pop(context);
       }
     } on ArgumentError catch (e) {
       setState(() {
         _saving = false;
-        _error = '${e.message}';
+        _error = trCore('${e.message}');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Credit note · ${widget.balance.invoice.number}'),
+    title: Text(tr.creditNoteFor(widget.balance.invoice.number)),
     content: SizedBox(
       width: 400,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Invoices cannot be edited. A credit note reduces what the patient owes and is numbered in its '
-            'own series. If the patient has already paid, refund the money as well.',
-          ),
+          Text(tr.invoicesCannotBeEditedACredit),
           const SizedBox(height: 12),
           TextField(
             key: const Key('credit-amount'),
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Amount (₹)', prefixText: '₹ '),
+            decoration: InputDecoration(labelText: tr.amount, prefixText: '₹ '),
           ),
           const SizedBox(height: 12),
           TextField(
             key: const Key('credit-reason'),
             controller: _reason,
-            decoration: const InputDecoration(labelText: 'Reason'),
+            decoration: InputDecoration(labelText: tr.reason),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
@@ -501,8 +499,8 @@ class _CreditNoteDialogState extends ConsumerState<_CreditNoteDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(key: const Key('credit-save'), onPressed: _saving ? null : _save, child: const Text('Issue')),
+      TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: Text(tr.cancel)),
+      FilledButton(key: const Key('credit-save'), onPressed: _saving ? null : _save, child: Text(tr.issueAction)),
     ],
   );
 }
@@ -527,7 +525,7 @@ Future<MessageStatus?> sendOnWhatsApp(
     messenger.showSnackBar(SnackBar(content: Text(queuedText(status, what))));
     return status;
   } on StateError catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    messenger.showSnackBar(SnackBar(content: Text(trCore(e.message))));
     return null;
   }
 }

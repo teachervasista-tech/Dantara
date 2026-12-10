@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/document_preview.dart';
 import '../common/formatting.dart';
 import '../common/pdf_theme.dart';
@@ -111,7 +112,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
       if (sign) {
         final problems = e.signingProblems();
         if (problems.isNotEmpty) {
-          _snack(problems.join(' '));
+          _snack(problems.map(trCore).join(' '));
           return null;
         }
       }
@@ -124,10 +125,10 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
       if (sign) e = await repo.signEncounter(e);
       invalidatePatientRecords(ref, widget.patientId);
       if (mounted) setState(() => _enc = e);
-      if (!quiet) _snack(sign ? 'Visit note signed.' : 'Draft saved.');
+      if (!quiet) _snack(sign ? tr.visitNoteSigned : tr.draftSaved);
       return e;
     } on StateError catch (err) {
-      _snack(err.message);
+      _snack(trCore(err.message));
       return null;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -138,18 +139,11 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Sign visit note?'),
-        content: const Text(
-          'A signed note becomes part of the medical record and cannot be edited. '
-          'Later corrections are added as addenda.',
-        ),
+        title: Text(tr.signVisitNote),
+        content: Text(tr.aSignedNoteBecomesPartOf),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            key: const Key('confirm-sign'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sign'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+          FilledButton(key: const Key('confirm-sign'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr.sign)),
         ],
       ),
     );
@@ -161,14 +155,14 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add addendum'),
+        title: Text(tr.addAddendum),
         content: TextField(key: const Key('addendum-text'), controller: c, maxLines: 4, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr.cancel)),
           FilledButton(
             key: const Key('addendum-save'),
             onPressed: () => Navigator.pop(ctx, c.text),
-            child: const Text('Add'),
+            child: Text(tr.add),
           ),
         ],
       ),
@@ -257,17 +251,17 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${patient.fullName} · ${enc.id.isEmpty ? 'New visit' : visitDateFormat.format(enc.date)}'),
+        title: Text('${patient.fullName} · ${enc.id.isEmpty ? tr.newVisit : visitDateFormat.format(enc.date)}'),
         actions: [
           if (!locked) ...[
-            TextButton(key: const Key('save-draft'), onPressed: _busy ? null : _save, child: const Text('Save draft')),
+            TextButton(key: const Key('save-draft'), onPressed: _busy ? null : _save, child: Text(tr.saveDraft)),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilledButton.icon(
                 key: const Key('sign'),
                 onPressed: _busy ? null : _confirmSign,
                 icon: const Icon(Icons.lock_outline, size: 18),
-                label: const Text('Sign'),
+                label: Text(tr.sign),
               ),
             ),
           ] else
@@ -277,7 +271,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                 key: const Key('add-addendum'),
                 onPressed: _addendum,
                 icon: const Icon(Icons.post_add),
-                label: const Text('Addendum'),
+                label: Text(tr.addendum),
               ),
             ),
         ],
@@ -296,7 +290,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                     color: Theme.of(context).colorScheme.secondaryContainer,
                     child: ListTile(
                       leading: const Icon(Icons.lock_outline),
-                      title: Text('Signed by ${enc.dentistName ?? 'dentist'}'),
+                      title: Text(tr.signedBy(enc.dentistName ?? tr.aDentist)),
                       subtitle: Text(visitDateFormat.format(enc.signedAt!)),
                     ),
                   ),
@@ -304,7 +298,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      'Alerts: ${patient.alerts.map((a) => a.description).join(', ')}',
+                      tr.alerts(patient.alerts.map((a) => a.description).join(', ')),
                       style: TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
                   ),
@@ -314,7 +308,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                       child: DropdownButtonFormField<StaffMember>(
                         initialValue: _dentist,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Treating dentist'),
+                        decoration: InputDecoration(labelText: tr.treatingDentist),
                         items: [for (final d in dentists) DropdownMenuItem(value: d, child: Text(d.name))],
                         onChanged: locked ? null : (d) => setState(() => _dentist = d),
                       ),
@@ -326,7 +320,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                         key: const Key('bp'),
                         controller: _bp,
                         enabled: !locked,
-                        decoration: const InputDecoration(labelText: 'BP (mmHg)', hintText: '120/80'),
+                        decoration: InputDecoration(labelText: tr.bpMmhg, hintText: '120/80'),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -335,12 +329,12 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                 if (bpWarning != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(bpWarning, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    child: Text(trCore(bpWarning), style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   ),
                 gap,
-                field('Chief complaint', _cc, key: 'cc'),
+                field(tr.chiefComplaint, _cc, key: 'cc'),
                 gap,
-                field('Diagnosis', _dx, key: 'dx'),
+                field(tr.diagnosis, _dx, key: 'dx'),
                 if (!locked)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -358,11 +352,11 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                     ),
                   ),
                 gap,
-                field('Clinical notes / findings', _notes, key: 'notes', lines: 3),
+                field(tr.clinicalNotesFindings, _notes, key: 'notes', lines: 3),
                 const Divider(height: 32),
-                Text('Treatment done', style: text.titleMedium),
+                Text(tr.treatmentDone, style: text.titleMedium),
                 if (!locked && open.isNotEmpty) ...[
-                  Text('Tick planned items completed in this visit:', style: text.bodySmall),
+                  Text(tr.tickPlannedItemsCompletedInThis, style: text.bodySmall),
                   for (final i in open)
                     CheckboxListTile(
                       key: ValueKey('done-${i.id}'),
@@ -383,20 +377,20 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                       }),
                     ),
                 ],
-                field('Treatment performed', _done, key: 'done', lines: 2),
+                field(tr.treatmentPerformed, _done, key: 'done', lines: 2),
                 gap,
-                field('Materials used', _materials, key: 'materials'),
+                field(tr.materialsUsed, _materials, key: 'materials'),
                 gap,
-                field('Next visit plan', _next, key: 'next'),
+                field(tr.nextVisitPlan, _next, key: 'next'),
                 const Divider(height: 32),
                 Row(
                   children: [
-                    Expanded(child: Text('Prescriptions', style: text.titleMedium)),
+                    Expanded(child: Text(tr.prescriptions, style: text.titleMedium)),
                     TextButton.icon(
                       key: const Key('write-rx'),
                       onPressed: () => _writePrescription(patient),
                       icon: const Icon(Icons.medication_outlined),
-                      label: const Text('Write prescription'),
+                      label: Text(tr.writePrescription),
                     ),
                   ],
                 ),
@@ -407,7 +401,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                       subtitle: Text('${rx.prescriberName ?? ''} · ${visitDateFormat.format(rx.date)}'),
                       trailing: IconButton(
                         key: ValueKey('print-${rx.id}'),
-                        tooltip: 'Print',
+                        tooltip: tr.print,
                         icon: const Icon(Icons.print_outlined),
                         onPressed: () => _print(patient, rx),
                       ),
@@ -416,7 +410,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                 const Divider(height: 32),
                 Row(
                   children: [
-                    Expanded(child: Text('Photos and X-rays', style: text.titleMedium)),
+                    Expanded(child: Text(tr.photosAndXRays, style: text.titleMedium)),
                     if (canAddFiles(ref.watch(meProvider).value?.role))
                       TextButton.icon(
                         key: const Key('attach'),
@@ -427,7 +421,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                           }
                         },
                         icon: const Icon(Icons.attach_file),
-                        label: const Text('Attach'),
+                        label: Text(tr.attach),
                       ),
                   ],
                 ),
@@ -447,7 +441,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
                   ),
                 if (enc.addenda.isNotEmpty) ...[
                   const Divider(height: 32),
-                  Text('Addenda', style: text.titleMedium),
+                  Text(tr.addenda, style: text.titleMedium),
                   for (final a in enc.addenda)
                     ListTile(
                       leading: const Icon(Icons.subdirectory_arrow_right),

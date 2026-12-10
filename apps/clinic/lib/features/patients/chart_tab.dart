@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../clinical/files_tab.dart';
 import '../common/formatting.dart';
 
@@ -69,14 +70,14 @@ class _ChartTabState extends ConsumerState<ChartTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove ${f.label}?'),
-        content: const Text('The finding is hidden from the chart but kept in the record history.'),
+        title: Text(tr.removeNamed(f.label)),
+        content: Text(tr.theFindingIsHiddenFromThe),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
           FilledButton(
             key: const Key('confirm-supersede'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: Text(tr.remove),
           ),
         ],
       ),
@@ -97,10 +98,10 @@ class _ChartTabState extends ConsumerState<ChartTab> {
         children: [
           Align(
             child: SegmentedButton<Dentition>(
-              segments: const [
-                ButtonSegment(value: Dentition.adult, label: Text('Adult')),
-                ButtonSegment(value: Dentition.mixed, label: Text('Mixed')),
-                ButtonSegment(value: Dentition.primary, label: Text('Primary')),
+              segments: [
+                ButtonSegment(value: Dentition.adult, label: Text(tr.adult)),
+                ButtonSegment(value: Dentition.mixed, label: Text(tr.mixed)),
+                ButtonSegment(value: Dentition.primary, label: Text(tr.primary)),
               ],
               selected: {_dentition},
               onSelectionChanged: (s) => setState(() => _dentition = s.first),
@@ -120,29 +121,25 @@ class _ChartTabState extends ConsumerState<ChartTab> {
                 child: Odontogram(findings: list, dentition: _dentition, onTap: _onTap, toothSize: 44),
               ),
             ),
-            Text(
-              'Swipe the chart to see all teeth.',
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
+            Text(tr.swipeTheChartToSeeAll, style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
           ] else
             Odontogram(findings: list, dentition: _dentition, onTap: _onTap, toothSize: 44),
           const SizedBox(height: 12),
           const _Legend(),
           const Divider(height: 32),
-          Text('Findings', style: Theme.of(context).textTheme.titleMedium),
-          if (list.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Tap a tooth surface to chart.')),
+          Text(tr.findings, style: Theme.of(context).textTheme.titleMedium),
+          if (list.isEmpty) Padding(padding: EdgeInsets.all(8), child: Text(tr.tapAToothSurfaceToChart)),
           for (final f in list.reversed)
             ListTile(
               dense: true,
               leading: CircleAvatar(radius: 6, backgroundColor: findingColor(f)),
-              title: Text(f.label),
-              subtitle: Text('${f.tooth.name} · ${_statusWords[f.status]}'),
+              title: Text(_findingLabel(f)),
+              subtitle: Text('${f.tooth.name} · ${_statusWord(f.status)}'),
               trailing: f.id == null
                   ? null
                   : IconButton(
                       key: ValueKey('supersede-${f.id}'),
-                      tooltip: 'Remove (charted in error)',
+                      tooltip: tr.removeChartedInError,
                       icon: const Icon(Icons.remove_circle_outline),
                       onPressed: () => _supersede(f),
                     ),
@@ -153,11 +150,14 @@ class _ChartTabState extends ConsumerState<ChartTab> {
   }
 }
 
-const _statusWords = {
-  FindingStatus.existing: 'found',
-  FindingStatus.planned: 'treatment planned',
-  FindingStatus.completed: 'done',
+String _statusWord(FindingStatus s) => switch (s) {
+  FindingStatus.existing => tr.findingFound,
+  FindingStatus.planned => tr.treatmentPlanned,
+  FindingStatus.completed => tr.findingDone,
 };
+
+/// "36 MO Caries": the tooth and surfaces, with the condition in the app's language.
+String _findingLabel(ToothFinding f) => f.label.replaceFirst(f.condition.label, trCore(f.condition.label));
 
 class _Legend extends StatelessWidget {
   const _Legend();
@@ -168,11 +168,11 @@ class _Legend extends StatelessWidget {
     runSpacing: 4,
     children: [
       for (final (label, color) in [
-        ('Caries', DantaraColors.caries),
-        ('Existing work', DantaraColors.restoration),
-        ('Planned', DantaraColors.planned),
-        ('Completed', DantaraColors.completed),
-        ('Missing', DantaraColors.missing),
+        (tr.caries, DantaraColors.caries),
+        (tr.existingWork, DantaraColors.restoration),
+        (tr.planned, DantaraColors.planned),
+        (tr.completed, DantaraColors.completed),
+        (tr.missing, DantaraColors.missing),
       ])
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -232,14 +232,14 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
             Text('${t.fdi} · ${t.name}', style: text.titleLarge),
             _ToothFiles(patientId: widget.patientId, tooth: t),
             const SizedBox(height: 16),
-            Text('Condition', style: text.labelLarge),
+            Text(tr.condition, style: text.labelLarge),
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
                 for (final c in ToothCondition.values)
                   ChoiceChip(
-                    label: Text(c.label),
+                    label: Text(trCore(c.label)),
                     selected: _condition == c,
                     onSelected: (_) => setState(() {
                       _condition = c;
@@ -250,7 +250,7 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
             ),
             if (_condition.surfaceLevel) ...[
               const SizedBox(height: 16),
-              Text('Surfaces', style: text.labelLarge),
+              Text(tr.surfaces, style: text.labelLarge),
               Wrap(
                 spacing: 6,
                 children: [
@@ -267,10 +267,10 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
             ],
             const SizedBox(height: 16),
             SegmentedButton<FindingStatus>(
-              segments: const [
-                ButtonSegment(value: FindingStatus.existing, label: Text('Found')),
-                ButtonSegment(value: FindingStatus.planned, label: Text('Plan treatment')),
-                ButtonSegment(value: FindingStatus.completed, label: Text('Done today')),
+              segments: [
+                ButtonSegment(value: FindingStatus.existing, label: Text(tr.found)),
+                ButtonSegment(value: FindingStatus.planned, label: Text(tr.planTreatment)),
+                ButtonSegment(value: FindingStatus.completed, label: Text(tr.doneToday)),
               ],
               selected: {_status},
               onSelectionChanged: (s) => setState(() => _status = s.first),
@@ -279,7 +279,7 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
               const SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Add to treatment plan'),
+                title: Text(tr.addToTreatmentPlan),
                 value: _addToPlan,
                 onChanged: (v) => setState(() => _addToPlan = v),
               ),
@@ -290,7 +290,7 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
                       child: DropdownButtonFormField<Procedure>(
                         initialValue: _procedure,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Procedure'),
+                        decoration: InputDecoration(labelText: tr.procedure),
                         items: [
                           for (final p in toothProcedures)
                             DropdownMenuItem(
@@ -307,8 +307,10 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
                       child: DropdownButtonFormField<int>(
                         initialValue: _phase,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Visit'),
-                        items: [for (var i = 1; i <= 6; i++) DropdownMenuItem(value: i, child: Text('Visit $i'))],
+                        decoration: InputDecoration(labelText: tr.visit),
+                        items: [
+                          for (var i = 1; i <= 6; i++) DropdownMenuItem(value: i, child: Text(tr.visitNumber(i))),
+                        ],
                         onChanged: (v) => setState(() => _phase = v ?? 1),
                       ),
                     ),
@@ -335,7 +337,7 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
                           _phase,
                         ),
                       ),
-                child: const Text('Save'),
+                child: Text(tr.save),
               ),
             ),
           ],
@@ -363,7 +365,7 @@ class _ToothFiles extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        Text('X-rays and photos', style: Theme.of(context).textTheme.labelLarge),
+        Text(tr.xRaysAndPhotos, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 4),
         SizedBox(
           key: const Key('tooth-files'),

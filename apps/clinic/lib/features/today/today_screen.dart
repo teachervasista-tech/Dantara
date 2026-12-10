@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import '../patients/patient_screen.dart';
 import '../schedule/booking_sheet.dart';
@@ -23,13 +24,13 @@ class TodayScreen extends ConsumerWidget {
       key: const Key('today-book'),
       onPressed: () => showBookingSheet(context, day: now),
       icon: const Icon(Icons.add),
-      label: const Text('Book'),
+      label: Text(tr.book),
     );
     final walkIn = FilledButton.icon(
       key: const Key('today-walk-in'),
       onPressed: () => showBookingSheet(context, kind: BookingKind.walkIn),
       icon: const Icon(Icons.person_add_alt_1),
-      label: const Text('Walk-in'),
+      label: Text(tr.walkIn),
     );
     return Scaffold(
       appBar: AppBar(
@@ -37,13 +38,13 @@ class TodayScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Today'),
+            Text(tr.today),
             Text(dayFormat.format(now), style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: tr.refresh,
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(todayAppointmentsProvider),
           ),
@@ -75,15 +76,21 @@ class TodayScreen extends ConsumerWidget {
 
 /// The headline counts; tapping one shows only those visits.
 enum _Group {
-  coming('Coming up', StatusTone.neutral, Icons.event_outlined),
-  waiting('Waiting', StatusTone.waiting, Icons.hourglass_top),
-  inChair('In chair', StatusTone.active, Icons.airline_seat_recline_extra),
-  done('Done', StatusTone.success, Icons.check_circle_outline);
+  coming(StatusTone.neutral, Icons.event_outlined),
+  waiting(StatusTone.waiting, Icons.hourglass_top),
+  inChair(StatusTone.active, Icons.airline_seat_recline_extra),
+  done(StatusTone.success, Icons.check_circle_outline);
 
-  const _Group(this.label, this.tone, this.icon);
-  final String label;
+  const _Group(this.tone, this.icon);
   final StatusTone tone;
   final IconData icon;
+
+  String get label => switch (this) {
+    coming => tr.comingUp,
+    waiting => tr.waiting,
+    inChair => tr.inChair,
+    done => tr.statusDone,
+  };
 
   bool has(Appointment a) => switch (this) {
     coming => a.status == AppointmentStatus.booked || a.status == AppointmentStatus.confirmed,
@@ -110,9 +117,9 @@ class _TodayBodyState extends ConsumerState<_TodayBody> {
     final all = widget.appointments;
     final shown = _only == null ? all : all.where(_only!.has).toList();
     final sections = {
-      'Now': shown.where((a) => _Group.waiting.has(a) || _Group.inChair.has(a)),
-      'Coming up': shown.where(_Group.coming.has),
-      'Finished': shown.where((a) => a.status.isTerminal),
+      tr.now: shown.where((a) => _Group.waiting.has(a) || _Group.inChair.has(a)),
+      tr.comingUp: shown.where(_Group.coming.has),
+      tr.finished: shown.where((a) => a.status.isTerminal),
     };
     return RefreshIndicator(
       onRefresh: () => ref.refresh(todayAppointmentsProvider.future),
@@ -141,7 +148,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody> {
               child: TextButton.icon(
                 onPressed: () => setState(() => _only = null),
                 icon: const Icon(Icons.close, size: 18),
-                label: const Text('Show all visits'),
+                label: Text(tr.showAllVisits),
               ),
             ),
           if (shown.isEmpty)
@@ -149,8 +156,8 @@ class _TodayBodyState extends ConsumerState<_TodayBody> {
               padding: const EdgeInsets.only(top: 48),
               child: EmptyState(
                 icon: Icons.event_available_outlined,
-                title: all.isEmpty ? 'No appointments today' : 'Nobody here right now',
-                message: all.isEmpty ? 'Book a visit, or check in a patient who walks in.' : null,
+                title: all.isEmpty ? tr.noAppointmentsToday : tr.nobodyHereRightNow,
+                message: all.isEmpty ? tr.bookAVisitOrCheckIn : null,
               ),
             ),
           for (final MapEntry(key: title, value: items) in sections.entries)
@@ -196,7 +203,7 @@ class _AppointmentTile extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(timeFormat.format(a.startsAt), style: text.titleSmall),
-                    Text('${a.duration.inMinutes} min', style: text.bodySmall),
+                    Text(tr.minutesCount(a.duration.inMinutes), style: text.bodySmall),
                   ],
                 ),
               );
@@ -206,7 +213,7 @@ class _AppointmentTile extends ConsumerWidget {
                   children: [
                     Text(a.patientName, style: text.titleMedium),
                     Text([a.procedureName, a.chairName, a.dentistName].nonNulls.join(' · '), style: text.bodySmall),
-                    if (isLate) Text('$late min late', style: text.bodySmall?.copyWith(color: scheme.error)),
+                    if (isLate) Text(tr.minLate(late), style: text.bodySmall?.copyWith(color: scheme.error)),
                   ],
                 ),
               );
@@ -217,7 +224,7 @@ class _AppointmentTile extends ConsumerWidget {
                     key: ValueKey('bill-${a.id}'),
                     onPressed: () => openPatient(context, a.patientId, tab: PatientTab.billing),
                     icon: const Icon(Icons.receipt_long_outlined),
-                    label: const Text('Bill'),
+                    label: Text(tr.bill),
                   ),
                 if (next.isNotEmpty)
                   urgent
@@ -231,7 +238,7 @@ class _AppointmentTile extends ConsumerWidget {
                         ),
                 if (others.isNotEmpty)
                   PopupMenuButton<AppointmentStatus>(
-                    tooltip: 'More',
+                    tooltip: tr.more,
                     onSelected: (s) => moveAppointment(context, ref, a, s),
                     itemBuilder: (_) => [
                       for (final s in others)
@@ -261,7 +268,10 @@ class _AppointmentTile extends ConsumerWidget {
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       runSpacing: 4,
-                      children: [pill, Row(mainAxisSize: MainAxisSize.min, children: buttons)],
+                      children: [
+                        pill,
+                        Row(mainAxisSize: MainAxisSize.min, children: buttons),
+                      ],
                     ),
                   ),
                 ],

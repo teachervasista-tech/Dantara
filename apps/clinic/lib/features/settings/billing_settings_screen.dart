@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// GSTIN, state and invoice prefix for the branch.
@@ -11,7 +12,7 @@ class BillingSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Invoice series and GSTIN')),
+    appBar: AppBar(title: Text(tr.invoiceSeriesAndGstin)),
     body: asyncView(ref.watch(clinicProfileProvider), (p) => _Form(profile: p)),
   );
 }
@@ -39,7 +40,7 @@ class _FormState extends ConsumerState<_Form> {
   Future<void> _save() async {
     final problem = billingSettingsProblem(gstin: _gstin.text, stateCode: _state, invoicePrefix: _prefix.text);
     if (problem != null) {
-      setState(() => _error = problem);
+      setState(() => _error = trCore(problem));
       return;
     }
     try {
@@ -49,7 +50,7 @@ class _FormState extends ConsumerState<_Form> {
       ref.invalidate(clinicProfileProvider);
       if (!mounted) return;
       setState(() => _error = null);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Billing settings saved')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.billingSettingsSaved)));
     } catch (e) {
       setState(() => _error = friendlyError(e));
     }
@@ -68,25 +69,21 @@ class _FormState extends ConsumerState<_Form> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Dental treatment is exempt from GST, so many clinics are not registered. You need a GSTIN only to bill '
-          'taxable items such as whitening or products. Confirm each procedure\'s GST setting with your CA.',
-          style: text.bodyMedium,
-        ),
+        Text(tr.dentalTreatmentIsExemptFromGst, style: text.bodyMedium),
         const SizedBox(height: 16),
         TextField(
           key: const Key('gstin'),
           controller: _gstin,
           textCapitalization: TextCapitalization.characters,
           maxLength: 15,
-          decoration: const InputDecoration(labelText: 'Clinic GSTIN', helperText: 'Leave empty if not registered'),
+          decoration: InputDecoration(labelText: tr.clinicGstin, helperText: tr.leaveEmptyIfNotRegistered),
           onChanged: (_) => setState(() {}),
         ),
         DropdownButtonFormField<String>(
           key: const Key('state'),
           initialValue: _state,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'State of the clinic'),
+          decoration: InputDecoration(labelText: tr.stateOfTheClinic),
           items: [for (final code in gstStates.keys) DropdownMenuItem(value: code, child: Text(stateLabel(code)))],
           onChanged: (v) => setState(() => _state = v ?? _state),
         ),
@@ -97,16 +94,12 @@ class _FormState extends ConsumerState<_Form> {
           textCapitalization: TextCapitalization.characters,
           maxLength: 4,
           decoration: InputDecoration(
-            labelText: 'Invoice prefix',
-            helperText: example == null ? '1–4 letters or digits' : 'First invoice this year: $example',
+            labelText: tr.invoicePrefix,
+            helperText: example == null ? tr.n14LettersOrDigits : tr.firstInvoiceThisYear(example),
           ),
           onChanged: (_) => setState(() {}),
         ),
-        Text(
-          'Numbers run in sequence for each financial year (April–March) and are never reused. '
-          'Change the prefix only at the start of a financial year.',
-          style: text.bodySmall,
-        ),
+        Text(tr.numbersRunInSequenceForEach, style: text.bodySmall),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -119,7 +112,7 @@ class _FormState extends ConsumerState<_Form> {
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton(key: const Key('save-billing'), onPressed: _save, child: const Text('Save')),
+          child: FilledButton(key: const Key('save-billing'), onPressed: _save, child: Text(tr.save)),
         ),
       ],
     );

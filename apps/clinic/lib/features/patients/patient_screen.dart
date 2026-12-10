@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../billing/billing_screen.dart';
 import '../clinical/files_tab.dart';
 import '../clinical/visits_tab.dart';
@@ -16,14 +17,19 @@ import 'medical_alerts.dart';
 import 'patient_language.dart';
 
 enum PatientTab {
-  chart('Chart'),
-  visits('Visits'),
-  plan('Treatment plan'),
-  files('Files'),
-  billing('Billing');
+  chart,
+  visits,
+  plan,
+  files,
+  billing;
 
-  const PatientTab(this.label);
-  final String label;
+  String get label => switch (this) {
+    chart => tr.chart,
+    visits => tr.visits,
+    plan => tr.treatmentPlan,
+    files => tr.files,
+    billing => tr.billing,
+  };
 }
 
 /// Opens a patient's record, on [tab] when given.
@@ -80,7 +86,7 @@ class _PatientScreenState extends ConsumerState<PatientScreen> with SingleTicker
             compact
                 ? IconButton(
                     key: const Key('patient-book'),
-                    tooltip: 'Book visit',
+                    tooltip: tr.bookVisit,
                     onPressed: () => showBookingSheet(context, patient: p),
                     icon: const Icon(Icons.event_outlined),
                   )
@@ -88,7 +94,7 @@ class _PatientScreenState extends ConsumerState<PatientScreen> with SingleTicker
                     key: const Key('patient-book'),
                     onPressed: () => showBookingSheet(context, patient: p),
                     icon: const Icon(Icons.event_outlined),
-                    label: const Text('Book visit'),
+                    label: Text(tr.bookVisit),
                   ),
           const SizedBox(width: 12),
         ],
@@ -156,8 +162,8 @@ class _PatientHeader extends StatelessWidget {
               Text(
                 [
                   patient.code,
-                  if (age != null) '$age y',
-                  if (patient.gender != null) patient.gender!.name,
+                  if (age != null) tr.ageYears(age),
+                  if (patient.gender != null) genderLabel(patient.gender!),
                   '+91 ${patient.phone}',
                 ].join(' · '),
                 style: text.bodySmall,
@@ -172,9 +178,9 @@ class _PatientHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(switch (patient) {
-                    Patient(smsConsent: true) => 'Agreed to WhatsApp + SMS',
-                    Patient(whatsappConsent: true) => 'Agreed to WhatsApp',
-                    _ => 'No consent to messages',
+                    Patient(smsConsent: true) => tr.agreedToWhatsappSms,
+                    Patient(whatsappConsent: true) => tr.agreedToWhatsapp,
+                    _ => tr.noConsentToMessages,
                   }, style: text.bodySmall),
                 ],
               ),

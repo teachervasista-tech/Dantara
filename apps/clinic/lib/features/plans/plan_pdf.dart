@@ -21,7 +21,7 @@ Future<Uint8List> buildPlanPdf({
 }) {
   final doc = pw.Document(title: 'Treatment plan ${patient.fullName}', author: clinic.clinicName, theme: theme);
   String money(Money m) => pdfInr(m, theme);
-  final date = DateFormat('d MMM y');
+  final date = DateFormat('d MMM y', 'en_US');
   final shown = version.plan;
   final decided = decision == null ? null : applyDecision(shown, decision);
   final plan = decided ?? shown;
@@ -189,7 +189,7 @@ Future<Uint8List> buildPlanPdf({
                   if (signatureSvg != null) pw.SizedBox(width: 180, height: 60, child: pw.SvgImage(svg: signatureSvg)),
                   pw.Container(width: 180, height: 0.5, color: PdfColors.grey700),
                   pw.Text(
-                    '${decision.signedName ?? ''} · ${date.format(decision.at)} ${DateFormat('h:mm a').format(decision.at)}',
+                    '${decision.signedName ?? ''} · ${date.format(decision.at)} ${DateFormat('h:mm a', 'en_US').format(decision.at)}',
                     style: small,
                   ),
                 ],

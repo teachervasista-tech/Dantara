@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
 import '../../data/repository.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import '../patients/patient_picker.dart';
 
@@ -170,9 +171,9 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
       setState(() => _start = null);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$e Pick another time.'),
+          content: Text(tr.pickAnotherTime(trCore('$e'))),
           action: SnackBarAction(
-            label: 'Add to waitlist',
+            label: tr.addToWaitlist,
             onPressed: () async {
               await repo.addToWaitlist(patientId: patient.id, procedure: _procedure, note: _notes.text.trim());
               invalidateSchedule(ref);
@@ -217,7 +218,7 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _walkIn ? 'Walk-in' : (widget.recall != null ? 'Book recall' : 'Book appointment'),
+              _walkIn ? tr.walkIn : (widget.recall != null ? tr.bookRecall : tr.bookAppointment),
               style: text.titleLarge,
             ),
             const SizedBox(height: 12),
@@ -231,7 +232,7 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
                   subtitle: Text('${_patient!.code} · ${_patient!.phone}'),
                   trailing: widget.patient == null && widget.patientId == null
                       ? IconButton(
-                          tooltip: 'Change patient',
+                          tooltip: tr.changePatient,
                           icon: const Icon(Icons.close),
                           onPressed: () => setState(() => _patient = null),
                         )
@@ -247,9 +248,9 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
                     key: const Key('booking-procedure'),
                     initialValue: _procedure,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Procedure'),
+                    decoration: InputDecoration(labelText: tr.procedure),
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('Not decided')),
+                      DropdownMenuItem(value: null, child: Text(tr.notDecided)),
                       for (final p in procedures)
                         DropdownMenuItem(
                           value: p,
@@ -270,8 +271,8 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
                     key: ValueKey('booking-minutes-$_minutes'),
                     initialValue: _minutes,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Length'),
-                    items: [for (final m in durations) DropdownMenuItem(value: m, child: Text('$m min'))],
+                    decoration: InputDecoration(labelText: tr.length),
+                    items: [for (final m in durations) DropdownMenuItem(value: m, child: Text(tr.minutesCount(m)))],
                     onChanged: (m) => setState(() {
                       _minutes = m!;
                       _start = null;
@@ -288,7 +289,7 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
                     key: ValueKey('booking-chair-${_chair?.id}'),
                     initialValue: _chair,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Chair'),
+                    decoration: InputDecoration(labelText: tr.chair),
                     items: [for (final c in chairs) DropdownMenuItem(value: c, child: Text(c.name))],
                     onChanged: (c) => setState(() {
                       _chair = c;
@@ -301,7 +302,7 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
                   child: DropdownButtonFormField<StaffMember>(
                     initialValue: _dentist,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Dentist'),
+                    decoration: InputDecoration(labelText: tr.dentist),
                     items: [
                       for (final d in dentists)
                         DropdownMenuItem(
@@ -317,11 +318,11 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: Text('Time · ${DateFormat('EEE d MMM').format(_day)}', style: text.labelLarge)),
+                Expanded(child: Text(tr.time(DateFormat('EEE d MMM').format(_day)), style: text.labelLarge)),
                 if (!_walkIn)
                   TextButton.icon(
                     icon: const Icon(Icons.calendar_today, size: 16),
-                    label: const Text('Change day'),
+                    label: Text(tr.changeDay),
                     onPressed: () async {
                       final d = await showDatePicker(
                         context: context,
@@ -341,16 +342,17 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
             ),
             if (_walkIn && _start != null)
               Text(
-                '${_chair!.name} is free at ${timeFormat.format(_start!)}'
-                '${_start!.difference(_now).inMinutes > 0 ? ' (in ${_start!.difference(_now).inMinutes} min)' : ''}.',
+                _start!.difference(_now).inMinutes > 0
+                    ? tr.chairFreeAtIn(_chair!.name, timeFormat.format(_start!), _start!.difference(_now).inMinutes)
+                    : tr.chairFreeAt(_chair!.name, timeFormat.format(_start!)),
               ),
             if (slots.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   hours.isOpenOn(_day)
-                      ? 'No free slot in ${_chair?.name ?? 'this chair'} for $_minutes min.'
-                      : 'Clinic closed on this day.',
+                      ? tr.noFreeSlot(_chair?.name ?? tr.thisChair, _minutes)
+                      : tr.clinicClosedOnThisDay,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               )
@@ -376,7 +378,7 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _notes,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+              decoration: InputDecoration(labelText: tr.notesOptional),
             ),
             const SizedBox(height: 16),
             Row(
@@ -390,13 +392,13 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
                       invalidateSchedule(ref);
                       if (context.mounted) Navigator.pop(context);
                     },
-                    child: const Text('Add to waitlist'),
+                    child: Text(tr.addToWaitlist),
                   ),
                 const Spacer(),
                 FilledButton(
                   key: const Key('booking-save'),
                   onPressed: _saving || _patient == null || _start == null || _chair == null ? null : _save,
-                  child: Text(_walkIn ? 'Check in' : 'Book'),
+                  child: Text(_walkIn ? tr.checkIn : tr.book),
                 ),
               ],
             ),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/file_source.dart';
 import '../../data/printing.dart';
+import '../../l10n/l10n.dart';
 import 'formatting.dart';
 import 'pdf_view.dart';
 
@@ -58,13 +59,13 @@ class _DocumentPreviewScreenState extends ConsumerState<DocumentPreviewScreen> {
       key: const Key('preview-save'),
       onPressed: bytes == null ? null : () => saveFile(context, ref, bytes, '${widget.name}.pdf', 'application/pdf'),
       icon: const Icon(Icons.download_outlined),
-      label: const Text('Save'),
+      label: Text(tr.save),
     );
     final print = FilledButton.icon(
       key: const Key('preview-print'),
       onPressed: bytes == null ? null : () => printFile(context, ref, bytes, widget.name),
       icon: const Icon(Icons.print_outlined),
-      label: const Text('Print'),
+      label: Text(tr.print),
     );
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -98,11 +99,11 @@ Future<void> saveFile(BuildContext context, WidgetRef ref, Uint8List bytes, Stri
   final messenger = ScaffoldMessenger.of(context);
   try {
     if (await ref.read(saveFileProvider)(bytes, name, mimeType)) {
-      messenger.showSnackBar(SnackBar(content: Text('Saved ${safeFileName(name)}')));
+      messenger.showSnackBar(SnackBar(content: Text(tr.saved(safeFileName(name)))));
     }
   } catch (e) {
     debugPrint('Saving failed: $e');
-    messenger.showSnackBar(const SnackBar(content: Text('The file could not be saved. Try again.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr.theFileCouldNotBeSaved)));
   }
 }
 
@@ -112,8 +113,6 @@ Future<void> printFile(BuildContext context, WidgetRef ref, Uint8List bytes, Str
     await ref.read(printPdfProvider)(bytes, name);
   } catch (e) {
     debugPrint('Printing failed: $e');
-    messenger.showSnackBar(
-      const SnackBar(content: Text('The printer could not be opened. Save the file and print it from there.')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(tr.thePrinterCouldNotBeOpened)));
   }
 }

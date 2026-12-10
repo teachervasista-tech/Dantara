@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 
 /// End-of-day close: what each payment method should hold, the cash counted
@@ -31,13 +32,13 @@ class _CashUpScreenState extends ConsumerState<CashUpScreen> {
 
   Future<void> _close(DateTime day, CashUp expected) async {
     final counted = parseRupees(_counted.text);
-    if (counted == null || counted.isNegative) return setState(() => _error = 'Enter the cash counted in the drawer');
+    if (counted == null || counted.isNegative) return setState(() => _error = tr.enterTheCashCountedInThe);
     final variance = counted - expected.expectedCash;
     if (!variance.isZero && _note.text.trim().isEmpty) {
       return setState(
-        () => _error =
-            'The count is ${variance.isNegative ? 'short' : 'over'} by ${inr(Money(variance.paise.abs()))}. '
-            'Add a note saying why before closing.',
+        () => _error = variance.isNegative
+            ? tr.cashCountShort(inr(Money(variance.paise.abs())))
+            : tr.cashCountOver(inr(Money(variance.paise.abs()))),
       );
     }
     setState(() {
@@ -49,9 +50,9 @@ class _CashUpScreenState extends ConsumerState<CashUpScreen> {
       ref.invalidate(dayTakingsProvider(day));
       invalidatePayments(ref, null);
     } on ArgumentError catch (e) {
-      _error = '${e.message}';
+      _error = trCore('${e.message}');
     } on StateError catch (e) {
-      _error = e.message;
+      _error = trCore(e.message);
     }
     if (mounted) setState(() => _closing = false);
   }
@@ -65,7 +66,7 @@ class _CashUpScreenState extends ConsumerState<CashUpScreen> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cash-up'),
+        title: Text(tr.cashUp),
         actions: [
           TextButton.icon(
             onPressed: () async {
@@ -90,7 +91,7 @@ class _CashUpScreenState extends ConsumerState<CashUpScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              closed == null ? 'Collections so far' : 'Closed at ${DateFormat('h:mm a').format(closed.closedAt!)}',
+              closed == null ? tr.collectionsSoFar : tr.closedAt(DateFormat('h:mm a').format(closed.closedAt!)),
               style: text.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -105,10 +106,10 @@ class _CashUpScreenState extends ConsumerState<CashUpScreen> {
                         title: Text(methodLabel(m)),
                         trailing: Text(inr(shown.expected[m]!), key: ValueKey('cash-up-${m.name}')),
                       ),
-                  if (shown.expected.isEmpty) const ListTile(dense: true, title: Text('Nothing received on this day')),
+                  if (shown.expected.isEmpty) ListTile(dense: true, title: Text(tr.nothingReceivedOnThisDay)),
                   const Divider(height: 1),
                   ListTile(
-                    title: const Text('Total'),
+                    title: Text(tr.total),
                     trailing: Text(inr(shown.total), key: const Key('cash-up-total'), style: text.titleMedium),
                   ),
                 ],
@@ -116,44 +117,43 @@ class _CashUpScreenState extends ConsumerState<CashUpScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              '${t.payments.length} payments${t.refunds.isEmpty ? '' : ', ${t.refunds.length} refunds'}. '
-              'Card, UPI and payment-link totals are checked against the bank and Razorpay settlements; only cash is '
-              'counted here.',
+              '${t.refunds.isEmpty ? tr.paymentCount(t.payments.length) : tr.paymentAndRefundCount(t.payments.length, t.refunds.length)} '
+              '${tr.onlyCashIsCountedHere}',
               style: text.bodySmall,
             ),
             const SizedBox(height: 24),
             if (closed != null) ...[
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Cash counted'),
+                title: Text(tr.cashCounted),
                 trailing: Text(inr(closed.countedCash!), style: text.titleMedium),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Difference'),
+                title: Text(tr.difference),
                 trailing: Text(
-                  closed.variance!.isZero ? 'None' : inr(closed.variance!),
+                  closed.variance!.isZero ? tr.none : inr(closed.variance!),
                   key: const Key('cash-up-variance'),
                   style: text.titleMedium?.copyWith(
                     color: closed.variance!.isZero ? null : Theme.of(context).colorScheme.error,
                   ),
                 ),
               ),
-              if (closed.note != null) Text('Note: ${closed.note}'),
+              if (closed.note != null) Text(tr.note(closed.note!)),
             ] else ...[
-              Text('Expected cash in the drawer: ${inr(computed.expectedCash)}', style: text.titleSmall),
+              Text(tr.expectedCashInTheDrawer(inr(computed.expectedCash)), style: text.titleSmall),
               const SizedBox(height: 8),
               TextField(
                 key: const Key('cash-counted'),
                 controller: _counted,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Cash counted (₹)', prefixText: '₹ '),
+                decoration: InputDecoration(labelText: tr.cashCountedRupees, prefixText: '₹ '),
               ),
               const SizedBox(height: 8),
               TextField(
                 key: const Key('cash-note'),
                 controller: _note,
-                decoration: const InputDecoration(labelText: 'Note (needed if the count does not match)'),
+                decoration: InputDecoration(labelText: tr.noteNeededIfTheCountDoes),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
@@ -164,7 +164,7 @@ class _CashUpScreenState extends ConsumerState<CashUpScreen> {
                 key: const Key('close-day'),
                 onPressed: _closing ? null : () => _close(day, computed),
                 icon: const Icon(Icons.lock_outline),
-                label: const Text('Close the day'),
+                label: Text(tr.closeTheDay),
               ),
             ],
           ],

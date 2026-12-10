@@ -7,11 +7,13 @@ import 'config.dart';
 import 'data/demo_repository.dart';
 import 'data/providers.dart';
 import 'features/auth/auth_gate.dart';
+import 'l10n/l10n.dart';
 import 'router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installErrorHandlers();
+  await loadAppLanguage();
   if (AppConfig.demoMode) {
     runApp(
       ProviderScope(overrides: [repositoryProvider.overrideWithValue(DemoRepository())], child: const DantaraApp()),
@@ -26,12 +28,17 @@ Future<void> main() async {
 class _GatedApp extends StatelessWidget {
   const _GatedApp();
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Dantara',
-    theme: DantaraTheme.light(),
-    darkTheme: DantaraTheme.dark(),
-    debugShowCheckedModeBanner: false,
-    home: const AuthGate(child: DantaraApp()),
+  Widget build(BuildContext context) => LanguageScope(
+    builder: (context, locale) => MaterialApp(
+      title: 'Dantara',
+      locale: locale,
+      localizationsDelegates: L10n.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
+      theme: DantaraTheme.light(),
+      darkTheme: DantaraTheme.dark(),
+      debugShowCheckedModeBanner: false,
+      home: const AuthGate(child: DantaraApp()),
+    ),
   );
 }
 
@@ -45,11 +52,16 @@ class _DantaraAppState extends State<DantaraApp> {
   final _router = buildRouter();
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'Dantara',
-    theme: DantaraTheme.light(),
-    darkTheme: DantaraTheme.dark(),
-    debugShowCheckedModeBanner: false,
-    routerConfig: _router,
+  Widget build(BuildContext context) => LanguageScope(
+    builder: (context, locale) => MaterialApp.router(
+      title: 'Dantara',
+      locale: locale,
+      localizationsDelegates: L10n.localizationsDelegates,
+      supportedLocales: L10n.supportedLocales,
+      theme: DantaraTheme.light(),
+      darkTheme: DantaraTheme.dark(),
+      debugShowCheckedModeBanner: false,
+      routerConfig: _router,
+    ),
   );
 }

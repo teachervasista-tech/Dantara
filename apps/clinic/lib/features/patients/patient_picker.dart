@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/consent_texts.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
+import '../../l10n/l10n.dart';
 import 'patient_language.dart';
 import 'register_patient_screen.dart' show normalizeIndianMobile;
 
@@ -31,7 +32,7 @@ class _PatientPickerState extends ConsumerState<PatientPicker> {
               child: TextField(
                 key: const Key('picker-search'),
                 autofocus: true,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Name or mobile'),
+                decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr.nameOrMobile),
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),
@@ -39,7 +40,7 @@ class _PatientPickerState extends ConsumerState<PatientPicker> {
             TextButton.icon(
               key: const Key('picker-new'),
               icon: const Icon(Icons.person_add_alt),
-              label: const Text('New'),
+              label: Text(tr.newLabel),
               onPressed: () async {
                 final p = await showDialog<Patient>(
                   context: context,
@@ -53,7 +54,7 @@ class _PatientPickerState extends ConsumerState<PatientPicker> {
         if (results != null)
           ...switch (results) {
             AsyncData(:final value) when value.isEmpty => [
-              const Padding(padding: EdgeInsets.all(12), child: Text('No match. Use "New" to register.')),
+              Padding(padding: EdgeInsets.all(12), child: Text(tr.noMatchUseNewToRegister)),
             ],
             AsyncData(:final value) => [
               for (final p in value.take(6))
@@ -99,7 +100,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('New patient'),
+    title: Text(tr.newPatient),
     content: SizedBox(
       width: 420,
       child: Form(
@@ -114,8 +115,8 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                 key: const Key('quick-phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Mobile', prefixText: '+91 '),
-                validator: (v) => normalizeIndianMobile(v!) == null ? '10-digit mobile' : null,
+                decoration: InputDecoration(labelText: tr.mobile, prefixText: '+91 '),
+                validator: (v) => normalizeIndianMobile(v!) == null ? tr.n10DigitMobile : null,
               ),
               const SizedBox(height: 12),
               PatientLanguageField(
@@ -133,7 +134,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: _dataConsent,
                 onChanged: (v) => setState(() => _dataConsent = v!),
-                title: const Text('Patient consents to data processing'),
+                title: Text(tr.patientConsentsToDataProcessing),
                 subtitle: Text(
                   ConsentTexts.text('data_processing', registrationConsentVersions(_language).data),
                   style: Theme.of(context).textTheme.bodySmall,
@@ -143,7 +144,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: _whatsapp,
                 onChanged: (v) => setState(() => _whatsapp = v!),
-                title: const Text('WhatsApp or SMS messages'),
+                title: Text(tr.whatsappOrSmsMessages),
                 subtitle: Text(
                   ConsentTexts.text('whatsapp_messages', registrationConsentVersions(_language).messages),
                   style: Theme.of(context).textTheme.bodySmall,
@@ -155,7 +156,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
       FilledButton(
         key: const Key('quick-save'),
         onPressed: _busy || !_dataConsent
@@ -186,7 +187,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                   if (mounted) setState(() => _busy = false);
                 }
               },
-        child: const Text('Register'),
+        child: Text(tr.register),
       ),
     ],
   );

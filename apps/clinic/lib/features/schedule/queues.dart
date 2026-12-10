@@ -5,12 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../billing/payment_dialogs.dart' show sendOnWhatsApp;
 import '../common/formatting.dart';
 import '../patients/patient_picker.dart';
 import 'booking_sheet.dart';
 
-final _short = DateFormat('d MMM');
+DateFormat get _short => DateFormat('d MMM');
 
 /// Patients waiting for an earlier or suitable slot.
 class WaitlistTab extends ConsumerWidget {
@@ -20,7 +21,7 @@ class WaitlistTab extends ConsumerWidget {
     final patient = await showDialog<Patient>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add to waitlist'),
+        title: Text(tr.addToWaitlist),
         content: SizedBox(width: 420, child: PatientPicker(onSelected: (p) => Navigator.pop(ctx, p))),
       ),
     );
@@ -32,11 +33,11 @@ class WaitlistTab extends ConsumerWidget {
         title: Text(patient.fullName),
         content: TextField(
           controller: note,
-          decoration: const InputDecoration(labelText: 'Preference (e.g. evenings, Saturday)'),
+          decoration: InputDecoration(labelText: tr.preferenceEGEveningsSaturday),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.add)),
         ],
       ),
     );
@@ -54,15 +55,15 @@ class WaitlistTab extends ConsumerWidget {
         heroTag: 'waitlist-add',
         onPressed: () => _add(context, ref),
         icon: const Icon(Icons.playlist_add),
-        label: const Text('Add'),
+        label: Text(tr.add),
       ),
       body: asyncView(
         entries,
         (list) => list.isEmpty
-            ? const EmptyState(
+            ? EmptyState(
                 icon: Icons.playlist_add_check,
-                title: 'Nobody is waiting.',
-                message: 'Add patients who want an earlier slot, then book them when one opens.',
+                title: tr.nobodyIsWaiting,
+                message: tr.addPatientsWhoWantAnEarlier,
               )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
@@ -75,14 +76,14 @@ class WaitlistTab extends ConsumerWidget {
                           [
                             if (w.procedureName != null) w.procedureName!,
                             if (w.note?.isNotEmpty == true) w.note!,
-                            'since ${_short.format(w.createdAt)}',
+                            tr.since(_short.format(w.createdAt)),
                           ].join(' · '),
                         ),
                         trailing: Wrap(
                           spacing: 4,
                           children: [
                             IconButton(
-                              tooltip: 'Remove',
+                              tooltip: tr.remove,
                               icon: const Icon(Icons.close),
                               onPressed: () async {
                                 await ref.read(repositoryProvider).resolveWaitlist(w.id);
@@ -91,7 +92,7 @@ class WaitlistTab extends ConsumerWidget {
                             ),
                             FilledButton.tonal(
                               onPressed: () => showBookingSheet(context, waitlistEntry: w),
-                              child: const Text('Book'),
+                              child: Text(tr.book),
                             ),
                           ],
                         ),
@@ -114,14 +115,14 @@ class RecallsTab extends ConsumerWidget {
     final today = ref.watch(clockProvider)();
     return asyncView(recalls, (list) {
       final open = list.where((r) => r.isOpen).toList();
-      if (open.isEmpty) return const EmptyState(icon: Icons.notifications_none, title: 'No recalls due.');
+      if (open.isEmpty) return EmptyState(icon: Icons.notifications_none, title: tr.noRecallsDue);
       final groups = {
         for (final b in RecallBucket.values) b: open.where((r) => recallBucket(r.dueDate, today) == b).toList(),
       };
-      const titles = {
-        RecallBucket.overdue: 'Overdue',
-        RecallBucket.thisWeek: 'Due this week',
-        RecallBucket.later: 'Later',
+      final titles = {
+        RecallBucket.overdue: tr.overdue,
+        RecallBucket.thisWeek: tr.dueThisWeek,
+        RecallBucket.later: tr.later,
       };
       return ListView(
         padding: const EdgeInsets.all(16),
@@ -139,11 +140,7 @@ class RecallsTab extends ConsumerWidget {
               for (final r in items) _RecallTile(recall: r, today: today),
             ],
           const SizedBox(height: 8),
-          Text(
-            'Patients who agreed to WhatsApp get a recall message automatically a week before the due date. '
-            'Send one now, or call and mark them contacted.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          Text(tr.patientsWhoAgreedToWhatsappGet, style: Theme.of(context).textTheme.bodySmall),
         ],
       );
     });
@@ -159,7 +156,7 @@ class _RecallTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final r = recall;
     final days = dateOnly(r.dueDate).difference(dateOnly(today)).inDays;
-    final when = days < 0 ? '${-days} days overdue' : (days == 0 ? 'due today' : 'due in $days days');
+    final when = days < 0 ? tr.daysOverdue(-days) : (days == 0 ? tr.dueToday : tr.dueInDays(days));
     Future<void> set(RecallStatus s) async {
       await ref.read(repositoryProvider).setRecallStatus(r.id, s);
       invalidateSchedule(ref);
@@ -171,7 +168,7 @@ class _RecallTile extends ConsumerWidget {
         ref,
         patientId: r.patientId,
         kind: MessageKind.recall,
-        what: 'Recall',
+        what: tr.recall,
         relatedType: 'recall',
         relatedId: r.id,
         vars: {'reason': r.reason},
@@ -184,7 +181,7 @@ class _RecallTile extends ConsumerWidget {
         title: Text(r.patientName),
         subtitle: Text([r.reason, when, if (r.patientPhone != null) r.patientPhone!].join(' · ')),
         leading: r.status == RecallStatus.messaged
-            ? const Tooltip(message: 'Contacted', child: Icon(Icons.mark_chat_read_outlined))
+            ? Tooltip(message: tr.contacted, child: Icon(Icons.mark_chat_read_outlined))
             : const Icon(Icons.notifications_active_outlined),
         trailing: Wrap(
           spacing: 4,
@@ -193,23 +190,23 @@ class _RecallTile extends ConsumerWidget {
             if (r.status == RecallStatus.due)
               IconButton(
                 key: ValueKey('recall-whatsapp-${r.id}'),
-                tooltip: 'Send on WhatsApp',
+                tooltip: tr.sendOnWhatsapp,
                 onPressed: whatsApp,
                 icon: const Icon(Icons.chat_outlined),
               ),
             PopupMenuButton<RecallStatus>(
-              tooltip: 'More',
+              tooltip: tr.more,
               onSelected: set,
               itemBuilder: (_) => [
                 if (r.status == RecallStatus.due)
-                  const PopupMenuItem(value: RecallStatus.messaged, child: Text('Mark contacted')),
-                const PopupMenuItem(value: RecallStatus.dismissed, child: Text('Dismiss')),
+                  PopupMenuItem(value: RecallStatus.messaged, child: Text(tr.markContacted)),
+                PopupMenuItem(value: RecallStatus.dismissed, child: Text(tr.dismiss)),
               ],
             ),
             FilledButton.tonal(
               key: ValueKey('recall-book-${r.id}'),
               onPressed: () => showBookingSheet(context, recall: r, day: today),
-              child: const Text('Book'),
+              child: Text(tr.book),
             ),
           ],
         ),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import '../common/page.dart';
 import '../patients/patient_screen.dart';
@@ -13,8 +14,8 @@ import 'invoice_composer.dart';
 import 'payment_dialogs.dart';
 import 'receipt_pdf.dart';
 
-final _date = DateFormat('d MMM y');
-final _dateTime = DateFormat('d MMM, h:mm a');
+DateFormat get _date => DateFormat('d MMM y');
+DateFormat get _dateTime => DateFormat('d MMM, h:mm a');
 
 /// The branch's invoices with what is still owed, and today's collections.
 class BillingScreen extends ConsumerStatefulWidget {
@@ -40,28 +41,28 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     }
 
     return PageScaffold(
-      title: 'Billing',
+      title: tr.billing,
       actions: [
-        IconButton(tooltip: 'Refresh', onPressed: refresh, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: tr.refresh, onPressed: refresh, icon: const Icon(Icons.refresh)),
         TextButton.icon(
           key: const Key('open-cash-up'),
           onPressed: () => context.go('/billing/cash-up'),
           icon: const Icon(Icons.point_of_sale_outlined),
-          label: const Text('Cash-up'),
+          label: Text(tr.cashUp),
         ),
       ],
       primary: PageAction(
         key: const Key('new-invoice'),
         onPressed: () => context.go('/billing/new'),
         icon: Icons.add,
-        label: 'New invoice',
+        label: tr.newInvoice,
       ),
       body: asyncView(balances, (list) {
         if (list.isEmpty) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.receipt_long_outlined,
-            title: 'No invoices yet',
-            message: 'Bill completed treatment from a patient\'s plan, or start a new invoice.',
+            title: tr.noInvoicesYet,
+            message: tr.billCompletedTreatmentFromAPatients,
           );
         }
         final shown = list
@@ -87,20 +88,20 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               children: [
                 StatTile(
                   key: const Key('branch-outstanding'),
-                  label: 'Outstanding',
+                  label: tr.outstanding,
                   value: inr(owed),
                   icon: Icons.hourglass_top,
                   tone: StatusTone.waiting,
                 ),
                 if (collected != null)
                   StatTile(
-                    label: 'Collected today',
+                    label: tr.collectedToday,
                     value: inr(collected),
                     icon: Icons.payments_outlined,
                     tone: StatusTone.success,
                   ),
                 StatTile(
-                  label: 'Billed',
+                  label: tr.billed,
                   value: inr(total),
                   icon: Icons.receipt_long_outlined,
                   tone: StatusTone.neutral,
@@ -111,7 +112,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             Wrap(
               spacing: 8,
               children: [
-                for (final (s, label) in [(_Show.all, 'All'), (_Show.due, 'Due'), (_Show.paid, 'Paid')])
+                for (final (s, label) in [(_Show.all, tr.all), (_Show.due, tr.due), (_Show.paid, tr.paid)])
                   ChoiceChip(
                     key: ValueKey('billing-${s.name}'),
                     label: Text(label),
@@ -125,7 +126,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 padding: const EdgeInsets.only(top: 32),
                 child: EmptyState(
                   icon: Icons.check_circle_outline,
-                  title: _show == _Show.due ? 'Nothing is due' : 'No paid invoices yet',
+                  title: _show == _Show.due ? tr.nothingIsDue : tr.noPaidInvoicesYet,
                 ),
               ),
             for (final b in shown) InvoiceTile(invoice: b.invoice, balance: b, showPatient: true),
@@ -150,9 +151,9 @@ class _MainOrQuiet extends StatelessWidget {
 }
 
 String _stateLabel(InvoiceBalance b) => switch (b.state) {
-  InvoicePaymentState.paid => 'Paid',
-  InvoicePaymentState.partlyPaid => '${inr(b.outstanding)} due',
-  InvoicePaymentState.unpaid => 'Unpaid',
+  InvoicePaymentState.paid => tr.paid,
+  InvoicePaymentState.partlyPaid => tr.amountDue(inr(b.outstanding)),
+  InvoicePaymentState.unpaid => tr.unpaid,
 };
 
 class InvoiceTile extends ConsumerWidget {
@@ -186,9 +187,9 @@ class InvoiceTile extends ConsumerWidget {
           [
             if (showPatient) invoice.number,
             _date.format(invoice.date),
-            '${invoice.lines.length} ${invoice.lines.length == 1 ? 'item' : 'items'}',
+            tr.itemCount(invoice.lines.length),
             if (invoice.hasTaxableLines) 'GST ${inr(invoice.totalTax)}',
-            if (b != null && !b.credited.isZero) 'credited ${inr(b.credited)}',
+            if (b != null && !b.credited.isZero) tr.credited(inr(b.credited)),
           ].join(' · '),
         ),
         trailing: Row(
@@ -210,7 +211,7 @@ class InvoiceTile extends ConsumerWidget {
             if (actions && b != null)
               PopupMenuButton<String>(
                 key: ValueKey('invoice-menu-${invoice.number}'),
-                tooltip: 'Invoice actions',
+                tooltip: tr.invoiceActions,
                 onSelected: (v) async {
                   final balances = ref.read(balancesProvider(invoice.patientId)).value ?? [b];
                   switch (v) {
@@ -226,16 +227,16 @@ class InvoiceTile extends ConsumerWidget {
                 },
                 itemBuilder: (_) => [
                   if (!b.outstanding.isZero) ...[
-                    const PopupMenuItem(value: 'pay', child: Text('Record payment')),
-                    const PopupMenuItem(value: 'link', child: Text('Payment link / QR')),
+                    PopupMenuItem(value: 'pay', child: Text(tr.recordPayment)),
+                    PopupMenuItem(value: 'link', child: Text(tr.paymentLinkQr)),
                   ],
-                  const PopupMenuItem(value: 'credit', child: Text('Credit note')),
-                  const PopupMenuItem(value: 'print', child: Text('Print invoice')),
+                  PopupMenuItem(value: 'credit', child: Text(tr.creditNote)),
+                  PopupMenuItem(value: 'print', child: Text(tr.printInvoice)),
                 ],
               )
             else
               IconButton(
-                tooltip: 'Print',
+                tooltip: tr.print,
                 onPressed: () => previewInvoice(context, ref, invoice),
                 icon: const Icon(Icons.print_outlined),
               ),
@@ -276,11 +277,11 @@ class PatientBillingTab extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                owed.isZero ? 'Nothing due' : '${inr(owed)} due',
+                owed.isZero ? tr.nothingDue : tr.amountDue(inr(owed)),
                 key: const Key('patient-due'),
                 style: text.headlineSmall?.copyWith(color: owed.isZero ? null : Theme.of(context).colorScheme.error),
               ),
-              if (!advance.isZero) Text('Advance held ${inr(advance)}', style: text.bodyMedium),
+              if (!advance.isZero) Text(tr.advanceHeld(inr(advance)), style: text.bodyMedium),
               // The solid button is the likely next step: take what is owed,
               // or else bill what was done.
               _MainOrQuiet(
@@ -288,35 +289,35 @@ class PatientBillingTab extends ConsumerWidget {
                 main: !owed.isZero,
                 onPressed: () => showRecordPayment(context, patientId: patientId, balances: list),
                 icon: Icons.payments_outlined,
-                label: 'Record payment',
+                label: tr.recordPayment,
               ),
               _MainOrQuiet(
                 key: const Key('patient-new-invoice'),
                 main: owed.isZero,
                 onPressed: () => context.push('/patients/$patientId/invoice'),
                 icon: Icons.add,
-                label: 'New invoice',
+                label: tr.newInvoice,
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            ready.isEmpty ? 'No completed treatment waiting to be billed.' : '${ready.length} done, not yet billed',
+            ready.isEmpty ? tr.noCompletedTreatmentWaitingToBe : tr.doneNotYetBilled(ready.length),
             style: text.titleSmall,
           ),
           for (final i in ready) Text('• ${i.displayName}'),
           const Divider(height: 32),
-          Text(list.isEmpty ? 'No invoices yet.' : 'Invoices', style: text.titleSmall),
+          Text(list.isEmpty ? tr.noInvoicesYetSentence : tr.invoices, style: text.titleSmall),
           for (final b in list) InvoiceTile(invoice: b.invoice, balance: b, actions: true),
           if (payments.isNotEmpty) ...[
             const SizedBox(height: 24),
-            Text('Payments', style: text.titleSmall),
+            Text(tr.payments, style: text.titleSmall),
             for (final p in payments)
               _PaymentTile(payment: p, invoices: {for (final b in list) b.invoice.id: b.invoice}),
           ],
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 24),
-            Text('Credit notes', style: text.titleSmall),
+            Text(tr.creditNotes, style: text.titleSmall),
             for (final c in notes)
               ListTile(
                 dense: true,
@@ -339,11 +340,11 @@ class _PaymentTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = payment;
-    final towards = p.invoiceId == null ? 'Advance' : (invoices[p.invoiceId]?.number ?? 'Invoice');
+    final towards = p.invoiceId == null ? tr.advance : (invoices[p.invoiceId]?.number ?? tr.invoice);
     final status = switch (p.status) {
-      PaymentStatus.pending => 'Link sent, not paid yet',
-      PaymentStatus.failed => 'Link cancelled or expired',
-      PaymentStatus.captured => p.refunded.isZero ? null : 'Refunded ${inr(p.refunded)}',
+      PaymentStatus.pending => tr.linkSentNotPaidYet,
+      PaymentStatus.failed => tr.linkCancelledOrExpired,
+      PaymentStatus.captured => p.refunded.isZero ? null : tr.refunded(inr(p.refunded)),
     };
     return Card(
       margin: const EdgeInsets.only(top: 8),
@@ -356,11 +357,16 @@ class _PaymentTile extends ConsumerWidget {
         }),
         title: Text('${inr(p.amount)} · ${methodLabel(p.method)}'),
         subtitle: Text(
-          [_dateTime.format(p.receivedAt), towards, if (p.reference != null) 'ref ${p.reference}', ?status].join(' · '),
+          [
+            _dateTime.format(p.receivedAt),
+            towards,
+            if (p.reference != null) tr.paymentReference(p.reference!),
+            ?status,
+          ].join(' · '),
         ),
         trailing: PopupMenuButton<String>(
           key: ValueKey('payment-menu-${p.id}'),
-          tooltip: 'Payment actions',
+          tooltip: tr.paymentActions,
           onSelected: (v) async {
             switch (v) {
               case 'receipt':
@@ -375,7 +381,7 @@ class _PaymentTile extends ConsumerWidget {
                   await showDialog<void>(
                     context: context,
                     builder: (_) => AlertDialog(
-                      title: Text('Scan to pay ${inr(p.amount)}'),
+                      title: Text(tr.scanToPay(inr(p.amount))),
                       content: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -384,7 +390,7 @@ class _PaymentTile extends ConsumerWidget {
                           SelectableText(p.paymentUrl!),
                         ],
                       ),
-                      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+                      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.close))],
                     ),
                   );
                 }
@@ -394,7 +400,7 @@ class _PaymentTile extends ConsumerWidget {
                   ref,
                   patientId: p.patientId,
                   kind: MessageKind.paymentLink,
-                  what: 'Payment link',
+                  what: tr.paymentLink,
                   relatedType: 'payment',
                   relatedId: p.id,
                   vars: {'link': p.paymentUrl!, 'amount': inr(p.amount)},
@@ -412,13 +418,13 @@ class _PaymentTile extends ConsumerWidget {
           },
           itemBuilder: (_) => [
             if (p.isCaptured) ...[
-              const PopupMenuItem(value: 'receipt', child: Text('Print receipt')),
-              if (!p.refundable.isZero) const PopupMenuItem(value: 'refund', child: Text('Refund')),
+              PopupMenuItem(value: 'receipt', child: Text(tr.printReceipt)),
+              if (!p.refundable.isZero) PopupMenuItem(value: 'refund', child: Text(tr.refund)),
             ],
             if (p.status == PaymentStatus.pending && p.paymentUrl != null) ...[
-              const PopupMenuItem(value: 'show-link', child: Text('Show QR')),
-              const PopupMenuItem(value: 'resend', child: Text('Send again on WhatsApp')),
-              const PopupMenuItem(value: 'cancel', child: Text('Cancel link')),
+              PopupMenuItem(value: 'show-link', child: Text(tr.showQr)),
+              PopupMenuItem(value: 'resend', child: Text(tr.sendAgainOnWhatsapp)),
+              PopupMenuItem(value: 'cancel', child: Text(tr.cancelLink)),
             ],
           ],
         ),
