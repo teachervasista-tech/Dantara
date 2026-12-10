@@ -1,0 +1,91 @@
+%PDF-1.4
+1 0 obj
+<</Type/Catalog/Pages 2 0 R>>
+endobj
+2 0 obj
+<</Type/Pages/Kids[5 0 R 6 0 R]/Count 2>>
+endobj
+3 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>
+endobj
+4 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold>>
+endobj
+5 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</R 3 0 R/B 4 0 R>>>>/Contents 7 0 R>>
+endobj
+6 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</R 3 0 R/B 4 0 R>>>>/Contents 8 0 R>>
+endobj
+7 0 obj
+<</Length 1026>>stream
+q .9 g BT /B 92 Tf .707 .707 -.707 .707 190 250 Tm (SAMPLE) Tj ET Q
+.1 g .6 G
+BT /B 18 Tf 50 782 Td (Sample Pathology Laboratory) Tj ET
+BT /R 10 Tf 50 764 Td (Made-up report for the Dantara demo. Not a medical record.) Tj ET
+50 752 m 545 752 l S
+BT /R 10 Tf 50 732 Td (Patient: Asha Rao) Tj ET
+BT /R 10 Tf 460 732 Td (Page 1 of 2) Tj ET
+BT /B 13 Tf 50 692 Td (Complete blood count) Tj ET
+BT /B 10 Tf 50 668 Td (Test) Tj ET
+BT /B 10 Tf 260 668 Td (Result) Tj ET
+BT /B 10 Tf 390 668 Td (Usual range) Tj ET
+50 662 m 545 662 l S
+BT /R 11 Tf 50 644 Td (Haemoglobin) Tj ET
+BT /R 11 Tf 260 644 Td (12.8 g/dL) Tj ET
+BT /R 11 Tf 390 644 Td (12.0 - 15.0) Tj ET
+BT /R 11 Tf 50 620 Td (White cell count) Tj ET
+BT /R 11 Tf 260 620 Td (7,200 /uL) Tj ET
+BT /R 11 Tf 390 620 Td (4,000 - 11,000) Tj ET
+BT /R 11 Tf 50 596 Td (Platelets) Tj ET
+BT /R 11 Tf 260 596 Td (2.6 lakh/uL) Tj ET
+BT /R 11 Tf 390 596 Td (1.5 - 4.1) Tj ET
+BT /R 11 Tf 50 572 Td (Haematocrit) Tj ET
+BT /R 11 Tf 260 572 Td (38 %) Tj ET
+BT /R 11 Tf 390 572 Td (36 - 46) Tj ET
+endstream
+endobj
+8 0 obj
+<</Length 1072>>stream
+q .9 g BT /B 92 Tf .707 .707 -.707 .707 190 250 Tm (SAMPLE) Tj ET Q
+.1 g .6 G
+BT /B 18 Tf 50 782 Td (Sample Pathology Laboratory) Tj ET
+BT /R 10 Tf 50 764 Td (Made-up report for the Dantara demo. Not a medical record.) Tj ET
+50 752 m 545 752 l S
+BT /R 10 Tf 50 732 Td (Patient: Asha Rao) Tj ET
+BT /R 10 Tf 460 732 Td (Page 2 of 2) Tj ET
+BT /B 13 Tf 50 692 Td (Bleeding and sugar) Tj ET
+BT /B 10 Tf 50 668 Td (Test) Tj ET
+BT /B 10 Tf 260 668 Td (Result) Tj ET
+BT /B 10 Tf 390 668 Td (Usual range) Tj ET
+50 662 m 545 662 l S
+BT /R 11 Tf 50 644 Td (Bleeding time) Tj ET
+BT /R 11 Tf 260 644 Td (3 min) Tj ET
+BT /R 11 Tf 390 644 Td (2 - 7) Tj ET
+BT /R 11 Tf 50 620 Td (Clotting time) Tj ET
+BT /R 11 Tf 260 620 Td (6 min) Tj ET
+BT /R 11 Tf 390 620 Td (4 - 9) Tj ET
+BT /R 11 Tf 50 596 Td (INR) Tj ET
+BT /R 11 Tf 260 596 Td (1.0) Tj ET
+BT /R 11 Tf 390 596 Td (0.8 - 1.2) Tj ET
+BT /R 11 Tf 50 572 Td (Fasting glucose) Tj ET
+BT /R 11 Tf 260 572 Td (94 mg/dL) Tj ET
+BT /R 11 Tf 390 572 Td (70 - 100) Tj ET
+BT /R 11 Tf 50 532 Td (Comment: sample values within the usual range.) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000054 00000 n 
+0000000111 00000 n 
+0000000174 00000 n 
+0000000242 00000 n 
+0000000361 00000 n 
+0000000480 00000 n 
+0000001554 00000 n 
+trailer<</Size 9/Root 1 0 R>>
+startxref
+2674
+%%EOF

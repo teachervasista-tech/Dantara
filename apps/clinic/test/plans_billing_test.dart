@@ -1,4 +1,5 @@
 import 'package:dantara_clinic/data/demo_repository.dart';
+import 'package:dantara_clinic/data/pdf_pages.dart';
 import 'package:dantara_clinic/data/printing.dart';
 import 'package:dantara_clinic/data/providers.dart';
 import 'package:dantara_ui/pdf.dart';
@@ -11,6 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
+
+import 'fakes.dart';
 
 final now = DateTime(2026, 12, 8, 10, 40);
 final validGstin = '29ABCDE1234F1Z${gstinCheckChar('29ABCDE1234F1Z')}';
@@ -32,6 +35,7 @@ Future<Harness> pumpApp(WidgetTester tester, {Size size = const Size(1280, 1600)
       repositoryProvider.overrideWithValue(h.repo),
       clockProvider.overrideWithValue(() => now),
       printPdfProvider.overrideWithValue((bytes, name) async => h.printed.add((name, bytes))),
+      openPdfProvider.overrideWithValue(openFakePdf),
       pdfThemeProvider.overrideWith((ref) async => null),
     ],
     child: const DantaraApp(),
@@ -41,6 +45,9 @@ Future<Harness> pumpApp(WidgetTester tester, {Size size = const Size(1280, 1600)
 }
 
 Future<void> openAshaTab(WidgetTester tester, String tab) async {
+  // Her visit is finished, so it is at the bottom of Today.
+  await tester.scrollUntilVisible(find.text('Asha Rao'), 200, scrollable: find.descendant(of: find.byKey(const Key('today-list')), matching: find.byType(Scrollable)).first);
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Asha Rao'));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(Tab, tab));
@@ -294,6 +301,8 @@ void main() {
     expect(await h.repo.signatureSvg(decision), startsWith('<svg'));
 
     await tapVisible(tester, find.byKey(const Key('print-plan')).first);
+    await tester.tap(find.byKey(const Key('preview-print')));
+    await tester.pumpAndSettle();
     expect(h.printed.single.$1, 'Treatment plan Asha Rao');
   });
 
@@ -333,8 +342,12 @@ void main() {
     await tester.tap(find.byKey(const Key('issued-print')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('preview-print')));
+    await tester.pumpAndSettle();
     expect(h.printed.single.$1, 'DEMO/26-27/00001 Asha Rao');
     expect(String.fromCharCodes(h.printed.single.$2.take(5)), '%PDF-');
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
     expect(find.text('No completed treatment waiting to be billed.'), findsOneWidget);
     expect(find.text('DEMO/26-27/00001'), findsOneWidget);
   });

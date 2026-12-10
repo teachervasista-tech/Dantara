@@ -1055,11 +1055,31 @@ class SupabaseRepository implements ClinicRepository {
         })
         .select()
         .single();
+    if (n.thumbnail case final small?) {
+      try {
+        await db.storage
+            .from('clinical')
+            .uploadBinary(_thumbnailPath(path), small, fileOptions: const FileOptions(contentType: 'image/png'));
+      } catch (_) {
+        // The file itself is saved; lists fall back to it or to an icon.
+      }
+    }
     return _attachment(row);
   }
 
+  static String _thumbnailPath(String storagePath) => '${storagePath}_thumb.png';
+
   @override
   Future<Uint8List> attachmentBytes(Attachment a) => db.storage.from('clinical').download(a.storagePath!);
+
+  @override
+  Future<Uint8List?> attachmentThumbnail(Attachment a) async {
+    try {
+      return await db.storage.from('clinical').download(_thumbnailPath(a.storagePath!));
+    } on StorageException {
+      return null; // Uploaded before thumbnails, or a format without one.
+    }
+  }
 
   // ----------------------------------------------------------------- payments
 

@@ -1,15 +1,17 @@
 import 'dart:async';
 
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/offline/offline_repository.dart';
 import '../../data/offline/offline_store.dart';
-import '../../data/providers.dart';
+import '../../data/session_scope.dart';
 import '../../data/supabase_repository.dart';
+import '../common/formatting.dart';
+import 'sign_in_screen.dart';
 
-/// Signs the user in (email OTP), makes sure they belong to a clinic
+/// Signs the user in (email and password), makes sure they belong to a clinic
 /// (or creates one), then provides the Supabase repository to [child].
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.child});
@@ -64,7 +66,7 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_db.auth.currentSession == null) return const _SignInScreen();
+    if (_db.auth.currentSession == null) return SignInScreen(auth: SupabasePasswordAuth(_db.auth));
     return FutureBuilder<StaffContext?>(
       future: _ctx,
       builder: (context, snap) {
@@ -72,106 +74,15 @@ class _AuthGateState extends State<AuthGate> {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         if (snap.hasError) {
-          return Scaffold(body: Center(child: Text('Could not load your clinic: ${snap.error}')));
+          return Scaffold(
+            body: ErrorState(message: friendlyError(snap.error!), onRetry: () => setState(_reload)),
+          );
         }
         final ctx = snap.data;
         if (ctx == null) return _OnboardingScreen(onDone: () => setState(_reload));
-        return ProviderScope(
-          overrides: [
-            repositoryProvider.overrideWithValue(_repositoryFor(ctx)),
-            signOutProvider.overrideWithValue(_db.auth.signOut),
-          ],
-          child: widget.child,
-        );
+        final repo = _repositoryFor(ctx);
+        return SessionScope(key: ObjectKey(repo), repository: repo, signOut: _db.auth.signOut, child: widget.child);
       },
-    );
-  }
-}
-
-class _SignInScreen extends StatefulWidget {
-  const _SignInScreen();
-  @override
-  State<_SignInScreen> createState() => _SignInScreenState();
-}
-
-class _SignInScreenState extends State<_SignInScreen> {
-  final _email = TextEditingController();
-  final _code = TextEditingController();
-  var _sent = false;
-  var _busy = false;
-  String? _error;
-
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await action();
-    } on AuthException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = Supabase.instance.client.auth;
-    return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Dantara', style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
-                const SizedBox(height: 24),
-                TextField(
-                  controller: _email,
-                  enabled: !_sent,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Work email'),
-                ),
-                if (_sent) ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _code,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: '6-digit code from your email'),
-                  ),
-                ],
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(() async {
-                          if (!_sent) {
-                            await auth.signInWithOtp(email: _email.text.trim());
-                            setState(() => _sent = true);
-                          } else {
-                            await auth.verifyOTP(
-                              email: _email.text.trim(),
-                              token: _code.text.trim(),
-                              type: OtpType.email,
-                            );
-                          }
-                        }),
-                  child: Text(_sent ? 'Verify' : 'Send code'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -217,6 +128,13 @@ class _OnboardingScreenState extends State<_OnboardingScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
+              Text('Tell us about your clinic', style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text(
+                'This takes a minute. Chairs, opening hours and prices can be changed later in Settings.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 24),
               TextFormField(
                 controller: _you,
                 decoration: const InputDecoration(labelText: 'Your name (e.g. Dr. Kavya Rao)'),
@@ -268,7 +186,7 @@ class _OnboardingScreenState extends State<_OnboardingScreen> {
                           widget.onDone();
                         } catch (e) {
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                            showMessage(context, friendlyError(e));
                           }
                         } finally {
                           if (mounted) setState(() => _busy = false);

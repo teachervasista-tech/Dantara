@@ -29,6 +29,10 @@ String roleLabel(String role) => staffRoleLabels[role] ?? role;
 /// Owners and managers run Settings → Staff, Chairs and opening hours.
 bool canManageClinic(String? role) => role == 'owner' || role == 'manager';
 
+/// Who may add photos, X-rays and documents; mirrors the write rule on the
+/// `attachments` table.
+bool canAddFiles(String? role) => role == 'owner' || role == 'dentist' || role == 'assistant';
+
 /// Roles [actorRole] may give to someone: only owners make owners.
 List<String> assignableRoles(String? actorRole) => [
       for (final r in staffRoles)

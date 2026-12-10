@@ -11,11 +11,7 @@ final _date = DateFormat('d MMM');
 void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-String _message(Object e) => switch (e) {
-  ArgumentError(:final message) => '$message',
-  StateError(:final message) => message,
-  _ => '$e',
-};
+String _message(Object e) => friendlyError(e);
 
 /// Settings → Staff and roles: who works here, what they may do, and
 /// invitations for people who have not signed in yet.

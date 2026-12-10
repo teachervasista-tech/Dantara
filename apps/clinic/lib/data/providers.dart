@@ -1,6 +1,7 @@
 import 'package:dantara_core/dantara_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import 'offline/offline_repository.dart';
 import 'repository.dart';
@@ -156,13 +157,19 @@ final waitlistProvider = FutureProvider<List<WaitlistEntry>>((ref) => ref.watch(
 final recallsProvider = FutureProvider<List<Recall>>((ref) => ref.watch(repositoryProvider).recalls());
 
 /// Call after any booking, move or status change so every view refreshes.
-void invalidateSchedule(WidgetRef ref) {
-  ref.invalidate(todayAppointmentsProvider);
-  ref.invalidate(dayAppointmentsProvider);
-  ref.invalidate(weekAppointmentsProvider);
-  ref.invalidate(waitlistProvider);
-  ref.invalidate(recallsProvider);
-}
+void invalidateSchedule(WidgetRef ref) => _scheduleProviders.forEach(ref.invalidate);
+
+/// The same, for work that can outlive the widget that started it (a sheet
+/// closed while the change is still being sent).
+void refreshSchedule(ProviderContainer container) => _scheduleProviders.forEach(container.invalidate);
+
+final _scheduleProviders = <ProviderOrFamily>[
+  todayAppointmentsProvider,
+  dayAppointmentsProvider,
+  weekAppointmentsProvider,
+  waitlistProvider,
+  recallsProvider,
+];
 
 // ---------------------------------------------------------- clinical records
 
@@ -185,6 +192,14 @@ final attachmentsProvider = FutureProvider.family<List<Attachment>, String>(
 /// File contents, cached per attachment while it is on screen.
 final attachmentBytesProvider = FutureProvider.autoDispose.family<Uint8List, Attachment>(
   (ref, a) => ref.watch(repositoryProvider).attachmentBytes(a),
+);
+
+/// A small picture of the file for lists: the saved thumbnail, else the image
+/// itself. Null when there is nothing to show but an icon.
+final attachmentThumbnailProvider = FutureProvider.autoDispose.family<Uint8List?, Attachment>(
+  (ref, a) async =>
+      await ref.watch(repositoryProvider).attachmentThumbnail(a) ??
+      (a.isImage ? await ref.watch(attachmentBytesProvider(a).future) : null),
 );
 
 void invalidatePatientRecords(WidgetRef ref, String patientId) {

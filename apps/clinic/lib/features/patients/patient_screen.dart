@@ -1,59 +1,132 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
-import '../common/formatting.dart';
 import '../billing/billing_screen.dart';
 import '../clinical/files_tab.dart';
 import '../clinical/visits_tab.dart';
-import 'chart_tab.dart';
+import '../common/formatting.dart';
 import '../plans/plan_tab.dart';
+import '../schedule/booking_sheet.dart';
+import 'chart_tab.dart';
+import 'medical_alerts.dart';
 
-class PatientScreen extends ConsumerWidget {
-  const PatientScreen({super.key, required this.patientId});
+enum PatientTab {
+  chart('Chart'),
+  visits('Visits'),
+  plan('Treatment plan'),
+  files('Files'),
+  billing('Billing');
+
+  const PatientTab(this.label);
+  final String label;
+}
+
+/// Opens a patient's record, on [tab] when given.
+void openPatient(BuildContext context, String id, {PatientTab? tab}) => context.go(
+  tab == null ? '/patients/$id' : '/patients/$id?tab=${tab.name}',
+  // Makes each request distinct, so asking for the same tab again works
+  // after staff have moved to another one.
+  extra: tab == null ? null : DateTime.now().microsecondsSinceEpoch,
+);
+
+class PatientScreen extends ConsumerStatefulWidget {
+  const PatientScreen({super.key, required this.patientId, this.tab, this.request});
   final String patientId;
 
+  /// The tab asked for in the address (`?tab=billing`), if any.
+  final PatientTab? tab;
+
+  /// Changes with every [openPatient] call that names a tab.
+  final Object? request;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final patient = ref.watch(patientProvider(patientId));
-    return asyncView(
-      patient,
-      (p) => DefaultTabController(
-        length: 5,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(p.fullName),
-            bottom: PreferredSize(
-              preferredSize: Size.fromHeight(p.alerts.isEmpty ? 80 : 120),
-              child: Column(
-                children: [
-                  _PatientHeader(patient: p, today: ref.watch(clockProvider)()),
-                  TabBar(
-                    isScrollable: MediaQuery.sizeOf(context).width < 600,
-                    tabAlignment: MediaQuery.sizeOf(context).width < 600 ? TabAlignment.start : null,
-                    tabs: const [
-                      Tab(text: 'Chart'),
-                      Tab(text: 'Visits'),
-                      Tab(text: 'Treatment plan'),
-                      Tab(text: 'Files'),
-                      Tab(text: 'Billing'),
-                    ],
+  ConsumerState<PatientScreen> createState() => _PatientScreenState();
+}
+
+class _PatientScreenState extends ConsumerState<PatientScreen> with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: PatientTab.values.length, vsync: this, initialIndex: widget.tab?.index ?? 0);
+
+  @override
+  void didUpdateWidget(PatientScreen old) {
+    super.didUpdateWidget(old);
+    final samePatient = old.patientId == widget.patientId;
+    if (widget.tab case final tab? when !samePatient || tab != old.tab || widget.request != old.request) {
+      _tabs.index = tab.index;
+    } else if (!samePatient) {
+      _tabs.index = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final patient = ref.watch(patientProvider(widget.patientId));
+    final compact = ScreenSize.of(context) == ScreenSize.compact;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(patient.value?.fullName ?? ''),
+        actions: [
+          if (patient.value case final p?)
+            compact
+                ? IconButton(
+                    key: const Key('patient-book'),
+                    tooltip: 'Book visit',
+                    onPressed: () => showBookingSheet(context, patient: p),
+                    icon: const Icon(Icons.event_outlined),
+                  )
+                : OutlinedButton.icon(
+                    key: const Key('patient-book'),
+                    onPressed: () => showBookingSheet(context, patient: p),
+                    icon: const Icon(Icons.event_outlined),
+                    label: const Text('Book visit'),
                   ),
-                ],
-              ),
-            ),
-          ),
-          body: TabBarView(
+          const SizedBox(width: 12),
+        ],
+      ),
+      body: asyncView(
+        patient,
+        (p) => LayoutBuilder(
+          builder: (context, box) => Column(
             children: [
-              ChartTab(patientId: p.id),
-              VisitsTab(patient: p),
-              PlanTab(patient: p),
-              FilesTab(patientId: p.id),
-              PatientBillingTab(patientId: p.id),
+              // Grows with the patient's alerts; scrolls only if they would
+              // take more than half the screen.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: box.maxHeight / 2),
+                child: SingleChildScrollView(
+                  child: _PatientHeader(patient: p, today: ref.watch(clockProvider)()),
+                ),
+              ),
+              TabBar(
+                controller: _tabs,
+                isScrollable: compact,
+                tabAlignment: compact ? TabAlignment.start : null,
+                tabs: [for (final t in PatientTab.values) Tab(text: t.label)],
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabs,
+                  children: [
+                    ChartTab(patientId: p.id),
+                    VisitsTab(patient: p),
+                    PlanTab(patient: p),
+                    FilesTab(patientId: p.id),
+                    PatientBillingTab(patientId: p.id),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
+        onRetry: () => ref.invalidate(patientProvider(widget.patientId)),
       ),
     );
   }
@@ -66,47 +139,47 @@ class _PatientHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final age = patient.ageOn(today);
+    final text = Theme.of(context).textTheme;
+    final consent = patient.smsConsent || patient.whatsappConsent;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            [
-              patient.code,
-              if (age != null) '$age y',
-              if (patient.gender != null) patient.gender!.name,
-              '+91 ${patient.phone}',
-              switch (patient) {
-                Patient(smsConsent: true) => 'WhatsApp + SMS ✓',
-                Patient(whatsappConsent: true) => 'WhatsApp ✓',
-                _ => 'No consent to messages',
-              },
-            ].join(' · '),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          if (patient.alerts.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Wrap(
-                spacing: 6,
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                [
+                  patient.code,
+                  if (age != null) '$age y',
+                  if (patient.gender != null) patient.gender!.name,
+                  '+91 ${patient.phone}',
+                ].join(' · '),
+                style: text.bodySmall,
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final a in patient.alerts)
-                    Chip(
-                      avatar: Icon(
-                        Icons.warning_amber_rounded,
-                        size: 16,
-                        color: a.severity == 'high' ? scheme.error : scheme.tertiary,
-                      ),
-                      label: Text(a.description),
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: a.severity == 'high' ? scheme.errorContainer : null,
-                    ),
+                  Icon(
+                    consent ? Icons.mark_chat_read_outlined : Icons.speaker_notes_off_outlined,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(switch (patient) {
+                    Patient(smsConsent: true) => 'Agreed to WhatsApp + SMS',
+                    Patient(whatsappConsent: true) => 'Agreed to WhatsApp',
+                    _ => 'No consent to messages',
+                  }, style: text.bodySmall),
                 ],
               ),
-            ),
+            ],
+          ),
+          MedicalAlerts(patient.alerts),
         ],
       ),
     );

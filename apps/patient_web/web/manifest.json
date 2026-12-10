@@ -1,12 +1,11 @@
 {
-    "name": "dantara_patient_web",
-    "short_name": "dantara_patient_web",
+    "name": "Your clinic",
+    "short_name": "Your clinic",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0F766E",
+    "theme_color": "#0F766E",
+    "description": "Your appointments, treatment plans and bills from your dental clinic.",
     "prefer_related_applications": false,
     "icons": [
         {

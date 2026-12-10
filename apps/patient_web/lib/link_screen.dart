@@ -1,4 +1,5 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:dantara_ui/pdf.dart' show loadPdfTheme;
 import 'package:flutter/material.dart';
 
@@ -42,6 +43,9 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
   var _otpChannel = 'whatsapp';
   var _busy = false;
 
+  /// The plan's running total, kept in view while the patient scrolls.
+  final _planTotal = ValueNotifier<String>('');
+
   S get s => S(_lang);
   DateTime get _now => (widget.clock ?? DateTime.now)();
 
@@ -49,6 +53,12 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
   void initState() {
     super.initState();
     if (widget.token != null) _run(() => widget.api.view(widget.token!));
+  }
+
+  @override
+  void dispose() {
+    _planTotal.dispose();
+    super.dispose();
   }
 
   /// Runs a server call; a dead link replaces the page, other problems show briefly.
@@ -78,13 +88,20 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
     final view = _view;
     return Scaffold(
       appBar: AppBar(
-        title: Text(view?.clinicName ?? 'Dantara'),
+        toolbarHeight: 68,
+        // The clinic is who the patient knows: show its whole name.
+        title: Text(
+          view?.clinicName ?? 'Dantara',
+          style: Theme.of(context).textTheme.titleMedium,
+          maxLines: 2,
+        ),
         actions: [
           TextButton(
             key: const Key('lang'),
             onPressed: () => setState(() => _lang = _lang == Lang.en ? Lang.hi : Lang.en),
             child: Text(s.switchTo),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Center(
@@ -93,6 +110,12 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
           child: _body(context, view),
         ),
       ),
+      bottomNavigationBar: _error == null && view != null && !view.otpRequired && (view.plan?.awaitingDecision ?? false)
+          ? ValueListenableBuilder(
+              valueListenable: _planTotal,
+              builder: (context, total, _) => _TotalBar(label: s.total, total: total),
+            )
+          : null,
     );
   }
 
@@ -149,6 +172,7 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
                     key: ValueKey(view.plan!.version.version),
                     s: s,
                     plan: view.plan!,
+                    total: _planTotal,
                     now: _now,
                     busy: _busy,
                     onDecide: (decision, name) => _run(() => widget.api.decidePlan(token, decision, signedName: name)),
@@ -181,6 +205,33 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
   }
 }
 
+class _TotalBar extends StatelessWidget {
+  const _TotalBar({required this.label, required this.total});
+  final String label;
+  final String total;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(children: [
+            Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+            const SizedBox(width: 12),
+            Text(total, key: const Key('total-bar'), style: theme.textTheme.titleLarge),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class _Done extends StatelessWidget {
   const _Done({required this.text});
   final String text;
@@ -189,7 +240,16 @@ class _Done extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Text(text, key: const Key('done-message'), style: Theme.of(context).textTheme.titleMedium),
+          child: Column(children: [
+            Icon(Icons.task_alt, size: 40, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 12),
+            Text(
+              text,
+              key: const Key('done-message'),
+              style: Theme.of(context).textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+          ]),
         ),
       );
 }
@@ -243,6 +303,10 @@ class _OtpGateState extends State<_OtpGate> {
               controller: _code,
               keyboardType: TextInputType.number,
               maxLength: 6,
+              autofocus: true,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(letterSpacing: 8),
+              onSubmitted: widget.busy ? null : widget.onVerify,
               autofillHints: const [AutofillHints.oneTimeCode],
               decoration: InputDecoration(labelText: s.enterCode),
             ),
@@ -282,18 +346,35 @@ class _AppointmentCard extends StatelessWidget {
     final a = appointment;
     final text = Theme.of(context).textTheme;
     final canAct = a.canAct(now);
+    final scheme = Theme.of(context).colorScheme;
+    final tone = DantaraStatusColors.of(context)[DantaraStatusColors.toneFor(a.status)];
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(s.yourAppointment, style: text.titleMedium),
+          Text(s.yourAppointment, style: text.bodySmall),
+          const SizedBox(height: 4),
+          Text(s.date(a.startsAt), style: text.headlineMedium),
+          Text('${s.time(a.startsAt)} – ${s.time(a.endsAt)}', style: text.titleLarge?.copyWith(color: scheme.primary)),
           const SizedBox(height: 8),
-          Text(s.date(a.startsAt), style: text.headlineSmall),
-          Text('${s.time(a.startsAt)} – ${s.time(a.endsAt)}', style: text.titleLarge),
           if (a.procedureName != null || a.dentistName != null)
             Text([?a.procedureName, if (a.dentistName != null) s.withDentist(a.dentistName!)].join(' · ')),
           const SizedBox(height: 12),
-          Text(s.appointmentStatus(a.status), key: const Key('appt-status'), style: text.titleSmall),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(8)),
+            child: Row(children: [
+              Icon(statusIcon(a.status), size: 20, color: tone.foreground),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.appointmentStatus(a.status),
+                  key: const Key('appt-status'),
+                  style: text.titleSmall?.copyWith(color: tone.foreground),
+                ),
+              ),
+            ]),
+          ),
           if (a.rescheduleRequested) ...[const SizedBox(height: 8), Text(s.rescheduleRequested)],
           const SizedBox(height: 16),
           if (!canAct && (a.status == AppointmentStatus.booked || a.status == AppointmentStatus.confirmed))
@@ -301,14 +382,18 @@ class _AppointmentCard extends StatelessWidget {
           else if (canAct) ...[
             if (a.status == AppointmentStatus.booked)
               FilledButton(key: const Key('appt-confirm'), onPressed: busy ? null : () => onAction('confirm'), child: Text(s.confirm)),
-            if (!a.rescheduleRequested)
+            if (!a.rescheduleRequested) ...[
+              const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('appt-reschedule'),
                 onPressed: busy ? null : () => onAction('reschedule'),
                 child: Text(s.reschedule),
               ),
+            ],
+            const SizedBox(height: 4),
             TextButton(
               key: const Key('appt-cancel'),
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
               onPressed: busy
                   ? null
                   : () async {
@@ -338,9 +423,10 @@ class _AppointmentCard extends StatelessWidget {
 }
 
 class _PlanApproval extends StatefulWidget {
-  const _PlanApproval({super.key, required this.s, required this.plan, required this.now, required this.busy, required this.onDecide});
+  const _PlanApproval({super.key, required this.s, required this.plan, required this.total, required this.now, required this.busy, required this.onDecide});
   final S s;
   final LinkPlan plan;
+  final ValueNotifier<String> total;
   final DateTime now;
   final bool busy;
   final Future<void> Function(PlanDecision decision, String signedName) onDecide;
@@ -391,11 +477,20 @@ class _PlanApprovalState extends State<_PlanApproval> {
     }
     final phases = byPhase.keys.toList()..sort();
     final current = _current;
+    final total = current == null ? '—' : formatInr(current.$2, showPaise: current.$2.paise % 100 != 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.total.value = total;
+    });
     final canApprove = current != null &&
         current.$1.isAcceptance &&
         _agreed &&
         _name.text.trim().length >= 2 &&
         !widget.busy;
+    final needed = s.stillNeeded(
+      treatment: current != null && !current.$1.isAcceptance,
+      agreement: !_agreed,
+      name: _name.text.trim().length < 2,
+    );
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(s.yourPlan, style: text.titleLarge),
@@ -436,14 +531,15 @@ class _PlanApprovalState extends State<_PlanApproval> {
                 ? null
                 : (v) => setState(() => v == true ? _declined.remove(i.id) : _declined.add(i.id)),
             title: Text(i.displayName),
-            secondary: Text(formatInr(i.price - i.discount, showPaise: false)),
+            secondary: Text(formatInr(i.price - i.discount, showPaise: false), style: text.titleSmall),
+            controlAffinity: ListTileControlAffinity.leading,
           ),
       ],
       const Divider(height: 32),
       Row(children: [
         Expanded(child: Text(s.total, style: text.titleMedium)),
         Text(
-          current == null ? '—' : formatInr(current.$2, showPaise: current.$2.paise % 100 != 0),
+          total,
           key: const Key('plan-total'),
           style: text.titleLarge,
         ),
@@ -460,6 +556,7 @@ class _PlanApprovalState extends State<_PlanApproval> {
         value: _agreed,
         onChanged: (v) => setState(() => _agreed = v ?? false),
         title: Text(s.agree),
+        controlAffinity: ListTileControlAffinity.leading,
       ),
       TextField(
         key: const Key('signed-name'),
@@ -469,6 +566,11 @@ class _PlanApprovalState extends State<_PlanApproval> {
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: 16),
+      if (needed != null && current != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(needed, key: const Key('still-needed'), style: text.bodySmall),
+        ),
       FilledButton(
         key: const Key('approve-plan'),
         onPressed: canApprove ? () => widget.onDecide(current.$1, _name.text) : null,
@@ -520,7 +622,7 @@ class _Bills extends StatelessWidget {
       Text(
         payment.amountDue.isZero ? s.nothingDue : s.amountDue(money(payment.amountDue)),
         key: const Key('amount-due'),
-        style: text.headlineSmall,
+        style: text.headlineMedium,
       ),
       for (final i in payment.invoices)
         Card(
@@ -530,12 +632,15 @@ class _Bills extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Expanded(child: Text(i.number, style: text.titleSmall)),
-                Text(money(i.total)),
+                Text(money(i.total), style: text.titleSmall),
               ]),
               Text(s.date(i.date), style: text.bodySmall),
               const SizedBox(height: 8),
               if (i.outstanding.paise <= 0)
-                Text(s.paid, style: text.titleSmall?.copyWith(color: Colors.green.shade700))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: StatusPill(label: s.paid, tone: StatusTone.success, icon: Icons.check_circle_outline),
+                )
               else
                 FilledButton(
                   key: ValueKey('pay-${i.number}'),

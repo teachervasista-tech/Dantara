@@ -63,7 +63,7 @@ void main() {
     expect(find.text('Meera Krishnan'), findsOneWidget);
     expect(find.textContaining('P0006'), findsOneWidget);
     // Agreed to messages with the wording that includes SMS.
-    expect(find.textContaining('WhatsApp + SMS ✓'), findsOneWidget);
+    expect(find.text('Agreed to WhatsApp + SMS'), findsOneWidget);
   });
 
   testWidgets('charting planned caries adds it to the treatment plan estimate', (tester) async {
@@ -71,7 +71,7 @@ void main() {
     await tester.tap(find.text('Asha Rao'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Penicillin'), findsOneWidget);
-    expect(find.textContaining('WhatsApp ✓'), findsOneWidget, reason: 'registered with the WhatsApp-only wording');
+    expect(find.text('Agreed to WhatsApp'), findsOneWidget, reason: 'registered with the WhatsApp-only wording');
 
     await tester.tap(find.byKey(const ValueKey('tooth-16')));
     await tester.pumpAndSettle();

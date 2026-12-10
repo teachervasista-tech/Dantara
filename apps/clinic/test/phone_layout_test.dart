@@ -20,8 +20,10 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Asha Rao'), findsOneWidget);
 
+    // Her visit is finished, so it is at the bottom of Today.
+    await tester.scrollUntilVisible(find.text('Asha Rao'), 200, scrollable: find.descendant(of: find.byKey(const Key('today-list')), matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Asha Rao'));
     await tester.pumpAndSettle();
     expect(find.text('Chart'), findsOneWidget);

@@ -151,7 +151,8 @@ class ToothCell extends StatelessWidget {
           : Text(badge,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontSize: 9,
-                color: findingColor(whole.firstWhere((f) => badgeFor(f.condition) == badge)),
+                height: 1,
+                color: theme.colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
               )),
     );

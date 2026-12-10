@@ -94,7 +94,7 @@ class _PresentationState extends ConsumerState<_Presentation> {
     } catch (e) {
       setState(() {
         _saving = false;
-        _error = e is StateError ? e.message : (e is ArgumentError ? '${e.message}' : '$e');
+        _error = friendlyError(e);
       });
     }
   }
@@ -224,7 +224,17 @@ class _PresentationState extends ConsumerState<_Presentation> {
               ),
               if (_error != null) Text(_error!, style: TextStyle(color: scheme.error)),
               if (accepted.isEmpty)
-                Text('Tick at least one treatment, or use "Patient declines".', style: TextStyle(color: scheme.error)),
+                Text('Tick at least one treatment, or use "Patient declines".', style: TextStyle(color: scheme.error))
+              else if (acceptedTotal != null && !canSign && !_saving)
+                Text(
+                  switch ((_name.text.trim().isEmpty, _signature.isEmpty)) {
+                    (true, true) => 'Still needed: name and signature.',
+                    (true, false) => 'Still needed: name.',
+                    _ => 'Still needed: signature.',
+                  },
+                  key: const Key('still-needed'),
+                  style: text.bodySmall,
+                ),
               const SizedBox(height: 8),
               FilledButton.icon(
                 key: const Key('accept-plan'),
@@ -278,6 +288,8 @@ class _OptionCard extends StatelessWidget {
     final amount = Money.sum(items.map((i) => i.price - i.discount));
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
+      color: selected ? scheme.primaryContainer : null,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 2 : 1),
@@ -286,7 +298,7 @@ class _OptionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -1,7 +1,9 @@
 import 'package:dantara_core/dantara_core.dart';
+import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException, PostgrestException;
 
 final timeFormat = DateFormat('h:mm a');
 final dayFormat = DateFormat('EEEE, d MMMM');
@@ -29,25 +31,53 @@ String actionLabel(AppointmentStatus s) => switch (s) {
   AppointmentStatus.booked => 'Book',
 };
 
-Color statusColor(AppointmentStatus s, ColorScheme c) => switch (s) {
-  AppointmentStatus.booked => c.outline,
-  AppointmentStatus.confirmed => c.primary,
-  AppointmentStatus.arrived => Colors.orange.shade700,
-  AppointmentStatus.inChair => Colors.purple,
-  AppointmentStatus.completed => Colors.green.shade700,
-  AppointmentStatus.noShow => c.error,
-  AppointmentStatus.cancelled => c.outline,
-};
+/// Text and tint for an appointment status in the current theme.
+ToneColors statusColors(BuildContext context, AppointmentStatus s) =>
+    DantaraStatusColors.of(context)[DantaraStatusColors.toneFor(s)];
+
+class AppointmentStatusPill extends StatelessWidget {
+  const AppointmentStatusPill(this.status, {super.key});
+  final AppointmentStatus status;
+
+  @override
+  Widget build(BuildContext context) =>
+      StatusPill(label: statusLabel(status), tone: DantaraStatusColors.toneFor(status), icon: statusIcon(status));
+}
+
+/// An error in words staff can act on. Messages written by Dantara (domain
+/// rules and the database's own checks) are shown as they are; anything
+/// technical goes to the debug console instead of the screen.
+String friendlyError(Object e) {
+  switch (e) {
+    case ArgumentError(:final String message):
+      return message;
+    case StateError(:final message):
+      return message;
+    case SlotConflictException():
+      return '$e';
+    // Postgres's own refusals are technical; say what they mean.
+    case PostgrestException(code: '42501', :final message)
+        when message.contains('row-level security') || message.contains('permission denied'):
+      return 'You do not have permission to do this. Ask the clinic owner.';
+    // The codes our migrations raise with wording meant for staff.
+    case PostgrestException(code: 'P0001' || '22000' || '42501', :final message):
+      return message;
+    case PostgrestException() || FunctionException():
+      debugPrint('Server refused: $e');
+      return 'The server could not do this. Try again, or ask the clinic owner if it keeps happening.';
+    default:
+      debugPrint('Unexpected error: $e');
+      return 'Something went wrong. Check the internet connection and try again.';
+  }
+}
+
+void showMessage(BuildContext context, String message) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
 /// Renders loading and error states consistently.
-Widget asyncView<T>(AsyncValue<T> value, Widget Function(T data) builder) => switch (value) {
+Widget asyncView<T>(AsyncValue<T> value, Widget Function(T data) builder, {VoidCallback? onRetry}) => switch (value) {
   AsyncData(:final value) => builder(value),
-  AsyncError(:final error) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text('Something went wrong: $error', textAlign: TextAlign.center),
-    ),
-  ),
+  AsyncError(:final error) => ErrorState(message: friendlyError(error), onRetry: onRetry),
   _ => const Center(child: CircularProgressIndicator()),
 };
 
