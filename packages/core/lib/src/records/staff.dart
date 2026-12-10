@@ -19,7 +19,7 @@ const staffRoleDescriptions = {
   'owner': 'Everything, including the audit log and other owners',
   'manager': 'Staff, chairs, prices and settings; billing; no clinical notes',
   'dentist': 'Patients, visit notes, prescriptions, plans and billing',
-  'assistant': 'Patients, charting, visit notes and plans; no billing',
+  'assistant': 'Patients, charting, draft visit notes and plans; no signing or billing',
   'front_desk': 'Patients, appointments, payments and cash-up',
   'accountant': 'Bills, payments, refunds and reports; no clinical records',
 };
@@ -32,6 +32,21 @@ bool canManageClinic(String? role) => role == 'owner' || role == 'manager';
 /// Who may add photos, X-rays and documents; mirrors the write rule on the
 /// `attachments` table.
 bool canAddFiles(String? role) => role == 'owner' || role == 'dentist' || role == 'assistant';
+
+/// Who may open visit notes, charts, prescriptions and files; mirrors the read
+/// rules in the database.
+bool canReadClinical(String? role) => role == 'owner' || role == 'dentist' || role == 'assistant';
+
+/// Who may write prescriptions, and sign visit notes they are the dentist on.
+bool canPrescribe(String? role) => role == 'owner' || role == 'dentist';
+
+/// Who may record or withdraw a patient's consent.
+bool canManageConsent(String? role) => staffRoles.contains(role) && role != 'accountant';
+
+/// Why [me] can't sign a visit note by [dentistId], or null. The database
+/// checks the same.
+String? signingRefusal({required String? dentistId, required StaffMember me}) =>
+    canPrescribe(me.role) && dentistId == me.id ? null : 'Only the treating dentist can sign this visit note.';
 
 /// Roles [actorRole] may give to someone: only owners make owners.
 List<String> assignableRoles(String? actorRole) => [

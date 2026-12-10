@@ -46,6 +46,22 @@ class RegistrationConsent {
   static const currentMessagesVersion = 'v2';
 }
 
+/// One consent a patient gave. Records are kept for good; taking a consent
+/// back only dates [withdrawnAt], and agreeing again adds a new record.
+class ConsentRecord {
+  const ConsentRecord({required this.purpose, required this.version, required this.grantedAt, this.withdrawnAt});
+
+  /// `data_processing`, `whatsapp_messages`, `treatment_plan`...
+  final String purpose;
+
+  /// The wording the patient saw: see ConsentTexts.
+  final String version;
+  final DateTime grantedAt;
+  final DateTime? withdrawnAt;
+
+  bool get isActive => withdrawnAt == null;
+}
+
 class NewAppointment {
   const NewAppointment({
     required this.patientId,
@@ -109,6 +125,15 @@ abstract interface class ClinicRepository {
 
   /// Changes the language of the patient's messages and pages.
   Future<void> setPatientLanguage(String patientId, String language);
+
+  /// Every consent of this patient, newest first.
+  Future<List<ConsentRecord>> consents(String patientId);
+
+  /// Records that the patient agreed to [version] of the wording at the clinic.
+  Future<void> recordConsent(String patientId, String purpose, String version);
+
+  /// Takes back [purpose]. Without `data_processing` there are no messages either.
+  Future<void> withdrawConsent(String patientId, String purpose);
 
   Future<List<Appointment>> appointmentsOn(DateTime day);
 

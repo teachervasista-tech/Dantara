@@ -14,6 +14,7 @@ import '../plans/plan_tab.dart';
 import '../schedule/booking_sheet.dart';
 import 'chart_tab.dart';
 import 'medical_alerts.dart';
+import 'patient_consent.dart';
 import 'patient_language.dart';
 
 enum PatientTab {
@@ -30,6 +31,15 @@ enum PatientTab {
     files => tr.files,
     billing => tr.billing,
   };
+
+  bool get isClinical => this == chart || this == visits || this == files;
+
+  /// The tabs this role can read. Until the role is known all are shown; the
+  /// database decides what they hold.
+  static List<PatientTab> visibleTo(String? role) => [
+    for (final t in values)
+      if (role == null || !t.isClinical || canReadClinical(role)) t,
+  ];
 }
 
 /// Opens a patient's record, on [tab] when given.
@@ -54,15 +64,32 @@ class PatientScreen extends ConsumerStatefulWidget {
   ConsumerState<PatientScreen> createState() => _PatientScreenState();
 }
 
-class _PatientScreenState extends ConsumerState<PatientScreen> with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: PatientTab.values.length, vsync: this, initialIndex: widget.tab?.index ?? 0);
+class _PatientScreenState extends ConsumerState<PatientScreen> with TickerProviderStateMixin {
+  var _visible = PatientTab.values;
+  late var _tabs = _controller(widget.tab);
+
+  TabController _controller(PatientTab? tab) =>
+      TabController(length: _visible.length, vsync: this, initialIndex: _indexOf(tab));
+
+  /// The place of [tab], or the first one when this role does not have it.
+  int _indexOf(PatientTab? tab) => tab == null || !_visible.contains(tab) ? 0 : _visible.indexOf(tab);
+
+  void _showTabsFor(String? role) {
+    final visible = PatientTab.visibleTo(role);
+    if (visible.length == _visible.length) return;
+    final current = _visible[_tabs.index];
+    final old = _tabs;
+    _visible = visible;
+    _tabs = _controller(current);
+    old.dispose();
+  }
 
   @override
   void didUpdateWidget(PatientScreen old) {
     super.didUpdateWidget(old);
     final samePatient = old.patientId == widget.patientId;
     if (widget.tab case final tab? when !samePatient || tab != old.tab || widget.request != old.request) {
-      _tabs.index = tab.index;
+      _tabs.index = _indexOf(tab);
     } else if (!samePatient) {
       _tabs.index = 0;
     }
@@ -78,6 +105,7 @@ class _PatientScreenState extends ConsumerState<PatientScreen> with SingleTicker
   Widget build(BuildContext context) {
     final patient = ref.watch(patientProvider(widget.patientId));
     final compact = ScreenSize.of(context) == ScreenSize.compact;
+    _showTabsFor(ref.watch(meProvider).value?.role);
     return Scaffold(
       appBar: AppBar(
         title: Text(patient.value?.fullName ?? ''),
@@ -116,17 +144,20 @@ class _PatientScreenState extends ConsumerState<PatientScreen> with SingleTicker
                 controller: _tabs,
                 isScrollable: compact,
                 tabAlignment: compact ? TabAlignment.start : null,
-                tabs: [for (final t in PatientTab.values) Tab(text: t.label)],
+                tabs: [for (final t in _visible) Tab(text: t.label)],
               ),
               Expanded(
                 child: TabBarView(
                   controller: _tabs,
                   children: [
-                    ChartTab(patientId: p.id),
-                    VisitsTab(patient: p),
-                    PlanTab(patient: p),
-                    FilesTab(patientId: p.id),
-                    PatientBillingTab(patientId: p.id),
+                    for (final t in _visible)
+                      switch (t) {
+                        PatientTab.chart => ChartTab(patientId: p.id),
+                        PatientTab.visits => VisitsTab(patient: p),
+                        PatientTab.plan => PlanTab(patient: p),
+                        PatientTab.files => FilesTab(patientId: p.id),
+                        PatientTab.billing => PatientBillingTab(patientId: p.id),
+                      },
                   ],
                 ),
               ),
@@ -148,7 +179,6 @@ class _PatientHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final age = patient.ageOn(today);
     final text = Theme.of(context).textTheme;
-    final consent = patient.smsConsent || patient.whatsappConsent;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
@@ -168,25 +198,18 @@ class _PatientHeader extends StatelessWidget {
                 ].join(' · '),
                 style: text.bodySmall,
               ),
+              // On one row, so the alerts below stay in view on a phone.
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    consent ? Icons.mark_chat_read_outlined : Icons.speaker_notes_off_outlined,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(switch (patient) {
-                    Patient(smsConsent: true) => tr.agreedToWhatsappSms,
-                    Patient(whatsappConsent: true) => tr.agreedToWhatsapp,
-                    _ => tr.noConsentToMessages,
-                  }, style: text.bodySmall),
+                  Flexible(child: PatientConsentButton(patient: patient)),
+                  const SizedBox(width: 12),
+                  PatientLanguageMenu(patient: patient),
                 ],
               ),
-              PatientLanguageMenu(patient: patient),
             ],
           ),
+          if (patient.dataConsentWithdrawn) const ConsentWithdrawnBanner(),
           MedicalAlerts(patient.alerts),
         ],
       ),

@@ -2373,6 +2373,69 @@ class L10nTe extends L10n {
   String get appearanceDark => 'డార్క్';
 
   @override
+  String onlyDentistCanSign(String dentistName) {
+    return '$dentistName మాత్రమే ఈ నోట్‌పై సంతకం చేయగలరు. వారి కోసం డ్రాఫ్ట్‌గా సేవ్ చేయండి.';
+  }
+
+  @override
+  String get chooseDentistToSign => 'చికిత్స చేసే డెంటిస్ట్‌ను ఎంచుకోండి. వారు మాత్రమే ఈ నోట్‌పై సంతకం చేయగలరు.';
+
+  @override
+  String get clinicalRecordsNotForRole => 'మీ రోల్‌తో విజిట్ నోట్స్ తెరవలేరు. డెంటిస్ట్‌ను లేదా క్లినిక్ ఓనర్‌ను అడగండి.';
+
+  @override
+  String get consentSee => 'సమ్మతిని చూడండి లేదా మార్చండి';
+
+  @override
+  String get consentDataTitle => 'ఆరోగ్య సమాచారం వాడకం';
+
+  @override
+  String get consentMessagesTitle => 'WhatsApp, SMS మెసేజ్‌లు';
+
+  @override
+  String get consentPlanTitle => 'ట్రీట్‌మెంట్ ప్లాన్';
+
+  @override
+  String consentAgreedOn(String date) {
+    return '$dateన అంగీకరించారు';
+  }
+
+  @override
+  String consentWithdrawnOn(String date) {
+    return '$dateన వెనక్కి తీసుకున్నారు';
+  }
+
+  @override
+  String get consentNotGiven => 'అంగీకరించలేదు';
+
+  @override
+  String get consentWithdraw => 'సమ్మతి వెనక్కి తీసుకోండి';
+
+  @override
+  String get consentWithdrawQuestion => 'సమ్మతిని వెనక్కి తీసుకోవాలా?';
+
+  @override
+  String get consentWithdrawMessagesEffect => 'ఈ పేషెంట్‌కు రిమైండర్లు, బిల్లులు, ఇతర మెసేజ్‌లు ఇప్పుడే ఆగిపోతాయి.';
+
+  @override
+  String get consentWithdrawDataEffect => 'మెసేజ్‌లు కూడా ఆగిపోతాయి. పాత రికార్డులు అలాగే ఉంటాయి, ఎందుకంటే చట్టం ప్రకారం క్లినిక్ వాటిని ఉంచాల్సి రావచ్చు. పేషెంట్ మళ్ళీ అంగీకరించే వరకు కొత్త ఆరోగ్య సమాచారం చేర్చవద్దు.';
+
+  @override
+  String get consentRecord => 'సమ్మతి నమోదు చేయండి';
+
+  @override
+  String get consentReadToPatient => 'దీన్ని పేషెంట్‌ను చదవమనండి, లేదా వారికి చదివి వినిపించండి.';
+
+  @override
+  String get consentPatientAgrees => 'పేషెంట్ అంగీకరించారు';
+
+  @override
+  String get consentHistory => 'పాత రికార్డులు';
+
+  @override
+  String get consentWithdrawnBanner => 'ఈ పేషెంట్ సమ్మతిని వెనక్కి తీసుకున్నారు. వారు మళ్ళీ అంగీకరించే వరకు కొత్త ఆరోగ్య సమాచారం చేర్చవద్దు.';
+
+  @override
   String pageNotFound(String address) {
     return 'పేజీ దొరకలేదు: $address';
   }

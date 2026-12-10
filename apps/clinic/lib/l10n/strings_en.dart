@@ -2373,6 +2373,69 @@ class L10nEn extends L10n {
   String get appearanceDark => 'Dark';
 
   @override
+  String onlyDentistCanSign(String dentistName) {
+    return 'Only $dentistName can sign this note. Save it as a draft for them.';
+  }
+
+  @override
+  String get chooseDentistToSign => 'Choose the treating dentist. Only they can sign this note.';
+
+  @override
+  String get clinicalRecordsNotForRole => 'Your role cannot open visit notes. Ask the dentist or the clinic owner.';
+
+  @override
+  String get consentSee => 'See or change consent';
+
+  @override
+  String get consentDataTitle => 'Use of health information';
+
+  @override
+  String get consentMessagesTitle => 'WhatsApp and SMS messages';
+
+  @override
+  String get consentPlanTitle => 'Treatment plan';
+
+  @override
+  String consentAgreedOn(String date) {
+    return 'Agreed on $date';
+  }
+
+  @override
+  String consentWithdrawnOn(String date) {
+    return 'Withdrawn on $date';
+  }
+
+  @override
+  String get consentNotGiven => 'Not agreed';
+
+  @override
+  String get consentWithdraw => 'Withdraw consent';
+
+  @override
+  String get consentWithdrawQuestion => 'Withdraw consent?';
+
+  @override
+  String get consentWithdrawMessagesEffect => 'Reminders, bills and other messages to this patient stop now.';
+
+  @override
+  String get consentWithdrawDataEffect => 'Messages stop too. Existing records are kept, because the clinic may have to keep them by law. Do not add new health information unless the patient agrees again.';
+
+  @override
+  String get consentRecord => 'Record consent';
+
+  @override
+  String get consentReadToPatient => 'Ask the patient to read this, or read it to them.';
+
+  @override
+  String get consentPatientAgrees => 'The patient agrees';
+
+  @override
+  String get consentHistory => 'Earlier records';
+
+  @override
+  String get consentWithdrawnBanner => 'This patient has withdrawn consent. Do not add new health information until they agree again.';
+
+  @override
   String pageNotFound(String address) {
     return 'Page not found: $address';
   }

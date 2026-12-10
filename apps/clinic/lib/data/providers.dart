@@ -177,6 +177,10 @@ final clinicProfileProvider = FutureProvider<ClinicProfile>((ref) => ref.watch(r
 
 final meProvider = FutureProvider<StaffMember>((ref) => ref.watch(repositoryProvider).me());
 
+final consentsProvider = FutureProvider.family<List<ConsentRecord>, String>(
+  (ref, patientId) => ref.watch(repositoryProvider).consents(patientId),
+);
+
 final encountersProvider = FutureProvider.family<List<Encounter>, String>(
   (ref, patientId) => ref.watch(repositoryProvider).encounters(patientId),
 );
