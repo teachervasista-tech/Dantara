@@ -1,13 +1,16 @@
 -- pgTAP tests for staff invitations, staff and chair guards, and opening hours.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000b1', 'owner-b@test.local', now()),
   ('00000000-0000-0000-0000-0000000000b2', 'anu@test.local', now()),
   ('00000000-0000-0000-0000-0000000000b3', 'late@test.local', now()),
   ('00000000-0000-0000-0000-0000000000b4', 'mgr@test.local', now());
+-- Signed in with a password but never confirmed the email.
+insert into auth.users (id, email, last_sign_in_at) values
+  ('00000000-0000-0000-0000-0000000000b5', 'unconfirmed@test.local', now());
 create temp table ctx (k text primary key, v uuid);
 grant all on ctx to authenticated;
 
@@ -21,7 +24,8 @@ insert into ctx select 'owner', id from public.staff_members where user_id = '00
 -- Invitations: owner invites a dentist and a manager; one invite is already expired.
 insert into public.staff_invites (org_id, email, display_name, role, registration_number)
 values ((select v from ctx where k = 'org'), 'anu@test.local', 'Dr Anu', 'dentist', 'KSDC-1'),
-       ((select v from ctx where k = 'org'), 'mgr@test.local', 'Meena', 'manager', null);
+       ((select v from ctx where k = 'org'), 'mgr@test.local', 'Meena', 'manager', null),
+       ((select v from ctx where k = 'org'), 'unconfirmed@test.local', 'Unconfirmed', 'assistant', null);
 insert into public.staff_invites (org_id, email, display_name, role, expires_at)
 values ((select v from ctx where k = 'org'), 'late@test.local', 'Late', 'assistant', now() - interval '1 day');
 
@@ -40,6 +44,10 @@ select is(public.accept_staff_invites(), 1, 'signing in with the invited email j
 select is((select role || ' ' || registration_number from public.staff_members
             where user_id = '00000000-0000-0000-0000-0000000000b2'), 'dentist KSDC-1', 'joined with the invited role');
 select is(public.accept_staff_invites(), 0, 'an invitation works once');
+
+-- An unconfirmed email does not claim its invitation.
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b5","role":"authenticated"}';
+select is(public.accept_staff_invites(), 0, 'an unconfirmed email cannot claim an invitation');
 
 -- An expired invitation does nothing.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated"}';
