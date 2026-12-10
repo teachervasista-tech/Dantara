@@ -717,6 +717,7 @@
   "consentPatientAgrees": "పేషెంట్ అంగీకరించారు",
   "consentHistory": "పాత రికార్డులు",
   "consentWithdrawnBanner": "ఈ పేషెంట్ సమ్మతిని వెనక్కి తీసుకున్నారు. వారు మళ్ళీ అంగీకరించే వరకు కొత్త ఆరోగ్య సమాచారం చేర్చవద్దు.",
+  "keepThisTabOpen": "అప్పటి వరకు ఈ ట్యాబ్‌ను మూసివేయవద్దు.",
   "pageNotFound": "పేజీ దొరకలేదు: {address}",
   "newVisit": "కొత్త విజిట్",
   "ageYears": "{age} ఏళ్లు",

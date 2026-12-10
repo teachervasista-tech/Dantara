@@ -1530,6 +1530,7 @@
   "consentPatientAgrees": "The patient agrees",
   "consentHistory": "Earlier records",
   "consentWithdrawnBanner": "This patient has withdrawn consent. Do not add new health information until they agree again.",
+  "keepThisTabOpen": "Keep this tab open until then.",
   "pageNotFound": "Page not found: {address}",
   "@pageNotFound": {
     "placeholders": {

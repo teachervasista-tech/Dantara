@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'data/demo_repository.dart';
+import 'data/offline/device_store.dart';
 import 'data/providers.dart';
 import 'features/auth/auth_gate.dart';
 import 'l10n/l10n.dart';
@@ -20,7 +21,11 @@ Future<void> main() async {
       ProviderScope(overrides: [repositoryProvider.overrideWithValue(DemoRepository())], child: const DantaraApp()),
     );
   } else {
-    await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabasePublishableKey);
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabasePublishableKey,
+      authOptions: FlutterAuthClientOptions(localStorage: openSessionStorage(AppConfig.supabaseUrl)),
+    );
     // No ProviderScope here: AuthGate gives each signed-in session its own (SessionScope).
     runApp(const _GatedApp());
   }

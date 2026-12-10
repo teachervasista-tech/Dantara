@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -49,7 +50,10 @@ class SyncBanner extends ConsumerWidget {
           );
         }
         if (!s.offline && s.pending == 0) return const SizedBox.shrink();
-        final waiting = s.pending == 0 ? '' : ' ${tr.changesSentOnReconnect(s.pending)}';
+        // A browser forgets unsent changes when the tab is closed.
+        final waiting = s.pending == 0
+            ? ''
+            : ' ${tr.changesSentOnReconnect(s.pending)}${kIsWeb ? ' ${tr.keepThisTabOpen}' : ''}';
         return MaterialBanner(
           key: const Key('sync-banner'),
           leading: Icon(s.offline ? Icons.cloud_off_outlined : Icons.cloud_upload_outlined),

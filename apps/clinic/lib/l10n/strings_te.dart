@@ -2436,6 +2436,9 @@ class L10nTe extends L10n {
   String get consentWithdrawnBanner => 'ఈ పేషెంట్ సమ్మతిని వెనక్కి తీసుకున్నారు. వారు మళ్ళీ అంగీకరించే వరకు కొత్త ఆరోగ్య సమాచారం చేర్చవద్దు.';
 
   @override
+  String get keepThisTabOpen => 'అప్పటి వరకు ఈ ట్యాబ్‌ను మూసివేయవద్దు.';
+
+  @override
   String pageNotFound(String address) {
     return 'పేజీ దొరకలేదు: $address';
   }

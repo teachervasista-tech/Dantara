@@ -4,8 +4,8 @@ import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../data/offline/device_store.dart';
 import '../../data/offline/offline_repository.dart';
-import '../../data/offline/offline_store.dart';
 import '../../data/session_scope.dart';
 import '../../data/supabase_repository.dart';
 import '../../l10n/l10n.dart';
@@ -25,6 +25,7 @@ class _AuthGateState extends State<AuthGate> {
   final _db = Supabase.instance.client;
   late final StreamSubscription<AuthState> _sub;
   Future<StaffContext?>? _ctx;
+  final _store = openDeviceStore();
   OfflineRepository? _repo;
   StaffContext? _repoCtx;
 
@@ -35,7 +36,7 @@ class _AuthGateState extends State<AuthGate> {
     _sub = _db.auth.onAuthStateChange.listen((state) {
       // Nothing about patients stays on a shared device after sign-out.
       if (state.event == AuthChangeEvent.signedOut) {
-        unawaited(_repo?.clearDevice() ?? PrefsOfflineStore().clear());
+        unawaited(_repo?.clearDevice() ?? _store.clear());
         _repo?.dispose();
         _repo = null;
         _repoCtx = null;
@@ -50,7 +51,7 @@ class _AuthGateState extends State<AuthGate> {
     final same = _repoCtx != null && _repoCtx!.staffId == ctx.staffId && _repoCtx!.branchId == ctx.branchId;
     if (!same || _repo == null) {
       _repo?.dispose();
-      _repo = OfflineRepository(SupabaseRepository(_db, ctx), PrefsOfflineStore());
+      _repo = OfflineRepository(SupabaseRepository(_db, ctx), _store);
       _repoCtx = ctx;
     }
     return _repo!;

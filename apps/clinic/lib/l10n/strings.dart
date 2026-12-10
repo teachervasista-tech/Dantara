@@ -4397,6 +4397,12 @@ abstract class L10n {
   /// **'This patient has withdrawn consent. Do not add new health information until they agree again.'**
   String get consentWithdrawnBanner;
 
+  /// No description provided for @keepThisTabOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this tab open until then.'**
+  String get keepThisTabOpen;
+
   /// No description provided for @pageNotFound.
   ///
   /// In en, this message translates to:

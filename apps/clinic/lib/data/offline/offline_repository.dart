@@ -68,25 +68,28 @@ class OfflineRepository extends DelegatingRepository {
 
   final status = ValueNotifier(const SyncStatus());
 
-  static const _outboxKey = 'outbox';
   List<Map<String, Object?>>? _outbox;
   Future<void>? _syncing;
   Timer? _retry;
 
+  /// After sign-out nothing more is saved, even if an answer is still on its way.
+  var _closed = false;
+
   Future<List<Map<String, Object?>>> _ops() async {
     if (_outbox != null) return _outbox!;
-    final raw = await store.read(_outboxKey);
+    final raw = await store.read(OfflineStore.outbox);
     _outbox = raw == null ? [] : (jsonDecode(raw) as List).cast<Map<String, Object?>>();
     status.value = status.value.copyWith(pending: _outbox!.length);
     return _outbox!;
   }
 
   Future<void> _saveOps() async {
+    if (_closed) return;
     final ops = _outbox ?? [];
     if (ops.isEmpty) {
-      await store.remove(_outboxKey);
+      await store.remove(OfflineStore.outbox);
     } else {
-      await store.write(_outboxKey, jsonEncode(ops));
+      await store.write(OfflineStore.outbox, jsonEncode(ops));
     }
     status.value = status.value.copyWith(pending: ops.length);
     _scheduleRetry();
@@ -107,16 +110,17 @@ class OfflineRepository extends DelegatingRepository {
   }
 
   void dispose() {
+    _closed = true;
     _retry?.cancel();
     status.dispose();
   }
 
   void _online() {
-    if (status.value.offline) status.value = status.value.copyWith(offline: false);
+    if (!_closed && status.value.offline) status.value = status.value.copyWith(offline: false);
   }
 
   void _offline() {
-    if (!status.value.offline) status.value = status.value.copyWith(offline: true);
+    if (!_closed && !status.value.offline) status.value = status.value.copyWith(offline: true);
   }
 
   void dismissConflicts() => status.value = status.value.copyWith(conflicts: const []);
@@ -143,7 +147,9 @@ class OfflineRepository extends DelegatingRepository {
     return raw == null ? null : jsonDecode(raw) as Map<String, Object?>;
   }
 
-  Future<void> _writeJson(String key, Object value) => store.write(key, jsonEncode(value));
+  Future<void> _writeJson(String key, Object value) async {
+    if (!_closed) await store.write(key, jsonEncode(value));
+  }
 
   static String _dayKey(DateTime d) => 'day.${isoDate(d)}';
 
@@ -361,7 +367,7 @@ class OfflineRepository extends DelegatingRepository {
     status.value = status.value.copyWith(syncing: true);
     final conflicts = [...status.value.conflicts];
     try {
-      while (ops.isNotEmpty) {
+      while (ops.isNotEmpty && !_closed) {
         final op = ops.first;
         try {
           await _apply(op);
@@ -377,16 +383,17 @@ class OfflineRepository extends DelegatingRepository {
         await _saveOps();
       }
     } finally {
-      status.value = status.value.copyWith(syncing: false, conflicts: conflicts);
+      if (!_closed) status.value = status.value.copyWith(syncing: false, conflicts: conflicts);
     }
   }
 
   /// Forgets everything kept on the device (on sign-out).
   Future<void> clearDevice() async {
+    _closed = true;
     _outbox = [];
     _retry?.cancel();
     _retry = null;
-    await store.clear();
     status.value = const SyncStatus();
+    await store.clear();
   }
 }
