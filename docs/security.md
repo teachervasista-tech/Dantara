@@ -72,7 +72,7 @@ These are the database's rules, not only the app's menus.
 
 ## How the database enforces it
 
-1. **Table permissions.** Visitors who are not signed in have no access to any table.
+1. **Table permissions.** Visitors who are not signed in have no access to any table. Staff can delete only treatment plan items, and cannot write directly to bills, logs, opt-outs or patient links.
 2. **Row-level security** is on for all 36 tables. Each rule compares the row's clinic with the signed-in person's active membership, and usually with their role.
 3. **Functions** for larger operations check the role themselves. Functions meant for servers cannot be called by staff.
 4. **Triggers** lock finished records and set the author and time from the sign-in, whatever the app sends.

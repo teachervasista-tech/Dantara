@@ -10,7 +10,7 @@ Supabase behaviour was checked against its documentation in December 2026. The s
 
 - [Before you start](#before-you-start)
 - [Try it first](#try-it-first)
-- Install: [1 Supabase project](#1-create-the-supabase-project) · [2 Database](#2-create-the-database) · [3 Permissions](#3-grant-permissions) · [4 Sign-in](#4-configure-sign-in) · [5 Outside services](#5-set-up-the-outside-services) · [6 Functions](#6-deploy-the-functions) · [7 Websites](#7-publish-the-websites) · [8 Schedule](#8-schedule-the-messages) · [9 Android and Windows](#9-build-the-android-and-windows-apps)
+- Install: [1 Supabase project](#1-create-the-supabase-project) · [2 Database](#2-create-the-database) · [3 Check](#3-check-the-database) · [4 Sign-in](#4-configure-sign-in) · [5 Outside services](#5-set-up-the-outside-services) · [6 Functions](#6-deploy-the-functions) · [7 Websites](#7-publish-the-websites) · [8 Schedule](#8-schedule-the-messages) · [9 Android and Windows](#9-build-the-android-and-windows-apps)
 - Open: [10 Create the clinic](#10-create-the-clinic) · [11 Clinic settings](#11-fill-in-the-clinic-settings) · [12 Checklist](#12-check-everything-before-opening)
 - Run: [Backups](#backups) · [Updating](#updating-an-existing-system) · [Rotating secrets](#rotating-secrets) · [Problems and fixes](#problems-and-fixes)
 - [All settings in one place](#all-settings-in-one-place)
@@ -91,29 +91,9 @@ supabase db push
 
 This runs every file in `supabase/migrations` in order. It does not load the sample data. Never run `seed.sql` on a live project.
 
-## 3. Grant permissions
+## 3. Check the database
 
-**Do not skip this step.** The migrations were written when Supabase gave the apps access to new tables automatically. Projects created now do not, so without this step every screen shows "permission denied". The last line also lets Razorpay payments be recorded.
-
-Open **SQL Editor** and run:
-
-```sql
--- Signed-in staff: row-level security still decides which rows.
-grant select, insert, update on all tables in schema public to authenticated;
-grant delete on public.plan_items to authenticated;
--- Written only by the database itself or through functions.
-revoke insert, update on
-  public.audit_log, public.cash_up_sessions, public.credit_notes, public.credit_note_series,
-  public.invoice_series, public.invoices, public.invoice_lines, public.message_log,
-  public.opt_outs, public.patient_access_tokens
-  from authenticated;
--- Server functions (they hold the secret key).
-grant select, insert, update, delete on all tables in schema public to service_role;
--- The payment trigger calls a helper in this schema when Razorpay reports a payment.
-grant usage on schema private to service_role;
-```
-
-Then check the result:
+The migrations also set which tables the apps and the server functions may reach. Open **SQL Editor** and check the result:
 
 ```sql
 select
@@ -385,16 +365,14 @@ Update in this order. New app versions may need new database rules.
 
 1. Read the changes and take a backup.
 2. Try the update on the test project.
-3. `supabase db push`. If a migration adds tables, grant access to them as in step 3.
+3. `supabase db push`. Then run the check from step 3.
 4. `supabase functions deploy …`
 5. Publish the websites, then the Android and Windows apps.
 6. Repeat the key checks from step 12.
 
-On a system installed **before December 2026**, check that this returns `true`. If not, Razorpay payments are not being recorded; run the `grant usage` line from step 3:
+**If you use Razorpay:** until `20270302000001_api_permissions.sql` is applied, online payments are not recorded and the bills stay due. After applying it, open the webhook log at Razorpay and resend the failed events. Then compare Razorpay's payment list with the bills.
 
-```sql
-select has_schema_privilege('service_role', 'private', 'usage');
-```
+**If you add a table:** Supabase no longer gives the apps access to new tables automatically. The migration that creates the table must also grant access, as `20270302000001_api_permissions.sql` does.
 
 Migrations cannot be undone automatically. To go back, restore the backup or write a new migration.
 
@@ -413,7 +391,7 @@ Migrations cannot be undone automatically. To go back, restore the backup or wri
 
 | What you see | Likely cause | Fix |
 |---|---|---|
-| "permission denied for table …" | Step 3 was skipped, or an update added a table | Run step 3 |
+| "permission denied for table …" | Not all migrations are applied, or a new table has no `grant` | Run `supabase db push`, then the check in step 3 |
 | "Demo mode" at the top | Built without the Supabase values | Build again (step 7 or 9) |
 | Staff receive no emails | No custom SMTP | Step 4 |
 | The reset email has a link, not a code | `{{ .Token }}` is missing | Step 4 |
@@ -423,7 +401,7 @@ Migrations cannot be undone automatically. To go back, restore the backup or wri
 | Messages "failed" | Template not approved, or its wording differs | Compare the name, wording and language at Meta |
 | Patient link shows "not found" | The host does not serve `index.html` for every path | Step 7 |
 | Patient receives no code | Code template not approved in that language | Correct `WHATSAPP_OTP_LANGUAGES` |
-| Paid online but still shown as due | Webhook failing | Check Razorpay's webhook log. 401: wrong secret. 500: run step 3's last line, then resend the event. |
+| Paid online but still shown as due | Webhook failing | Check Razorpay's webhook log. 401: wrong secret. 500: run `supabase db push`, then resend the event. |
 | A blank page after publishing | The host blocks needed files or changes the headers | Compare with `_headers` |
 | Windows build fails on `atlstr.h` | C++ ATL is missing | Add it in the Visual Studio Installer |
 
