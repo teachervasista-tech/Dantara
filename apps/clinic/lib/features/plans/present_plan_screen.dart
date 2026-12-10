@@ -44,6 +44,9 @@ class _PresentationState extends ConsumerState<_Presentation> {
   var _saving = false;
   String? _error;
 
+  /// The wording shown is the wording recorded, in the patient's language once approved.
+  late final _consentVersion = ConsentTexts.versionFor('treatment_plan', 'v1', widget.patient.language);
+
   TreatmentPlan get _plan => widget.version.plan;
 
   @override
@@ -78,6 +81,7 @@ class _PresentationState extends ConsumerState<_Presentation> {
             widget.patient.id,
             declineAll ? decision : decision.signed(name: _name.text.trim()),
             signatureSvg: declineAll ? null : _signature.toSvg(),
+            consentVersion: _consentVersion,
           );
       invalidatePlans(ref, widget.patient.id);
       if (!mounted) return;
@@ -208,7 +212,7 @@ class _PresentationState extends ConsumerState<_Presentation> {
               const SizedBox(height: 20),
               Text('Consent', style: text.titleMedium),
               const SizedBox(height: 4),
-              Text(ConsentTexts.text('treatment_plan', 'v1')),
+              Text(ConsentTexts.text('treatment_plan', _consentVersion)),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('signed-name'),

@@ -13,7 +13,7 @@ The approved build plan is in the project's planning notes. This repo covers the
 | `packages/core` | Pure-Dart domain rules: visit note signing, BP checks, prescription safety warnings, attachment validation, FDI tooth parsing, clinic hours with morning/evening sessions, free slots, chair conflicts, soonest free chair for walk-ins, chair utilisation, recall buckets, money in paise, GST (exempt/taxable, CGST+SGST vs IGST, tax-inclusive), GSTIN check digit, FY invoice numbers, FDI teeth, treatment plans with phases/options/discounts, plan versions and patient decisions (accepted / accepted in part / declined), invoices from completed plan items (plan discount shared so visit-by-visit bills add up to the accepted total), Bill of Supply vs Tax Invoice, amount in words (lakh/crore), GST state codes, appointment state machine, recalls, ledger, part payments / refunds / credit notes with invoice balances, daily cash-up with variance, WhatsApp templates and placeholders, reminder timing, consent checks before messaging, the patient-link page model, reports (appointments and no-shows, chair utilisation, revenue by procedure, collections, plan acceptance, outstanding by age, recall conversion, CSV export) and readable audit-log entries |
 | `packages/ui` | Theme, adaptive breakpoints, FDI odontogram widget (adult/primary/mixed, surface tap hit-testing); `package:dantara_ui/pdf.dart` with the invoice and prescription PDFs and their fonts, shared by the clinic and the patient pages |
 | `apps/clinic` | Staff app: Today dashboard and walk-ins, patients and registration with consent, charting, treatment plan estimate, schedule (day grid by chair or dentist with tap-to-book and drag-to-reschedule, week overview, waitlist, recall queue), procedure catalogue editor (with after-care text for patients), after-care link on WhatsApp for completed visits, visit notes (draft → signed → addenda) with plan items ticked off into the chart, prescriptions with allergy/blood-thinner warnings and A5 PDF printing, photo/X-ray/scan files tagged to teeth with before/after compare, treatment plan builder (visits, alternative options, item and plan discounts), patient-facing presentation with option choice, per-item decline, consent and on-screen signature, plan estimate and signed-plan PDFs, billing (invoice from completed treatment plus catalogue items, GST split, A4 invoice PDF), patient Billing tab with what is due, counter payments (cash/UPI/card/bank, part or advance) with A5 receipts, Razorpay payment links shown as a QR at the desk or sent on WhatsApp, refunds, credit notes, end-of-day cash-up, "Send on WhatsApp" for plans and recalls, WhatsApp template settings with a message log, invoice series and GSTIN settings, staff and roles (invite by email, change roles, switch people off), chairs (add, rename, retire) and opening hours (sessions, slot length, closed days), reports with period presets and CSV copy, an owner-only audit log viewer, and offline working for the front desk (today's appointments, patients and visit notes cached on the device; status changes, draft edits and addenda queued and sent on reconnect, with a banner showing what is waiting). PDFs embed Noto Sans (+ Devanagari fallback) for ₹ and Hindi names. Other screens show the week they are planned for. |
-| `apps/patient_web` | `/p/<token>` patient pages in English and Hindi, no login: confirm, cancel or ask to move an appointment; view a treatment plan after a one-time WhatsApp code, pick options, untick items, agree to the consent and type a name to approve (or decline); see bills and pay what is due on Razorpay; after a one-time code, read after-care instructions for recent visits and download prescriptions and bills as PDFs (made in the browser). Runs on demo data without a backend (`/p/demo-appointment`, `/p/demo-plan` and `/p/demo-documents` with code 123456, `/p/demo-payment`). |
+| `apps/patient_web` | `/p/<token>` patient pages in English, Telugu and Hindi (they open in the patient's language), no login: confirm, cancel or ask to move an appointment; view a treatment plan after a one-time WhatsApp code, pick options, untick items, agree to the consent and type a name to approve (or decline); see bills and pay what is due on Razorpay; after a one-time code, read after-care instructions for recent visits and download prescriptions and bills as PDFs (made in the browser). Runs on demo data without a backend (`/p/demo-appointment`, `/p/demo-plan` and `/p/demo-documents` with code 123456, `/p/demo-payment`). |
 | `supabase/functions` | Edge Functions (Deno): `payment-link` (staff create or cancel Razorpay links), `payment-webhook` (Razorpay paid/expired → payment captured or failed, receipt queued), `whatsapp-send` (drains the message queue, WhatsApp and SMS through MSG91: re-checks consent, creates patient links, fills templates, retries 3 times; numbers WhatsApp cannot reach fail at once so the SMS goes sooner), `whatsapp-webhook` (delivery statuses, STOP → opt-out, "1" → confirm the next visit), `patient-link` (the API behind `/p/<token>`). Shared pure modules in `_shared/` are tested with Node. |
 | `supabase/` | Migrations (schema, RLS by org and role, append-only audit log, chair double-booking guard, atomic invoice numbering, default catalogue, recalls opened on completion, appointment status transitions enforced, signed notes locked, immutable prescriptions and addenda, supersede-only findings, org-scoped file paths, `present_plan` / `record_plan_decision` RPCs, plans locked once decided, invoices only for completed treatment and each item billed once, per-line GST re-checked, GSTIN required for taxable lines, issued invoices immutable, counter payments capped at what is due, only the gateway marks a link paid, refunds capped and immutable, credit-note series, cash-up close that links the day's payments, a message queue with consent and STOP checks, booking confirmations, reminders 24 h and 2 h before, weekly recalls, one-time codes and patient-link actions as service-only RPCs, functions closed to anonymous callers, staff unable to read link tokens, older links revoked when a new one is sent, a balances view for reports, staff invitations accepted on first sign-in, a clinic always keeps an active owner, nobody changes their own role or switches themselves off, chairs with bookings ahead cannot be retired, opening hours checked) and pgTAP tests. `seed.sql` loads made-up pilot data for local work. |
 
@@ -74,6 +74,7 @@ supabase secrets set \
   RAZORPAY_KEY_ID=... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=... \
   WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... WHATSAPP_APP_SECRET=... WHATSAPP_VERIFY_TOKEN=... \
   WHATSAPP_OTP_TEMPLATE=dantara_otp \
+  WHATSAPP_OTP_LANGUAGES=en,hi \
   MSG91_AUTH_KEY=... MSG91_OTP_TEMPLATE_ID=... \
   PATIENT_WEB_URL=https://patients.example.in
 ```
@@ -95,13 +96,27 @@ select cron.schedule('dantara-whatsapp-send', '* * * * *', $
 $);
 ```
 
+## Languages
+
+Each patient has a language (English, Telugu or Hindi), chosen at registration and changeable on their record. It decides how patient pages open and which messages they get. The staff app, bills and all PDFs are in English.
+
+Telugu wording is a draft until a fluent reader at the clinic has checked [docs/telugu-review.csv](docs/telugu-review.csv). The text on the patient pages shows as soon as it is deployed. The rest stays off, with English used instead, until switched on:
+
+| Wording | Switch it on |
+| --- | --- |
+| Treatment names and after-care | Settings → Procedure catalogue → Telugu for patients → "Checked" |
+| WhatsApp messages | Get the Telugu version approved in WhatsApp Business Manager under the same template name, then Settings → WhatsApp and SMS messages → తెలుగు |
+| SMS | Also register the Telugu wording on DLT and MSG91, and paste its template id there. Telugu fits about 70 characters a part instead of 160, so it costs more. |
+| One-time codes | Get the code template approved in Telugu, then set `WHATSAPP_OTP_LANGUAGES=en,hi,te`. WhatsApp refuses a language it has not approved, which would lock patients out. |
+| Consent | Add `te` to `ConsentTexts.approvedLanguages` (clinic app) and `approvedConsentLanguages` (`_shared/consent.ts`) together, and deploy both. Telugu consent has its own version (`v1-te`, `v2-te`). To change wording after that, add a new version. |
+
 ## Test
 
 ```sh
 (cd packages/core && dart test)        # domain rules
 (cd packages/ui && flutter test)       # odontogram geometry + widget
 (cd apps/clinic && flutter test)       # app flows on tablet and phone sizes
-(cd apps/patient_web && flutter test)  # patient pages, Hindi, HTTP client
+(cd apps/patient_web && flutter test)  # patient pages, Telugu and Hindi, HTTP client
 node --experimental-strip-types --test supabase/functions/_shared/shared.test.ts   # edge-function helpers (or: cd supabase/functions && deno task test)
 supabase start && supabase test db     # RLS, audit, booking, invoices, payments, messaging (needs Supabase CLI + Docker)
 ```

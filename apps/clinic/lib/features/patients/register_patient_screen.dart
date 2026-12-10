@@ -8,6 +8,7 @@ import '../../data/providers.dart';
 import '../../data/repository.dart';
 import '../../data/consent_texts.dart';
 import '../common/formatting.dart';
+import 'patient_language.dart';
 
 /// Indian mobile: 10 digits starting 6–9, optional +91/0 prefix.
 String? normalizeIndianMobile(String input) {
@@ -30,6 +31,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
   final _age = TextEditingController();
   final _alerts = TextEditingController();
   Gender? _gender;
+  var _language = 'en';
   var _dataConsent = false;
   var _whatsappConsent = true;
   var _saving = false;
@@ -51,6 +53,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
       return;
     }
     setState(() => _saving = true);
+    final consent = registrationConsentVersions(_language);
     try {
       final patient = await ref
           .read(repositoryProvider)
@@ -60,12 +63,18 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
               phone: normalizeIndianMobile(_phone.text)!,
               gender: _gender,
               ageYears: int.tryParse(_age.text),
+              language: _language,
               alerts: [
                 for (final a in _alerts.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty))
                   MedicalAlert(kind: 'condition', description: a, severity: 'high'),
               ],
             ),
-            RegistrationConsent(dataProcessing: _dataConsent, whatsapp: _whatsappConsent),
+            RegistrationConsent(
+              dataProcessing: _dataConsent,
+              whatsapp: _whatsappConsent,
+              version: consent.data,
+              messagesVersion: consent.messages,
+            ),
           );
       ref.invalidate(patientSearchProvider);
       if (mounted) context.go('/patients/${patient.id}');
@@ -79,6 +88,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
+    final consent = registrationConsentVersions(_language);
     return Scaffold(
       appBar: AppBar(title: const Text('Register patient')),
       body: Center(
@@ -89,13 +99,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                TextFormField(
-                  key: const Key('name'),
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Full name *'),
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Enter the patient\'s name' : null,
-                ),
+                PatientNameField(fieldKey: const Key('name'), controller: _name, label: 'Full name *'),
                 gap,
                 TextFormField(
                   key: const Key('phone'),
@@ -146,6 +150,17 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                     hintText: 'e.g. Penicillin allergy, diabetes, blood thinners (comma separated)',
                   ),
                 ),
+                gap,
+                PatientLanguageField(
+                  value: _language,
+                  onChanged: (language) => setState(() {
+                    // A tick counts only for the wording that was on screen.
+                    if (registrationConsentVersions(language) != registrationConsentVersions(_language)) {
+                      _dataConsent = false;
+                    }
+                    _language = language;
+                  }),
+                ),
                 const SizedBox(height: 24),
                 Text('Consent', style: Theme.of(context).textTheme.titleMedium),
                 CheckboxListTile(
@@ -153,7 +168,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                   value: _dataConsent,
                   onChanged: (v) => setState(() => _dataConsent = v ?? false),
                   title: const Text('Data processing (required)'),
-                  subtitle: Text(ConsentTexts.text('data_processing', 'v1')),
+                  subtitle: Text(ConsentTexts.text('data_processing', consent.data)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
                 CheckboxListTile(
@@ -161,7 +176,7 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                   value: _whatsappConsent,
                   onChanged: (v) => setState(() => _whatsappConsent = v ?? false),
                   title: const Text('WhatsApp or SMS messages (optional)'),
-                  subtitle: Text(ConsentTexts.text('whatsapp_messages', RegistrationConsent.currentMessagesVersion)),
+                  subtitle: Text(ConsentTexts.text('whatsapp_messages', consent.messages)),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
                 const SizedBox(height: 24),

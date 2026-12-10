@@ -30,6 +30,11 @@ export function toWhatsAppNumber(phone: string): string {
   return `91${local}`;
 }
 
+/** Meta's code for a patient's language; English for any we have no templates in. */
+export function whatsAppLanguage(language: string): string {
+  return language === "hi" || language === "te" ? language : "en";
+}
+
 export function templateMessage(opts: {
   to: string;
   templateName: string;
@@ -49,7 +54,7 @@ export function templateMessage(opts: {
     type: "template",
     template: {
       name: opts.templateName,
-      language: { code: opts.language === "hi" ? "hi" : "en" },
+      language: { code: whatsAppLanguage(opts.language) },
       components: params.length ? [{ type: "body", parameters: params }] : [],
     },
   };

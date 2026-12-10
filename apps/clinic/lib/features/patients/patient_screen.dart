@@ -13,6 +13,7 @@ import '../plans/plan_tab.dart';
 import '../schedule/booking_sheet.dart';
 import 'chart_tab.dart';
 import 'medical_alerts.dart';
+import 'patient_language.dart';
 
 enum PatientTab {
   chart('Chart'),
@@ -177,6 +178,7 @@ class _PatientHeader extends StatelessWidget {
                   }, style: text.bodySmall),
                 ],
               ),
+              PatientLanguageMenu(patient: patient),
             ],
           ),
           MedicalAlerts(patient.alerts),

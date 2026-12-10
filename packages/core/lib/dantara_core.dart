@@ -16,6 +16,7 @@ export 'src/messaging/messages.dart';
 export 'src/plans/plan_decision.dart';
 export 'src/plans/treatment_plan.dart';
 export 'src/records/audit.dart';
+export 'src/records/languages.dart';
 export 'src/records/records.dart';
 export 'src/records/staff.dart';
 export 'src/reports/reports.dart';

@@ -1,7 +1,20 @@
 // Values for template placeholders, gathered by whatsapp-send.
 import { firstName, formatInr, formatIst } from "./format.ts";
 
+/** A treatment's name and after-care in other languages, as stored on procedures. */
+export type Translations = Record<string, { name?: string; aftercare?: string; checked?: boolean }> | null | undefined;
+
+/** The checked translation in [language], or null: patients never see a draft. */
+export function checkedTranslation(t: Translations, language: string): { name: string; aftercare: string } | null {
+  const v = t?.[language];
+  return v?.checked ? { name: v.name?.trim() ?? "", aftercare: v.aftercare?.trim() ?? "" } : null;
+}
+
 export interface MessageContext {
+  /** Language of the template being filled in. */
+  language?: string;
+  /** Treatment names in that language, by English name. */
+  names?: Record<string, string>;
   patientName: string;
   clinicName: string;
   clinicPhone: string;
@@ -22,7 +35,7 @@ export function messageVars(c: MessageContext): Record<string, string> {
     phone: c.clinicPhone,
   };
   if (c.appointment) {
-    vars.datetime = formatIst(c.appointment.starts_at);
+    vars.datetime = formatIst(c.appointment.starts_at, c.language);
     if (c.appointment.dentist) vars.dentist = c.appointment.dentist.replace(/^Dr\.?\s*/i, "");
     if (c.appointment.procedure) vars.procedure = c.appointment.procedure;
   }
@@ -31,7 +44,11 @@ export function messageVars(c: MessageContext): Record<string, string> {
   if (c.amountPaise !== undefined) vars.amount = formatInr(c.amountPaise);
   if (c.link) vars.link = c.link;
   if (c.reason) vars.reason = c.reason;
-  return { ...vars, ...(c.extra ?? {}) };
+  const all = { ...vars, ...(c.extra ?? {}) };
+  for (const key of ["procedure", "reason"]) {
+    if (all[key] && c.names?.[all[key]]) all[key] = c.names[all[key]];
+  }
+  return all;
 }
 
 /** Which link a message carries, by template. */

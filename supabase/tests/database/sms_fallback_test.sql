@@ -23,13 +23,13 @@ select (select v from ctx where k = 'org'), id, 'whatsapp_messages', case when f
        repeat('ab', 32), 'in_clinic'
   from public.patients;
 
-select is((select count(*)::int from public.message_templates where sms_body is not null), 8,
+select is((select count(*)::int from public.message_templates where language = 'en' and sms_body is not null), 8,
   'every message type comes with suggested SMS wording');
 select is((select count(*)::int from public.message_templates where sms_template_id is not null), 0,
   'and no SMS template id until the clinic registers one');
 
 -- The clinic registers the reminder SMS on DLT.
-update public.message_templates set sms_template_id = '65f1c0a2d6fc0512' where key = 'appointment_reminder';
+update public.message_templates set sms_template_id = '65f1c0a2d6fc0512' where key = 'appointment_reminder' and language = 'en';
 select throws_ok($$update public.message_templates set sms_template_id = 'not valid!' where key = 'recall'$$,
   '23514', null, 'an SMS template id is letters and digits');
 

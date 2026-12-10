@@ -5,6 +5,7 @@
     "phone": "080 4000 1234"
   },
   "patient_first_name": "Asha",
+  "language": "en",
   "payment": {
     "amount_due_paise": 350000,
     "invoices": [

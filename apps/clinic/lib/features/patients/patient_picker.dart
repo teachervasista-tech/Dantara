@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/consent_texts.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
+import 'patient_language.dart';
 import 'register_patient_screen.dart' show normalizeIndianMobile;
 
 /// Search-as-you-type patient picker with a quick "new patient" option for the front desk.
@@ -84,6 +85,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
   late final _phone = TextEditingController(
     text: RegExp(r'^[\d\s+]+$').hasMatch(widget.initialName) ? widget.initialName : '',
   );
+  var _language = 'en';
   var _dataConsent = false;
   var _whatsapp = true;
   var _busy = false;
@@ -106,13 +108,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextFormField(
-                key: const Key('quick-name'),
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Full name'),
-                validator: (v) => v!.trim().length < 2 ? 'Enter a name' : null,
-              ),
+              PatientNameField(fieldKey: const Key('quick-name'), controller: _name),
               const SizedBox(height: 12),
               TextFormField(
                 key: const Key('quick-phone'),
@@ -121,6 +117,17 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                 decoration: const InputDecoration(labelText: 'Mobile', prefixText: '+91 '),
                 validator: (v) => normalizeIndianMobile(v!) == null ? '10-digit mobile' : null,
               ),
+              const SizedBox(height: 12),
+              PatientLanguageField(
+                value: _language,
+                onChanged: (language) => setState(() {
+                  // A tick counts only for the wording that was on screen.
+                  if (registrationConsentVersions(language) != registrationConsentVersions(_language)) {
+                    _dataConsent = false;
+                  }
+                  _language = language;
+                }),
+              ),
               CheckboxListTile(
                 key: const Key('quick-consent'),
                 contentPadding: EdgeInsets.zero,
@@ -128,7 +135,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                 onChanged: (v) => setState(() => _dataConsent = v!),
                 title: const Text('Patient consents to data processing'),
                 subtitle: Text(
-                  ConsentTexts.text('data_processing', 'v1'),
+                  ConsentTexts.text('data_processing', registrationConsentVersions(_language).data),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -138,7 +145,7 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
                 onChanged: (v) => setState(() => _whatsapp = v!),
                 title: const Text('WhatsApp or SMS messages'),
                 subtitle: Text(
-                  ConsentTexts.text('whatsapp_messages', RegistrationConsent.currentMessagesVersion),
+                  ConsentTexts.text('whatsapp_messages', registrationConsentVersions(_language).messages),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -156,12 +163,22 @@ class _QuickRegisterDialogState extends ConsumerState<QuickRegisterDialog> {
             : () async {
                 if (!_form.currentState!.validate()) return;
                 setState(() => _busy = true);
+                final consent = registrationConsentVersions(_language);
                 try {
                   final p = await ref
                       .read(repositoryProvider)
                       .registerPatient(
-                        NewPatient(fullName: _name.text, phone: normalizeIndianMobile(_phone.text)!),
-                        RegistrationConsent(dataProcessing: _dataConsent, whatsapp: _whatsapp),
+                        NewPatient(
+                          fullName: _name.text,
+                          phone: normalizeIndianMobile(_phone.text)!,
+                          language: _language,
+                        ),
+                        RegistrationConsent(
+                          dataProcessing: _dataConsent,
+                          whatsapp: _whatsapp,
+                          version: consent.data,
+                          messagesVersion: consent.messages,
+                        ),
                       );
                   ref.invalidate(patientSearchProvider);
                   if (context.mounted) Navigator.pop(context, p);

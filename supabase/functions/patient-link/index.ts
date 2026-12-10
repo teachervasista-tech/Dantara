@@ -3,11 +3,11 @@
 //
 // POST { token, action, ...args } where action is one of
 //   view | send_otp | verify_otp {code} | confirm | cancel | reschedule
-//   | decide_plan {version, selection, accepted, signed_name}
+//   | decide_plan {version, selection, accepted, signed_name, consent_version?}
 //   | pay {invoice?}
 // Every successful action answers with the page (PatientLinkView JSON) or {url} for pay.
 import { linkForInvoice, outstanding, type InvoiceRow } from "../_shared/billing.ts";
-import { consentSha256 } from "../_shared/consent.ts";
+import { consentSha256, shownConsentVersion } from "../_shared/consent.ts";
 import { randomOtp, sha256Hex } from "../_shared/crypto.ts";
 import { serviceClient, must } from "../_shared/db.ts";
 import { dbErrorMessage, env, fail, json, optionalEnv, preflight, statusForDbError } from "../_shared/http.ts";
@@ -95,14 +95,17 @@ Deno.serve(async (req) => {
 
       case "decide_plan": {
         const accepted: string[] = Array.isArray(body.accepted) ? body.accepted : [];
+        // Pages opened before languages were added do not say: they showed English.
+        const consentVersion = shownConsentVersion("treatment_plan", "v1", body.consent_version);
+        if (accepted.length && !consentVersion) return fail("The plan has changed since it was shown; present it again", 409);
         const { error } = await db.rpc("decide_plan_via_link", {
           p_token_sha256: tokenSha,
           p_version: body.version,
           p_selection: body.selection ?? {},
           p_accepted: accepted,
           p_signed_name: body.signed_name ?? null,
-          p_consent_version: accepted.length ? "v1" : null,
-          p_consent_sha256: accepted.length ? await consentSha256("treatment_plan", "v1") : null,
+          p_consent_version: accepted.length ? consentVersion : null,
+          p_consent_sha256: accepted.length ? await consentSha256("treatment_plan", consentVersion!) : null,
           p_ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
           p_user_agent: req.headers.get("user-agent")?.slice(0, 300) ?? null,
         });
@@ -139,11 +142,11 @@ async function openInvoices(db: Db, patientId: string): Promise<(InvoiceRow & { 
 
 async function view(db: Db, t: any): Promise<Record<string, unknown>> {
   const purpose = t.purpose as Purpose;
-  const patient = must(await db.from("patients").select("full_name, phone, home_branch_id").eq("id", t.patient_id).single(), "Patient");
+  const patient = must(await db.from("patients").select("full_name, phone, home_branch_id, preferred_language").eq("id", t.patient_id).single(), "Patient");
   const rows: LinkRows = {
     purpose,
     clinic: { name: "", phone: null },
-    patient: { full_name: patient.full_name, phone: patient.phone },
+    patient: { full_name: patient.full_name, phone: patient.phone, preferred_language: patient.preferred_language },
     otpVerified: t.otp_verified_at !== null,
   };
   let branchId: string | null = patient.home_branch_id;
@@ -170,6 +173,12 @@ async function view(db: Db, t: any): Promise<Record<string, unknown>> {
     rows.invoices = (await openInvoices(db, t.patient_id)).filter((i) => i.outstanding_paise !== 0 || i.invoice_date >= recent());
   }
 
+  if (unlocked && purpose !== "payment") {
+    rows.procedures = must(
+      await db.from("procedures").select("name, translations").eq("org_id", t.org_id).neq("translations", "{}"), "Procedures",
+    ) as unknown as LinkRows["procedures"];
+  }
+
   const branchQuery = db.from("branches").select(BRANCH_COLS).eq("org_id", t.org_id);
   const branch = must(await (branchId ? branchQuery.eq("id", branchId) : branchQuery.order("created_at")).limit(1).single(), "Clinic branch");
   rows.clinic = { name: branch.name, phone: branch.phone };
@@ -190,7 +199,7 @@ async function documents(db: Db, patientId: string, branch: BranchRow): Promise<
     db.from("patients")
       .select("id, patient_code, full_name, gender, date_of_birth, medical_alerts(kind, description, active)")
       .eq("id", patientId).single(),
-    db.from("appointments").select("starts_at, procedures(name, aftercare)")
+    db.from("appointments").select("starts_at, procedures(name, aftercare, translations)")
       .eq("patient_id", patientId).eq("status", "completed").gte("starts_at", since(30))
       .order("starts_at", { ascending: false }).limit(10),
     db.from("prescriptions")

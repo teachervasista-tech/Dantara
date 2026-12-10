@@ -11,6 +11,7 @@ class NewPatient {
     this.dateOfBirth,
     this.email,
     this.alerts = const [],
+    this.language = 'en',
   });
   final String fullName;
   final String phone;
@@ -19,6 +20,9 @@ class NewPatient {
   final DateTime? dateOfBirth;
   final String? email;
   final List<MedicalAlert> alerts;
+
+  /// Language for messages and patient pages: a key of [patientLanguages].
+  final String language;
 }
 
 /// Consent captured at registration. The data-processing consent is required;
@@ -102,6 +106,9 @@ abstract interface class ClinicRepository {
   Future<List<Patient>> searchPatients(String query);
   Future<Patient> getPatient(String id);
   Future<Patient> registerPatient(NewPatient patient, RegistrationConsent consent);
+
+  /// Changes the language of the patient's messages and pages.
+  Future<void> setPatientLanguage(String patientId, String language);
 
   Future<List<Appointment>> appointmentsOn(DateTime day);
 
@@ -192,7 +199,13 @@ abstract interface class ClinicRepository {
   Future<PlanVersion> planVersion(String planId, int version);
 
   /// Records the patient's decision. Accepting needs [signatureSvg] and a name.
-  Future<TreatmentPlan> recordPlanDecision(String patientId, PlanDecision decision, {String? signatureSvg});
+  /// [consentVersion] is the wording the patient read, which depends on their language.
+  Future<TreatmentPlan> recordPlanDecision(
+    String patientId,
+    PlanDecision decision, {
+    String? signatureSvg,
+    String consentVersion = 'v1',
+  });
 
   /// The latest decision on a plan, if any.
   Future<PlanDecision?> planDecision(String planId);

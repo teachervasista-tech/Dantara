@@ -5,6 +5,7 @@ import 'package:dantara_core/dantara_core.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'repository.dart';
+import 'telugu_drafts.dart';
 
 /// In-memory data for demos, dentist interviews and widget tests.
 /// Behaviour mirrors the database rules (chair conflicts, recalls on completion).
@@ -33,7 +34,9 @@ class DemoRepository implements ClinicRepository {
   final _creditNotes = <String, CreditNote>{};
   final _creditSeq = <int, int>{};
   final _cashUps = <DateTime, CashUp>{};
-  final _templates = {for (final t in defaultTemplates) t.kind: t};
+  final _templates = {
+    for (final t in [...defaultTemplates, ...teluguTemplates]) (t.kind, t.language): t,
+  };
   final _messages = <MessageLogEntry>[];
   final _messageVars = <String, Map<String, String>>{}; // message id -> values
   final _audit = <AuditEntry>[];
@@ -55,7 +58,7 @@ class DemoRepository implements ClinicRepository {
   final _recallProcedure = <String, String>{}; // recall id -> procedure id
   final _recallAppointment = <String, String>{}; // recall id -> appointment id
   final _waitlist = <String, WaitlistEntry>{};
-  final _procedures = {for (final p in defaultCatalogue) p.id: p};
+  final _procedures = {for (final p in defaultCatalogue) p.id: p.copyWith(translations: teluguDraft(p.code))};
   final _encounters = <String, Encounter>{};
   final _prescriptions = <String, Prescription>{};
   final _attachments = <String, Attachment>{};
@@ -461,9 +464,31 @@ class DemoRepository implements ClinicRepository {
       alerts: p.alerts,
       whatsappConsent: consent.whatsapp,
       smsConsent: consent.whatsapp && consent.messagesVersion != 'v1',
+      language: p.language,
     );
     _patients[id] = patient;
     return patient;
+  }
+
+  @override
+  Future<void> setPatientLanguage(String patientId, String language) async {
+    final p = await getPatient(patientId);
+    _patients[patientId] = Patient(
+      id: p.id,
+      code: p.code,
+      fullName: p.fullName,
+      phone: p.phone,
+      gender: p.gender,
+      dateOfBirth: p.dateOfBirth,
+      ageAtRegistration: p.ageAtRegistration,
+      registeredOn: p.registeredOn,
+      email: p.email,
+      stateCode: p.stateCode,
+      alerts: p.alerts,
+      whatsappConsent: p.whatsappConsent,
+      smsConsent: p.smsConsent,
+      language: language,
+    );
   }
 
   // ------------------------------------------------------------ scheduling
@@ -645,6 +670,7 @@ class DemoRepository implements ClinicRepository {
             followUpDays: p.followUpDays,
             toothLevel: p.toothLevel,
             aftercare: p.aftercare,
+            translations: p.translations.isEmpty ? teluguDraft(p.code) : p.translations,
           )
         : p;
     _procedures[saved.id] = saved;
@@ -912,7 +938,12 @@ class DemoRepository implements ClinicRepository {
       _versions[(planId, version)] ?? (throw StateError('Version $version not found'));
 
   @override
-  Future<TreatmentPlan> recordPlanDecision(String patientId, PlanDecision decision, {String? signatureSvg}) async {
+  Future<TreatmentPlan> recordPlanDecision(
+    String patientId,
+    PlanDecision decision, {
+    String? signatureSvg,
+    String consentVersion = 'v1',
+  }) async {
     var d = decision;
     if (d.isAcceptance) {
       if (signatureSvg == null || (d.signedName?.trim().isEmpty ?? true)) {
@@ -1268,13 +1299,21 @@ class DemoRepository implements ClinicRepository {
   ];
 
   @override
-  Future<List<MessageTemplate>> messageTemplates() async => _templates.values.toList();
+  Future<List<MessageTemplate>> messageTemplates() async => _templates.values.toList()..sort(compareTemplates);
 
   @override
   Future<MessageTemplate> saveMessageTemplate(MessageTemplate template) async {
     final problem = templateProblem(template);
     if (problem != null) throw ArgumentError(problem);
-    return _templates[template.kind] = template;
+    final english = _templates[(template.kind, 'en')]!;
+    if (template.language != 'en' && template.active && !english.active) {
+      throw StateError('Switch on the English message first');
+    }
+    if (template.language == 'en' && !template.active) {
+      // English is everyone's fallback, so its switch stops the other languages too.
+      _templates.updateAll((key, t) => key.$1 == template.kind ? t.copyWith(active: false) : t);
+    }
+    return _templates[(template.kind, template.language)] = template;
   }
 
   @override
@@ -1285,7 +1324,9 @@ class DemoRepository implements ClinicRepository {
     String? relatedId,
     Map<String, String> vars = const {},
   }) async {
-    if (!(_templates[kind]?.active ?? false)) throw StateError('The ${kind.label} message is switched off in Settings');
+    if (!(_templates[(kind, 'en')]?.active ?? false)) {
+      throw StateError('The ${kind.label} message is switched off in Settings');
+    }
     final patient = _patients[patientId]!;
     final status = whatsappBlock(patient, optedOut: optedOut.contains(patientId)) == null
         ? MessageStatus.queued

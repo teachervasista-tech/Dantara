@@ -35,7 +35,8 @@ class PatientLinkScreen extends StatefulWidget {
 }
 
 class _PatientLinkScreenState extends State<PatientLinkScreen> {
-  late var _lang = widget.lang ?? Lang.en;
+  /// Chosen on this page; until then, the patient's own language.
+  late Lang? _chosen = widget.lang;
   PatientLinkView? _view;
   LinkException? _error;
 
@@ -46,6 +47,7 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
   /// The plan's running total, kept in view while the patient scrolls.
   final _planTotal = ValueNotifier<String>('');
 
+  Lang get _lang => _chosen ?? Lang.of(_view?.language);
   S get s => S(_lang);
   DateTime get _now => (widget.clock ?? DateTime.now)();
 
@@ -76,7 +78,7 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
       if (e.isFatal || _view == null) {
         setState(() => _error = e);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.error(e.message))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -96,10 +98,26 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
           maxLines: 2,
         ),
         actions: [
-          TextButton(
+          PopupMenuButton<Lang>(
             key: const Key('lang'),
-            onPressed: () => setState(() => _lang = _lang == Lang.en ? Lang.hi : Lang.en),
-            child: Text(s.switchTo),
+            tooltip: s.language,
+            initialValue: _lang,
+            onSelected: (l) => setState(() => _chosen = l),
+            itemBuilder: (_) => [
+              for (final l in Lang.values) PopupMenuItem(key: ValueKey('lang-${l.name}'), value: l, child: Text(l.label)),
+            ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.translate, size: 20),
+                  const SizedBox(width: 6),
+                  Text(_lang.label, style: Theme.of(context).textTheme.labelLarge),
+                  const Icon(Icons.arrow_drop_down),
+                ]),
+              ),
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -131,7 +149,7 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
     if (widget.token == null) return _message(s.noToken);
     if (_error != null) {
       return _message(
-        _error!.message,
+        s.error(_error!.message),
         action: _error!.isFatal
             ? null
             : FilledButton(onPressed: () => _run(() => widget.api.view(widget.token!)), child: Text(s.tryAgain)),
@@ -163,6 +181,7 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
             LinkPurpose.appointment when view.appointment != null => _AppointmentCard(
                 s: s,
                 appointment: view.appointment!,
+                names: TreatmentNames(view, _lang),
                 now: _now,
                 busy: _busy,
                 onAction: (a) => _run(() => widget.api.appointmentAction(token, a)),
@@ -172,10 +191,16 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
                     key: ValueKey(view.plan!.version.version),
                     s: s,
                     plan: view.plan!,
+                    names: TreatmentNames(view, _lang),
                     total: _planTotal,
                     now: _now,
                     busy: _busy,
-                    onDecide: (decision, name) => _run(() => widget.api.decidePlan(token, decision, signedName: name)),
+                    onDecide: (decision, name) => _run(() => widget.api.decidePlan(
+                          token,
+                          decision,
+                          signedName: name,
+                          consentVersion: view.plan!.consentIn(_lang.name).version,
+                        )),
                   )
                 : _Done(text: s.planDone(view.plan!.status)),
             LinkPurpose.payment when view.payment != null => _Bills(
@@ -190,6 +215,7 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
             LinkPurpose.documents when view.documents != null => DocumentsView(
                 s: s,
                 documents: view.documents!,
+                names: TreatmentNames(view, _lang),
                 now: _now,
                 saveFile: widget.saveFile,
                 loadTheme: widget.loadPdfFonts,
@@ -203,6 +229,28 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
       ],
     );
   }
+}
+
+/// Treatment names for a patient reading in [lang]: the clinic's checked
+/// translation, or the English name when there is none.
+class TreatmentNames {
+  const TreatmentNames(this._view, this.lang);
+  final PatientLinkView _view;
+  final Lang lang;
+
+  String? translated(String name) => _view.nameIn(lang.name, name);
+
+  /// On one line, e.g. "రూట్ కెనాల్ చికిత్స (Root canal treatment)".
+  String inline(String name) => switch (translated(name)) { final t? => '$t ($name)', _ => name };
+
+  /// A plan item with its tooth; the caller shows the English name beneath.
+  String item(PlanItem i) => switch (translated(i.description)) {
+        final t? => i.displayName.replaceFirst(i.description, t),
+        _ => i.displayName,
+      };
+
+  /// A plan item on one line, with its English name.
+  String itemInline(PlanItem i) => translated(i.description) == null ? i.displayName : '${item(i)} (${i.description})';
 }
 
 class _TotalBar extends StatelessWidget {
@@ -334,8 +382,9 @@ class _OtpGateState extends State<_OtpGate> {
 }
 
 class _AppointmentCard extends StatelessWidget {
-  const _AppointmentCard({required this.s, required this.appointment, required this.now, required this.busy, required this.onAction});
+  const _AppointmentCard({required this.s, required this.appointment, required this.names, required this.now, required this.busy, required this.onAction});
   final S s;
+  final TreatmentNames names;
   final LinkAppointment appointment;
   final DateTime now;
   final bool busy;
@@ -358,7 +407,7 @@ class _AppointmentCard extends StatelessWidget {
           Text('${s.time(a.startsAt)} – ${s.time(a.endsAt)}', style: text.titleLarge?.copyWith(color: scheme.primary)),
           const SizedBox(height: 8),
           if (a.procedureName != null || a.dentistName != null)
-            Text([?a.procedureName, if (a.dentistName != null) s.withDentist(a.dentistName!)].join(' · ')),
+            Text([if (a.procedureName case final name?) names.inline(name), if (a.dentistName != null) s.withDentist(a.dentistName!)].join(' · ')),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -423,9 +472,10 @@ class _AppointmentCard extends StatelessWidget {
 }
 
 class _PlanApproval extends StatefulWidget {
-  const _PlanApproval({super.key, required this.s, required this.plan, required this.total, required this.now, required this.busy, required this.onDecide});
+  const _PlanApproval({super.key, required this.s, required this.plan, required this.names, required this.total, required this.now, required this.busy, required this.onDecide});
   final S s;
   final LinkPlan plan;
+  final TreatmentNames names;
   final ValueNotifier<String> total;
   final DateTime now;
   final bool busy;
@@ -440,7 +490,11 @@ class _PlanApprovalState extends State<_PlanApproval> {
   late final _selection = _plan.resolveSelection();
   final _declined = <String>{};
   final _name = TextEditingController();
-  var _agreed = false;
+
+  /// Version of the consent the patient ticked. Changing the page's language can
+  /// change the wording, and the tick counts only for what they read.
+  String? _agreedTo;
+  bool get _agreed => _agreedTo == widget.plan.consentIn(widget.s.lang.name).version;
 
   SupplyType get _supply => widget.plan.version.supply;
 
@@ -468,6 +522,7 @@ class _PlanApprovalState extends State<_PlanApproval> {
   @override
   Widget build(BuildContext context) {
     final s = widget.s;
+    final consent = widget.plan.consentIn(s.lang.name);
     final text = Theme.of(context).textTheme;
     final groups = _plan.optionGroups;
     final selected = _plan.selectedItems(_selection);
@@ -513,7 +568,7 @@ class _PlanApprovalState extends State<_PlanApproval> {
                     title: Text(_plan.optionLabel(group, key)),
                     subtitle: Text([
                       if (key == keys.first) s.recommended,
-                      for (final i in _plan.items.where((i) => i.optionGroup == group && i.optionKey == key)) i.displayName,
+                      for (final i in _plan.items.where((i) => i.optionGroup == group && i.optionKey == key)) widget.names.itemInline(i),
                     ].join(' · ')),
                   ),
               ]),
@@ -530,7 +585,9 @@ class _PlanApprovalState extends State<_PlanApproval> {
             onChanged: i.status == PlanItemStatus.completed
                 ? null
                 : (v) => setState(() => v == true ? _declined.remove(i.id) : _declined.add(i.id)),
-            title: Text(i.displayName),
+            title: Text(widget.names.item(i)),
+            // The English name too, so the patient and the clinic can talk about the same thing.
+            subtitle: widget.names.translated(i.description) == null ? null : Text(i.description),
             secondary: Text(formatInr(i.price - i.discount, showPaise: false), style: text.titleSmall),
             controlAffinity: ListTileControlAffinity.leading,
           ),
@@ -546,15 +603,15 @@ class _PlanApprovalState extends State<_PlanApproval> {
       ]),
       Text(current == null ? s.discountTooBig : s.gstIncluded, style: text.bodySmall),
       const SizedBox(height: 16),
-      Text(s.consentNote, style: text.bodySmall),
+      Text(s.consentNote(translated: s.lang == Lang.en || consent.version != widget.plan.consentVersion), style: text.bodySmall),
       Card(
-        child: Padding(padding: const EdgeInsets.all(12), child: Text(widget.plan.consentText, key: const Key('consent-text'))),
+        child: Padding(padding: const EdgeInsets.all(12), child: Text(consent.text, key: const Key('consent-text'))),
       ),
       CheckboxListTile(
         key: const Key('agree'),
         contentPadding: EdgeInsets.zero,
         value: _agreed,
-        onChanged: (v) => setState(() => _agreed = v ?? false),
+        onChanged: (v) => setState(() => _agreedTo = v == true ? consent.version : null),
         title: Text(s.agree),
         controlAffinity: ListTileControlAffinity.leading,
       ),

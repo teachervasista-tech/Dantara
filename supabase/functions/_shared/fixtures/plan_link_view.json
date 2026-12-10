@@ -5,6 +5,7 @@
     "phone": "080 4000 1234"
   },
   "patient_first_name": "Asha",
+  "language": "en",
   "plan": {
     "version": 1,
     "status": "presented",

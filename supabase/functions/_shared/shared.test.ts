@@ -6,17 +6,18 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { hmacSha256Hex, randomOtp, randomToken, sha256Hex, timingSafeEqual } from "./crypto.ts";
 import { firstName, formatInr, formatIst, maskPhone } from "./format.ts";
-import { renderTemplate, templateVariables } from "./templates.ts";
+import { pickTemplate, renderTemplate, templateVariables } from "./templates.ts";
 import {
   isConfirm, isPermanentFailure, isStop, parseInbound, statusFor, templateMessage, toWhatsAppNumber, verifyMetaSignature,
-  WhatsAppError,
+  whatsAppLanguage, WhatsAppError,
 } from "./whatsapp.ts";
 import { parseSmsResponse, smsRequest } from "./sms.ts";
 import { parseWebhook, paymentLinkRequest, verifyWebhookSignature } from "./razorpay.ts";
 import { canResend, checkOtp, OTP_MAX_ATTEMPTS, otpHash } from "./otp.ts";
-import { consentSha256, consentText } from "./consent.ts";
+import { approvedConsentLanguages, consentSha256, consentText, consentTranslations, shownConsentVersion } from "./consent.ts";
 import { addressLine, buildLinkView, needsOtp, type BranchRow } from "./link_view.ts";
-import { linkPurposeFor, messageVars } from "./message_vars.ts";
+import { checkedTranslation, linkPurposeFor, messageVars } from "./message_vars.ts";
+import { otpLanguage } from "./meta.ts";
 import { linkExpiry, linkUrl, looksLikeToken, newLinkToken } from "./links.ts";
 import { dbErrorMessage, statusForDbError } from "./http.ts";
 
@@ -56,6 +57,8 @@ test("formatting for messages", () => {
   assert.equal(formatIst("2026-12-09T11:30:00Z"), "Wed 9 Dec, 5:00 PM");
   assert.equal(formatIst("2026-12-08T18:45:00Z"), "Wed 9 Dec, 12:15 AM");
   assert.equal(formatIst("2026-12-09T06:30:00Z"), "Wed 9 Dec, 12:00 PM");
+  assert.equal(formatIst("2026-12-09T11:30:00Z", "te"), "బుధ 9 డిసెం, 5:00 PM");
+  assert.equal(formatIst("2026-12-09T11:30:00Z", "xx"), "Wed 9 Dec, 5:00 PM");
   assert.equal(formatInr(600000), "₹6,000");
   assert.equal(formatInr(12345678), "₹1,23,456.78");
   assert.equal(formatInr(100), "₹1");
@@ -204,7 +207,59 @@ test("one-time codes", async () => {
 test("consent text matches the clinic app (shared hash fixture)", async () => {
   assert.match(consentText("treatment_plan", "v1"), /^The dentist has explained/);
   assert.throws(() => consentText("treatment_plan", "v9"));
-  matchFixture("consent_hashes.json", { "treatment_plan/v1": await consentSha256("treatment_plan", "v1") });
+  matchFixture("consent_hashes.json", { "treatment_plan/v1": await consentSha256("treatment_plan", "v1"),
+    "treatment_plan/v1-te": await consentSha256("treatment_plan", "v1-te"),
+  });
+});
+
+test("consent in another language only once approved", () => {
+  assert.deepEqual(approvedConsentLanguages, [], "the clinic has not approved the Telugu wording yet");
+  assert.deepEqual(consentTranslations("treatment_plan", "v1"), {});
+  assert.equal(shownConsentVersion("treatment_plan", "v1", undefined), "v1");
+  assert.equal(shownConsentVersion("treatment_plan", "v1", "v1"), "v1");
+  assert.equal(shownConsentVersion("treatment_plan", "v1", "v1-te"), null, "a draft cannot be agreed to");
+  assert.equal(shownConsentVersion("treatment_plan", "v1", { a: 1 }), null);
+
+  assert.deepEqual(consentTranslations("treatment_plan", "v1", ["te", "hi"]), {
+    te: { version: "v1-te", text: consentText("treatment_plan", "v1-te") },
+  }, "a language without wording is left out");
+  assert.equal(shownConsentVersion("treatment_plan", "v1", "v1-te", ["te"]), "v1-te");
+  assert.equal(shownConsentVersion("treatment_plan", "v1", "v1-hi", ["te"]), null);
+});
+
+test("message language: the patient's when it is on, otherwise English", () => {
+  const en = { language: "en", active: true, sms_template_id: "e1", sms_body: "x" };
+  const te = { language: "te", active: true, sms_template_id: null as string | null, sms_body: "y" };
+  assert.equal(pickTemplate([en, te], "te", false), te);
+  assert.equal(pickTemplate([en, { ...te, active: false }], "te", false), en, "a draft is never sent");
+  assert.equal(pickTemplate([en, te], "hi", false), en);
+  assert.equal(pickTemplate([en, te], "te", true), en, "no Telugu SMS registered yet");
+  assert.equal(pickTemplate([en, { ...te, sms_template_id: "t1" }], "te", true)?.language, "te");
+  assert.equal(pickTemplate([{ ...en, active: false }], "te", false), undefined);
+
+  assert.equal(whatsAppLanguage("te"), "te");
+  assert.equal(whatsAppLanguage("xx"), "en");
+  // A code in a language WhatsApp has not approved would lock the patient out.
+  assert.equal(otpLanguage("te"), "en");
+  assert.equal(otpLanguage("hi"), "hi");
+  assert.equal(otpLanguage("te", "en, hi, te"), "te");
+});
+
+test("treatment names in messages: only checked translations", () => {
+  const t = { te: { name: " రూట్ కెనాల్ ", aftercare: "", checked: true } };
+  assert.deepEqual(checkedTranslation(t, "te"), { name: "రూట్ కెనాల్", aftercare: "" });
+  assert.equal(checkedTranslation({ te: { ...t.te, checked: false } }, "te"), null);
+  assert.equal(checkedTranslation({ te: { name: "x" } }, "te"), null);
+  assert.equal(checkedTranslation(null, "te"), null);
+  const v = messageVars({
+    patientName: "Asha Rao", clinicName: "Smile", clinicPhone: "1", language: "te",
+    names: { "Root canal": "రూట్ కెనాల్" },
+    appointment: { starts_at: "2026-12-09T11:30:00Z", procedure: "Root canal" },
+    extra: { reason: "6-month check-up" },
+  });
+  assert.equal(v.procedure, "రూట్ కెనాల్");
+  assert.equal(v.datetime, "బుధ 9 డిసెం, 5:00 PM");
+  assert.equal(v.reason, "6-month check-up");
 });
 
 const snapshot = JSON.parse(readFileSync(fixture("plan_snapshot.json"), "utf8"));
@@ -223,6 +278,7 @@ test("link view hides the plan until the code is entered", () => {
     purpose: "plan",
     clinic: { name: "Smile Dental", phone: "080 4000 1234" },
     patient_first_name: "Asha",
+    language: "en",
     otp_required: true,
     otp_phone: "********3210",
   });
@@ -250,6 +306,22 @@ test("link view fixtures read by the patient web (Dart contract test)", () => {
       { number: "KRMC/26-27/0003", invoice_date: "2026-11-20", total_paise: 150000, outstanding_paise: -2000 },
     ],
   }));
+});
+
+test("link view in Telugu: the patient's language, and only checked names that the page shows", () => {
+  const name = snapshot.plan.items[0].description;
+  const te = (checked: boolean) => ({ te: { name: "తెలుగు పేరు", aftercare: "", checked } });
+  const patient = { ...rows.patient, preferred_language: "te" };
+  const procedures = [{ name, translations: te(true) }, { name: "Not on this plan", translations: te(true) }];
+  const v = buildLinkView({ ...rows, patient, procedures }) as any;
+  assert.equal(v.language, "te");
+  assert.deepEqual(v.names, { te: { [name]: "తెలుగు పేరు" } });
+  assert.equal(v.plan.consent.translations, undefined, "draft consent wording is not sent");
+  assert.equal((buildLinkView({ ...rows, patient, procedures: [{ name, translations: te(false) }] }) as any).names, undefined);
+  const locked = buildLinkView({ ...rows, patient, procedures, otpVerified: false }) as any;
+  assert.equal(locked.language, "te");
+  assert.equal(locked.names, undefined, "names would show the treatment before the code");
+  matchFixture("telugu_link_view.json", v);
 });
 
 const branch: BranchRow = {
@@ -332,6 +404,22 @@ test("documents link view: nothing until the code, then after-care, prescription
   assert.equal(v.documents.invoices[0].seller.gstin, "29ABCDE1234F1Z5");
   assert.equal(addressLine(null), "");
   matchFixture("documents_link_view.json", v);
+
+  const withTelugu = (checked: boolean) => (buildLinkView({
+    ...documentRows,
+    documents: {
+      ...documentRows.documents,
+      aftercare: [{
+        starts_at: "2026-12-09T04:00:00Z",
+        procedures: {
+          name: "Simple extraction", aftercare: "Bite on the gauze.",
+          translations: { te: { name: "పన్ను తీయడం", aftercare: "గాజ్‌ను కొరికి పట్టుకోండి.", checked } },
+        },
+      }],
+    },
+  }) as any).documents.aftercare[0];
+  assert.deepEqual(withTelugu(true).translations, { te: "గాజ్‌ను కొరికి పట్టుకోండి." });
+  assert.equal(withTelugu(false).translations, undefined);
 });
 
 test("SMS: MSG91 template request with only the variables the wording uses", () => {

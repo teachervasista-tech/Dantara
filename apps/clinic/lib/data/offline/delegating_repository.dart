@@ -22,6 +22,9 @@ class DelegatingRepository implements ClinicRepository {
       inner.registerPatient(patient, consent);
 
   @override
+  Future<void> setPatientLanguage(String patientId, String language) => inner.setPatientLanguage(patientId, language);
+
+  @override
   Future<List<Appointment>> appointmentsOn(DateTime day) => inner.appointmentsOn(day);
 
   @override
@@ -147,8 +150,12 @@ class DelegatingRepository implements ClinicRepository {
   Future<PlanVersion> planVersion(String planId, int version) => inner.planVersion(planId, version);
 
   @override
-  Future<TreatmentPlan> recordPlanDecision(String patientId, PlanDecision decision, {String? signatureSvg}) =>
-      inner.recordPlanDecision(patientId, decision, signatureSvg: signatureSvg);
+  Future<TreatmentPlan> recordPlanDecision(
+    String patientId,
+    PlanDecision decision, {
+    String? signatureSvg,
+    String consentVersion = 'v1',
+  }) => inner.recordPlanDecision(patientId, decision, signatureSvg: signatureSvg, consentVersion: consentVersion);
 
   @override
   Future<PlanDecision?> planDecision(String planId) => inner.planDecision(planId);

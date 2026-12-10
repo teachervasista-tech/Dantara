@@ -94,16 +94,33 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
   late final _followUp = TextEditingController(text: p?.followUpDays?.toString() ?? '');
   late final _sac = TextEditingController(text: p?.tax.code ?? '999312');
   late final _aftercare = TextEditingController(text: p?.aftercare ?? '');
+  late final _teName = TextEditingController(text: p?.translations['te']?.name ?? '');
+  late final _teAftercare = TextEditingController(text: p?.translations['te']?.aftercare ?? '');
+  late bool _teChecked = p?.translations['te']?.checked ?? false;
   late int _rateBps = p?.tax.rateBps ?? 0;
   late bool _toothLevel = p?.toothLevel ?? true;
 
   @override
   void dispose() {
-    for (final c in [_code, _name, _category, _price, _minutes, _followUp, _sac, _aftercare]) {
+    for (final c in [_code, _name, _category, _price, _minutes, _followUp, _sac, _aftercare, _teName, _teAftercare]) {
       c.dispose();
     }
     super.dispose();
   }
+
+  /// The Telugu was checked against the old English, so it needs checking again.
+  void _englishChanged(String _) {
+    if (_teChecked) setState(() => _teChecked = false);
+  }
+
+  bool get _hasTelugu => _teName.text.trim().isNotEmpty || _teAftercare.text.trim().isNotEmpty;
+
+  Map<String, ProcedureTranslation> get _translations => {
+    for (final MapEntry(:key, :value) in (p?.translations ?? const {}).entries)
+      if (key != 'te') key: value,
+    if (_hasTelugu)
+      'te': ProcedureTranslation(name: _teName.text.trim(), aftercare: _teAftercare.text.trim(), checked: _teChecked),
+  };
 
   String? _required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
 
@@ -139,6 +156,7 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                       child: TextFormField(
                         key: const Key('proc-name'),
                         controller: _name,
+                        onChanged: _englishChanged,
                         decoration: const InputDecoration(labelText: 'Name'),
                         validator: _required,
                       ),
@@ -228,6 +246,7 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                 TextFormField(
                   key: const Key('proc-aftercare'),
                   controller: _aftercare,
+                  onChanged: _englishChanged,
                   minLines: 3,
                   maxLines: 8,
                   maxLength: 4000,
@@ -237,6 +256,55 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                     helperText: 'Shown on the patient documents page after a completed visit.',
                     alignLabelWithHint: true,
                   ),
+                ),
+                ExpansionTile(
+                  key: const Key('proc-telugu'),
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
+                  shape: const Border(),
+                  maintainState: true,
+                  title: const Text('Telugu for patients'),
+                  subtitle: Text(
+                    !_hasTelugu
+                        ? 'Not written: patients see English'
+                        : _teChecked
+                        ? 'Shown to patients who read Telugu'
+                        : 'Draft: patients see English until it is checked',
+                  ),
+                  children: [
+                    TextFormField(
+                      key: const Key('proc-te-name'),
+                      controller: _teName,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Name in Telugu',
+                        helperText: 'The English name is shown beneath it. Bills stay in English.',
+                        helperMaxLines: 2,
+                      ),
+                    ),
+                    gap,
+                    TextFormField(
+                      key: const Key('proc-te-aftercare'),
+                      controller: _teAftercare,
+                      onChanged: (_) => setState(() {}),
+                      minLines: 3,
+                      maxLines: 8,
+                      maxLength: 4000,
+                      decoration: const InputDecoration(
+                        labelText: 'After-care in Telugu',
+                        hintText: 'One instruction per line',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    SwitchListTile(
+                      key: const Key('proc-te-checked'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Checked: show to patients'),
+                      subtitle: const Text('Turns off when the English name or after-care changes.'),
+                      value: _hasTelugu && _teChecked,
+                      onChanged: _hasTelugu ? (v) => setState(() => _teChecked = v) : null,
+                    ),
+                  ],
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -276,6 +344,7 @@ class _ProcedureDialogState extends State<ProcedureDialog> {
                 toothLevel: _toothLevel,
                 tax: tax,
                 aftercare: _aftercare.text.trim(),
+                translations: _translations,
               ),
             );
           },

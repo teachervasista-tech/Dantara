@@ -6,10 +6,10 @@
 import { serviceClient, must } from "../_shared/db.ts";
 import { env, fail, json } from "../_shared/http.ts";
 import { linkExpiry, linkUrl, newLinkToken } from "../_shared/links.ts";
-import { linkPurposeFor, messageVars, type MessageContext } from "../_shared/message_vars.ts";
+import { checkedTranslation, linkPurposeFor, messageVars, type MessageContext } from "../_shared/message_vars.ts";
 import { sendWhatsApp } from "../_shared/meta.ts";
 import { sendSms, smsRequest } from "../_shared/sms.ts";
-import { renderTemplate } from "../_shared/templates.ts";
+import { pickTemplate, renderTemplate } from "../_shared/templates.ts";
 import { isPermanentFailure, templateMessage } from "../_shared/whatsapp.ts";
 
 const BATCH = 50;
@@ -71,11 +71,10 @@ async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
 
   const templates = await db.from("message_templates").select("wa_template_name, language, body_preview, active, sms_template_id, sms_body")
     .eq("org_id", msg.org_id).eq("key", msg.template_key);
-  const template = (templates.data ?? []).find((t) => t.active && t.language === patient.preferred_language)
-    ?? (templates.data ?? []).find((t) => t.active && t.language === "en");
+  const template = pickTemplate(templates.data ?? [], patient.preferred_language, sms);
   if (!template) throw new Error(`The ${msg.template_key} template is switched off`);
 
-  const ctx: MessageContext = { patientName: patient.full_name, clinicName: "", clinicPhone: "", extra: msg.vars ?? {} };
+  const ctx: MessageContext = { patientName: patient.full_name, clinicName: "", clinicPhone: "", extra: msg.vars ?? {}, language: template.language };
   let branchId: string | null = patient.home_branch_id;
 
   if (msg.related_type === "appointment" && msg.related_id) {
@@ -116,6 +115,15 @@ async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
       if (error) throw error;
       ctx.link = linkUrl(env("PATIENT_WEB_URL"), token);
     }
+  }
+
+  if (template.language !== "en") {
+    const { data, error } = await db.from("procedures").select("name, translations").eq("org_id", msg.org_id).neq("translations", "{}");
+    if (error) throw error;
+    ctx.names = Object.fromEntries((data ?? []).flatMap((p) => {
+      const name = checkedTranslation(p.translations, template.language)?.name;
+      return name ? [[p.name, name]] : [];
+    }));
   }
 
   const vars = messageVars(ctx);

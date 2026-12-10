@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../billing/gst.dart';
 import '../common/money.dart';
 import '../scheduling/appointments.dart';
+import 'languages.dart';
 
 enum Gender { female, male, other, undisclosed }
 
@@ -30,6 +31,7 @@ class Patient {
     this.alerts = const [],
     this.whatsappConsent = false,
     this.smsConsent = false,
+    this.language = 'en',
   });
 
   final String id;
@@ -48,6 +50,9 @@ class Patient {
   /// The patient's messaging consent also covers SMS (wording v2 on), so a
   /// message WhatsApp cannot deliver goes by SMS instead.
   final bool smsConsent;
+
+  /// Language for messages and patient pages: a key of [patientLanguages].
+  final String language;
 
   /// Age today, from DOB if known, otherwise estimated from age at registration.
   int? ageOn(DateTime today) {
@@ -79,6 +84,7 @@ class Procedure {
     this.followUpDays,
     this.toothLevel = true,
     this.aftercare = '',
+    this.translations = const {},
   });
 
   final String id;
@@ -95,6 +101,9 @@ class Procedure {
   /// Shown on the patient documents page; empty when there are none.
   final String aftercare;
 
+  /// Name and after-care in other languages, by language code.
+  final Map<String, ProcedureTranslation> translations;
+
   /// Lines of [aftercare] with blanks dropped.
   List<String> get aftercareSteps => aftercareLines(aftercare);
 
@@ -109,6 +118,7 @@ class Procedure {
     bool clearFollowUp = false,
     bool? toothLevel,
     String? aftercare,
+    Map<String, ProcedureTranslation>? translations,
   }) =>
       Procedure(
         id: id,
@@ -121,6 +131,7 @@ class Procedure {
         followUpDays: clearFollowUp ? null : (followUpDays ?? this.followUpDays),
         toothLevel: toothLevel ?? this.toothLevel,
         aftercare: aftercare ?? this.aftercare,
+        translations: translations ?? this.translations,
       );
 
   @override

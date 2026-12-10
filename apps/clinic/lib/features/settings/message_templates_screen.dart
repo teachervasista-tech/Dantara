@@ -10,11 +10,26 @@ import '../common/formatting.dart';
 /// wording must match what is approved: in WhatsApp Business Manager under the
 /// same template name, and for SMS on DLT and in MSG91 under the template id.
 /// Editing here does not change the approved text.
-class MessageTemplatesScreen extends ConsumerWidget {
+class MessageTemplatesScreen extends ConsumerStatefulWidget {
   const MessageTemplatesScreen({super.key});
+  @override
+  ConsumerState<MessageTemplatesScreen> createState() => _MessageTemplatesScreenState();
+}
+
+class _MessageTemplatesScreenState extends ConsumerState<MessageTemplatesScreen> {
+  var _language = 'en';
+
+  Future<void> _switch(MessageTemplate t, bool on) async {
+    try {
+      await ref.read(repositoryProvider).saveMessageTemplate(t.copyWith(active: on));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    }
+    ref.invalidate(messageTemplatesProvider);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final templates = ref.watch(messageTemplatesProvider);
     final log = ref.watch(messageLogProvider(null)).value ?? const <MessageLogEntry>[];
     final text = Theme.of(context).textTheme;
@@ -32,11 +47,35 @@ class MessageTemplatesScreen extends ConsumerWidget {
               'and the patient agreed to the newer wording that mentions SMS.',
               style: text.bodySmall,
             ),
-            for (final t in list)
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<String>(
+                key: const Key('template-language'),
+                showSelectedIcon: false,
+                segments: [
+                  for (final MapEntry(key: code, value: name) in patientLanguages.entries)
+                    if (list.any((t) => t.language == code)) ButtonSegment(value: code, label: Text(name)),
+                ],
+                selected: {_language},
+                onSelectionChanged: (s) => setState(() => _language = s.single),
+              ),
+            ),
+            if (_language != 'en') ...[
+              const SizedBox(height: 8),
+              Text(
+                'Switch a message on only after WhatsApp has approved this wording in ${patientLanguages[_language]} '
+                'under the same template name. Until then these patients get the English message. '
+                'An SMS in this language has about 70 characters per part instead of 160, so it costs more.',
+                key: const Key('template-language-note'),
+                style: text.bodySmall,
+              ),
+            ],
+            for (final t in list.where((t) => t.language == _language))
               Card(
                 margin: const EdgeInsets.only(top: 8),
                 child: SwitchListTile(
-                  key: ValueKey('template-${t.kind.key}'),
+                  key: ValueKey('template-${_key(t)}'),
                   title: Text(t.kind.label),
                   subtitle: Text(
                     '${t.body}\n${t.waTemplateName} · ${t.smsReady ? 'SMS ${t.smsTemplateId}' : 'no SMS'}',
@@ -45,12 +84,12 @@ class MessageTemplatesScreen extends ConsumerWidget {
                   ),
                   isThreeLine: true,
                   value: t.active,
-                  onChanged: (on) async {
-                    await ref.read(repositoryProvider).saveMessageTemplate(t.copyWith(active: on));
-                    ref.invalidate(messageTemplatesProvider);
-                  },
+                  // English is what everyone else falls back to, so it must be on first.
+                  onChanged: t.language == 'en' || list.any((e) => e.language == 'en' && e.kind == t.kind && e.active)
+                      ? (on) => _switch(t, on)
+                      : null,
                   secondary: IconButton(
-                    key: ValueKey('edit-template-${t.kind.key}'),
+                    key: ValueKey('edit-template-${_key(t)}'),
                     tooltip: 'Edit',
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => showDialog<void>(
@@ -89,6 +128,8 @@ class MessageTemplatesScreen extends ConsumerWidget {
     );
   }
 }
+
+String _key(MessageTemplate t) => t.language == 'en' ? t.kind.key : '${t.language}-${t.kind.key}';
 
 class _TemplateDialog extends ConsumerStatefulWidget {
   const _TemplateDialog({required this.template});
@@ -132,7 +173,11 @@ class _TemplateDialogState extends ConsumerState<_TemplateDialog> {
     final small = Theme.of(context).textTheme.bodySmall;
     final parts = smsParts(_smsBody.text.trim());
     return AlertDialog(
-      title: Text(widget.template.kind.label),
+      title: Text(
+        widget.template.language == 'en'
+            ? widget.template.kind.label
+            : '${widget.template.kind.label} · ${patientLanguages[widget.template.language]}',
+      ),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(

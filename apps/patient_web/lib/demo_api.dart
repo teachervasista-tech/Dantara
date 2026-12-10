@@ -5,7 +5,7 @@ import 'api.dart';
 /// Works without a server, for demos and tests. Links: /p/demo-appointment,
 /// /p/demo-plan and /p/demo-documents (code 123456 for both) and /p/demo-payment.
 class DemoPatientLinkApi implements PatientLinkApi {
-  DemoPatientLinkApi({DateTime? now}) : _now = now ?? DateTime.now() {
+  DemoPatientLinkApi({DateTime? now, this.language = 'en', this.names = const {}, this.consentTranslations = const {}}) : _now = now ?? DateTime.now() {
     _appointment = LinkAppointment(
       id: 'a1',
       startsAt: DateTime(_now.year, _now.month, _now.day + 1, 17),
@@ -17,6 +17,22 @@ class DemoPatientLinkApi implements PatientLinkApi {
   }
 
   final DateTime _now;
+
+  /// The demo patient's language, and what the clinic has checked in it.
+  final String language;
+  final Map<String, Map<String, String>> names;
+  final Map<String, ({String version, String text})> consentTranslations;
+  /// Telugu names for the demo plan, as if the clinic had checked them.
+  static const teluguNames = {
+    'te': {
+      'Scaling & polishing': 'పళ్ల క్లీనింగ్, పాలిషింగ్',
+      'Root canal treatment': 'రూట్ కెనాల్ చికిత్స',
+      'Zirconia crown': 'జిర్కోనియా క్రౌన్ (క్యాప్)',
+      'Simple extraction': 'పన్ను తీయడం',
+      'Implant (fixture + abutment)': 'డెంటల్ ఇంప్లాంట్',
+      'Teeth whitening (cosmetic)': 'పళ్లు తెల్లబరచడం (వైటెనింగ్)',
+    },
+  };
   static const code = '123456';
   static const consentText =
       'The dentist has explained my diagnosis, the treatment I have accepted, the alternatives (including no '
@@ -33,6 +49,7 @@ class DemoPatientLinkApi implements PatientLinkApi {
   /// How the demo "sends" the code: 'whatsapp', or 'sms' as when WhatsApp cannot reach the patient.
   String otpChannel = 'whatsapp';
   String? lastSignedName;
+  String? lastConsentVersion;
 
   static final plan = TreatmentPlan(
     id: 'tp1',
@@ -109,6 +126,8 @@ class DemoPatientLinkApi implements PatientLinkApi {
       clinicName: 'Dantara Demo Dental Clinic',
       clinicPhone: '080 4000 0000',
       patientFirstName: 'Asha',
+      language: language,
+      names: names,
       otpRequired: locked,
       otpPhone: locked ? '******3210' : null,
       appointment: purpose == LinkPurpose.appointment ? _appointment : null,
@@ -117,6 +136,7 @@ class DemoPatientLinkApi implements PatientLinkApi {
               version: PlanVersion(planId: plan.id, version: 2, plan: plan, supply: SupplyType.intraState, createdAt: _now),
               status: _planStatus,
               consentText: consentText,
+              consentTranslations: consentTranslations,
             )
           : null,
       payment: purpose == LinkPurpose.payment
@@ -158,7 +178,16 @@ class DemoPatientLinkApi implements PatientLinkApi {
           'Eat soft, cool food today and chew on the other side.',
           'From tomorrow, rinse gently with warm salt water after meals.',
           'Call the clinic if bleeding is heavy, or if pain or swelling gets worse after 3 days.',
-        ]),
+        ], translations: const {
+          'te': [
+            'గాజ్‌ను 30–45 నిమిషాలు గట్టిగా కొరికి పట్టుకోండి, తర్వాత నెమ్మదిగా తీసేయండి.',
+            '24 గంటలు ఉమ్మవద్దు, నోరు పుక్కిలించవద్దు, స్ట్రాతో తాగవద్దు.',
+            'ఈరోజు మెత్తని, చల్లని ఆహారం తినండి. రెండో వైపుతో నమలండి.',
+            'రేపటి నుంచి భోజనం తర్వాత గోరువెచ్చని ఉప్పు నీటితో నెమ్మదిగా పుక్కిలించండి.',
+            'కనీసం 48 గంటలు పొగ తాగవద్దు.',
+            'కొద్దిగా రక్తం ఊరడం సహజం. రక్తం ఎక్కువగా వస్తుంటే, లేదా 3 రోజుల తర్వాత నొప్పి లేదా వాపు పెరుగుతుంటే క్లినిక్‌కు కాల్ చేయండి.',
+          ],
+        }),
       ],
       prescriptions: [
         Prescription(
@@ -234,13 +263,19 @@ class DemoPatientLinkApi implements PatientLinkApi {
   }
 
   @override
-  Future<PatientLinkView> decidePlan(String token, PlanDecision decision, {required String signedName}) async {
+  Future<PatientLinkView> decidePlan(
+    String token,
+    PlanDecision decision, {
+    required String signedName,
+    String consentVersion = 'v1',
+  }) async {
     if (_planStatus != PlanStatus.presented) {
       throw const LinkException('the plan has changed since it was shown; present it again', status: 409);
     }
     if (decision.isAcceptance && signedName.trim().isEmpty) throw const LinkException('the patient must sign to accept the plan', status: 409);
     lastDecision = decision;
     lastSignedName = signedName;
+    lastConsentVersion = consentVersion;
     _planStatus = decision.status;
     return _view(token);
   }

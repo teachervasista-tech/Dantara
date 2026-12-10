@@ -5,6 +5,7 @@
     "phone": ""
   },
   "patient_first_name": "Asha",
+  "language": "en",
   "appointment": {
     "id": "a1",
     "starts_at": "2026-12-09T11:30:00Z",

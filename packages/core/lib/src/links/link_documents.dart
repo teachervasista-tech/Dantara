@@ -62,12 +62,16 @@ class LinkDocuments {
 /// Care instructions after one completed procedure.
 @immutable
 class AfterCareNote {
-  const AfterCareNote({required this.procedure, required this.date, required this.steps});
+  const AfterCareNote({required this.procedure, required this.date, required this.steps, this.translations = const {}});
 
   factory AfterCareNote.fromJson(Map<String, Object?> j) => AfterCareNote(
         procedure: j['procedure']! as String,
         date: DateTime.parse(j['date']! as String),
         steps: aftercareLines(j['text']! as String),
+        translations: {
+          for (final MapEntry(:key, :value) in (j['translations'] as Map? ?? const {}).entries)
+            key as String: aftercareLines(value as String),
+        },
       );
 
   final String procedure;
@@ -75,6 +79,9 @@ class AfterCareNote {
   /// Day of the visit.
   final DateTime date;
   final List<String> steps;
+
+  /// The same steps in other languages, by language code, once checked.
+  final Map<String, List<String>> translations;
 }
 
 /// A bill with the branch that issued it: each branch has its own GSTIN.
