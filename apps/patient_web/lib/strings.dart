@@ -192,6 +192,8 @@ class S {
             'Too many codes or tries today. Please try again tomorrow, or call the clinic.',
             'आज बहुत बार कोशिश हो चुकी है। कृपया कल फिर से कोशिश करें, या क्लिनिक को कॉल करें।',
             'ఈరోజు చాలాసార్లు ప్రయత్నించారు. దయచేసి రేపు మళ్ళీ ప్రయత్నించండి, లేదా క్లినిక్‌కు కాల్ చేయండి.'),
+        'please enter a new code to continue' => _t('Please enter a new code to continue.',
+            'आगे बढ़ने के लिए कृपया नया कोड डालें।', 'కొనసాగించడానికి దయచేసి కొత్త కోడ్ ఎంటర్ చేయండి.'),
         'ask for a code first' => _t('Ask for a code first.', 'पहले कोड माँगें।', 'ముందుగా కోడ్ అడగండి.'),
         'this appointment can no longer be changed online; please call the clinic' => cannotChange,
         'the plan has changed since it was shown; present it again' => _t(

@@ -5,10 +5,14 @@ import 'package:dantara_patient_web/link_screen.dart';
 import 'package:dantara_patient_web/main.dart' show PatientWebApp;
 import 'package:dantara_patient_web/save_file.dart';
 import 'package:dantara_patient_web/strings.dart';
+import 'package:dantara_patient_web/unlock_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 final now = DateTime(2026, 12, 8, 10, 40);
 
@@ -67,6 +71,8 @@ Future<void> chooseLanguage(WidgetTester tester, String code) async {
 }
 
 void main() {
+  setUp(() => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty());
+
   test('the token comes from /p/<token>', () {
     expect(PatientWebApp.tokenFrom('/p/abc123'), 'abc123');
     expect(PatientWebApp.tokenFrom('/'), isNull);
@@ -244,6 +250,9 @@ void main() {
     const tooMany = 'Too many codes or tries today. Please try again tomorrow, or call the clinic.'; // as in otp.ts
     expect(const S(Lang.te).error(tooMany), contains('రేపు'));
     expect(const S(Lang.hi).error(tooMany), contains('कल'));
+    const again = 'Please enter a new code to continue.'; // as in patient-link/index.ts
+    expect(const S(Lang.te).error(again), contains('కోడ్'));
+    expect(const S(Lang.hi).error(again), contains('कोड'));
   });
 
   Future<Harness> teluguPlan(WidgetTester tester, {bool approved = false}) async {
@@ -419,6 +428,60 @@ void main() {
     expect(find.text('PDF डाउनलोड करें'), findsNWidgets(2));
   });
 
+  testWidgets('when the unlock has run out, approving goes back to the code', (tester) async {
+    final api = _UnlockEndsApi();
+    await api.sendOtp('demo-plan');
+    await api.verifyOtp('demo-plan', DemoPatientLinkApi.code);
+    await open(tester, 'demo-plan', api: api);
+    expect(find.text('Scaling & polishing'), findsOneWidget);
+    await tapVisible(tester, find.text(const S(Lang.en).declineAll));
+    await tapVisible(tester, find.text(const S(Lang.en).yesDecline));
+    expect(find.text('Please enter a new code to continue.'), findsOneWidget);
+    expect(find.text('Scaling & polishing'), findsNothing);
+    expect(find.text('Send code'), findsOneWidget);
+  });
+
+  group('the unlock is kept in this browser only', () {
+    const locked = '{"purpose":"documents","clinic":{"name":"Smile"},"patient_first_name":"Asha","otp_required":true}';
+    late List<http.Request> sent;
+    HttpPatientLinkApi api({DateTime? at, int status = 200}) => HttpPatientLinkApi(
+          supabaseUrl: 'https://x.supabase.co',
+          publishableKey: 'anon',
+          unlocks: UnlockStore(clock: () => at ?? now),
+          client: MockClient((req) async {
+            sent.add(req);
+            return http.Response(
+              status == 200 ? (req.body.contains('verify_otp') ? locked.replaceFirst('}', '},"unlock_key":"KEY"') : locked) : '{"error":"x"}',
+              status,
+            );
+          }),
+        );
+    setUp(() => sent = []);
+
+    test('a right code is remembered for that link for a day, across visits', () async {
+      await api().verifyOtp('tok', '123456');
+      expect(sent.single.body, isNot(contains('unlock')));
+      await api().view('tok');
+      expect(sent.last.body, '{"token":"tok","unlock":"KEY","action":"view"}');
+      await api().view('other');
+      expect(sent.last.body, isNot(contains('unlock')), reason: 'another link has its own code');
+      await api(at: now.add(const Duration(hours: 25))).view('tok');
+      expect(sent.last.body, isNot(contains('unlock')));
+    });
+
+    test('the link itself is not written to storage', () async {
+      await api().verifyOtp('tok-secret', '123456');
+      expect(await SharedPreferencesAsync().getString(UnlockStore.prefsKey), allOf(contains('KEY'), isNot(contains('tok-secret'))));
+    });
+
+    test('a key the server refuses is forgotten', () async {
+      await api().verifyOtp('tok', '123456');
+      await expectLater(api(status: 401).view('tok'), throwsA(isA<LinkException>().having((e) => e.needsCode, 'needsCode', true)));
+      await api().view('tok');
+      expect(sent.last.body, isNot(contains('unlock')));
+    });
+  });
+
   test('downloaded file names keep to safe characters', () {
     expect(safeFileName('Bill-KRM/26-27/00042.pdf'), 'Bill-KRM-26-27-00042.pdf');
     expect(safeFileName('Prescription 2026:12:09.pdf'), 'Prescription-2026-12-09.pdf');
@@ -476,6 +539,21 @@ void main() {
       expect(sent.body, contains('"version":2'));
     });
   });
+}
+
+/// The unlock runs out between reading the plan and deciding on it.
+class _UnlockEndsApi extends DemoPatientLinkApi {
+  _UnlockEndsApi() : super(now: now);
+  var _ended = false;
+
+  @override
+  Future<PatientLinkView> view(String token) => _ended ? DemoPatientLinkApi(now: now).view(token) : super.view(token);
+
+  @override
+  Future<PatientLinkView> decidePlan(String token, PlanDecision decision, {required String signedName, String consentVersion = 'v1'}) async {
+    _ended = true;
+    throw const LinkException('Please enter a new code to continue.', status: 401);
+  }
 }
 
 class _NoDocumentsApi extends DemoPatientLinkApi {

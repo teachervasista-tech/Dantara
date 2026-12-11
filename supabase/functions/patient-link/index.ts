@@ -1,14 +1,16 @@
 // The API behind /p/<token> (apps/patient_web). Public: the token is the key,
-// and plans and bills also need a one-time code sent to the patient's phone.
+// and plans and documents also need a one-time code sent to the patient's phone.
+// A right code gives that browser its own key (`unlock_key`), good for 24 hours;
+// it sends it back as `unlock`. Anyone else holding the link needs a new code.
 //
-// POST { token, action, ...args } where action is one of
+// POST { token, unlock?, action, ...args } where action is one of
 //   view | send_otp | verify_otp {code} | confirm | cancel | reschedule
 //   | decide_plan {version, selection, accepted, signed_name, consent_version?}
 //   | pay {invoice?}
 // Every successful action answers with the page (PatientLinkView JSON) or {url} for pay.
 import { linkForInvoice, outstanding, type InvoiceRow } from "../_shared/billing.ts";
 import { consentSha256, shownConsentVersion } from "../_shared/consent.ts";
-import { randomOtp, sha256Hex } from "../_shared/crypto.ts";
+import { randomOtp, randomToken, sha256Hex } from "../_shared/crypto.ts";
 import { serviceClient, must } from "../_shared/db.ts";
 import { dbErrorMessage, env, fail, json, optionalEnv, preflight, statusForDbError } from "../_shared/http.ts";
 import { buildLinkView, needsOtp, type BranchRow, type DocumentRows, type LinkRows, type Purpose } from "../_shared/link_view.ts";
@@ -43,7 +45,7 @@ Deno.serve(async (req) => {
   try {
     switch (body.action) {
       case "view":
-        return json(await view(db, t));
+        return json(await view(db, t, await isUnlocked(db, t, body.unlock)));
 
       case "send_otp": {
         if (!needsOtp(t.purpose)) return fail("No code is needed for this link");
@@ -69,13 +71,15 @@ Deno.serve(async (req) => {
       }
 
       case "verify_otp": {
+        const key = randomToken();
         const { data, error } = await db.rpc("check_link_code", {
           p_token_sha256: tokenSha, p_code_sha256: await otpHash(tokenSha, String(body.code ?? "")),
+          p_unlock_sha256: await sha256Hex(key),
         });
         if (error) throw error;
         const result = data as CodeResult;
         if (result !== "ok") return fail(codeMessages[result], result === "limit" ? 429 : 422);
-        return json(await view(db, { ...t, otp_verified_at: now.toISOString() }));
+        return json({ ...await view(db, t, true), unlock_key: key });
       }
 
       case "confirm":
@@ -83,16 +87,19 @@ Deno.serve(async (req) => {
       case "reschedule": {
         const { error } = await db.rpc("appointment_action_via_link", { p_token_sha256: tokenSha, p_action: body.action });
         if (error) return fail(dbErrorMessage(error), statusForDbError(error.code));
-        return json(await view(db, t));
+        return json(await view(db, t, false));
       }
 
       case "decide_plan": {
+        // 401 sends the page back to the code; the database checks the key again.
+        if (!await isUnlocked(db, t, body.unlock)) return fail("Please enter a new code to continue.", 401);
         const accepted: string[] = Array.isArray(body.accepted) ? body.accepted : [];
         // Pages opened before languages were added do not say: they showed English.
         const consentVersion = shownConsentVersion("treatment_plan", "v1", body.consent_version);
         if (accepted.length && !consentVersion) return fail("The plan has changed since it was shown; present it again", 409);
         const { error } = await db.rpc("decide_plan_via_link", {
           p_token_sha256: tokenSha,
+          p_unlock_sha256: await sha256Hex(body.unlock),
           p_version: body.version,
           p_selection: body.selection ?? {},
           p_accepted: accepted,
@@ -103,7 +110,7 @@ Deno.serve(async (req) => {
           p_user_agent: req.headers.get("user-agent")?.slice(0, 300) ?? null,
         });
         if (error) return fail(dbErrorMessage(error), statusForDbError(error.code));
-        return json(await view(db, t));
+        return json(await view(db, t, true));
       }
 
       case "pay": {
@@ -133,14 +140,22 @@ async function openInvoices(db: Db, patientId: string): Promise<(InvoiceRow & { 
   return (data ?? []).map((i) => ({ ...i, outstanding_paise: due.get(i.id)! }));
 }
 
-async function view(db: Db, t: any): Promise<Record<string, unknown>> {
+/** Whether this browser entered the code for this link in the last 24 hours. */
+async function isUnlocked(db: Db, t: any, key: unknown): Promise<boolean> {
+  if (!looksLikeToken(key)) return false;
+  const { data, error } = await db.rpc("link_unlocked", { p_token_sha256: t.token_sha256, p_unlock_sha256: await sha256Hex(key) });
+  if (error) throw error;
+  return data === true;
+}
+
+async function view(db: Db, t: any, codeEntered: boolean): Promise<Record<string, unknown>> {
   const purpose = t.purpose as Purpose;
   const patient = must(await db.from("patients").select("full_name, phone, home_branch_id, preferred_language").eq("id", t.patient_id).single(), "Patient");
   const rows: LinkRows = {
     purpose,
     clinic: { name: "", phone: null },
     patient: { full_name: patient.full_name, phone: patient.phone, preferred_language: patient.preferred_language },
-    otpVerified: t.otp_verified_at !== null,
+    otpVerified: codeEntered,
   };
   let branchId: string | null = patient.home_branch_id;
   const unlocked = !needsOtp(purpose) || rows.otpVerified;

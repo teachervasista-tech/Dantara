@@ -79,6 +79,8 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
         setState(() => _error = e);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.error(e.message))));
+        // Back to the code; the server no longer shows the page without it.
+        if (e.needsCode) await _run(() => widget.api.view(widget.token!));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

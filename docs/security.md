@@ -114,6 +114,7 @@ Clinical text is **not** separately encrypted inside the database, so a Supabase
 | Browser: patient data | In memory only | Closing the tab |
 | Browser: unsent changes | That tab's storage, unencrypted | When sent, on sign-out, or when the tab closes |
 | Browser: sign-in | The browser's normal storage, unencrypted | Signing out |
+| Patient's browser: key from the one-time code | The browser's normal storage, unencrypted. It opens nothing without the link. | Stops working after 24 hours |
 
 - Saved data that was changed or swapped is detected and discarded.
 - If a device has no working secret store, nothing is written to its disk.
@@ -130,6 +131,7 @@ Clinical text is **not** separately encrypted inside the database, so a Supabase
 | Limited life | 15 days for payments, 30 for others |
 | Replaced | A new link for the same item cancels the old one |
 | One-time code for plans and documents | 6 digits, valid for 10 minutes, 5 tries per code, at most one new code a minute, tied to that link. Each link allows 5 codes and 10 wrong tries a day. |
+| Unlocked in one browser | The code opens the page only in the browser where it was entered, for 24 hours. Anyone else holding the link is asked for a new code, which goes to the patient's phone. |
 | Narrow content | Each link shows one purpose for one patient |
 | Private pages | Not cached, not indexed by search engines, cannot be shown inside another site |
 
