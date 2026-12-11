@@ -58,6 +58,9 @@ jobs:
       - name: Type-check the functions
         working-directory: supabase/functions
         run: deno check */index.ts
+      - name: Keys and sign-in sent to Supabase
+        working-directory: supabase/functions
+        run: deno test --allow-env --allow-net _shared/db.test.ts
 
   database:
     runs-on: ubuntu-latest

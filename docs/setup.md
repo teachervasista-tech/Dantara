@@ -12,7 +12,7 @@ Supabase behaviour was checked against its documentation in December 2026. The s
 - [Try it first](#try-it-first)
 - Install: [1 Supabase project](#1-create-the-supabase-project) · [2 Database](#2-create-the-database) · [3 Check](#3-check-the-database) · [4 Sign-in](#4-configure-sign-in) · [5 Outside services](#5-set-up-the-outside-services) · [6 Functions](#6-deploy-the-functions) · [7 Websites](#7-publish-the-websites) · [8 Schedule](#8-schedule-the-messages) · [9 Android and Windows](#9-build-the-android-and-windows-apps)
 - Open: [10 Create the clinic](#10-create-the-clinic) · [11 Clinic settings](#11-fill-in-the-clinic-settings) · [12 Checklist](#12-check-everything-before-opening)
-- Run: [Backups](#backups) · [Updating](#updating-an-existing-system) · [Rotating secrets](#rotating-secrets) · [Problems and fixes](#problems-and-fixes)
+- Run: [Backups](#backups) · [Updating](#updating-an-existing-system) · [New Supabase keys](#switching-to-the-new-supabase-keys) · [Rotating secrets](#rotating-secrets) · [Problems and fixes](#problems-and-fixes)
 - [All settings in one place](#all-settings-in-one-place)
 
 ## Before you start
@@ -77,9 +77,9 @@ The README lists the [sample sign-ins](../README.md#local-backend-with-pilot-dat
 | Project reference | `abcdefghijklmnop` | No |
 | Project URL | `https://abcdefghijklmnop.supabase.co` | No |
 | Publishable key | `sb_publishable_…` | No |
-| Legacy `service_role` key | `eyJ…` | **Yes, full access** |
+| Secret key | `sb_secret_…` | **Yes, full access** |
 
-> **Use the legacy `service_role` key in step 8, not the new `sb_secret_…` key.** The current sending function accepts only the legacy one. Supabase plans to retire legacy keys in early 2027, so the functions need an update before then. If your project offers no legacy keys, stop and have the functions updated first.
+The keys are under **Settings → API Keys**. Do not use the older `anon` and `service_role` keys (`eyJ…`): Supabase plans to retire them in early 2027. You can create a separate secret key for step 8, so that it can be replaced on its own.
 
 ## 2. Create the database
 
@@ -221,16 +221,16 @@ Attach your two addresses in the hosting dashboard. Use separate addresses for t
 
 ## 8. Schedule the messages
 
-This sends queued messages every minute. Use the legacy `service_role` key here (see step 1). In the SQL Editor:
+This sends queued messages every minute. It uses the secret key from step 1. In the SQL Editor:
 
 ```sql
 select vault.create_secret('https://YOUR-REF.supabase.co', 'project_url');
-select vault.create_secret('YOUR-LEGACY-SERVICE-ROLE-KEY', 'service_role_key');
+select vault.create_secret('YOUR-SECRET-KEY', 'secret_key');
 
 select cron.schedule('dantara-whatsapp-send', '* * * * *', $$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/whatsapp-send',
-    headers := jsonb_build_object('authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key'))
+    headers := jsonb_build_object('apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'secret_key'))
   )
 $$);
 ```
@@ -376,6 +376,31 @@ Update in this order. New app versions may need new database rules.
 
 Migrations cannot be undone automatically. To go back, restore the backup or write a new migration.
 
+## Switching to the new Supabase keys
+
+For a system that still uses the older `anon` and `service_role` keys. Supabase plans to retire them in early 2027. The functions accept both kinds, so nothing stops working during the switch. **Keep this order.**
+
+1. In Supabase, open **Settings → API Keys**. If you see **Create new API keys**, select it. The older keys keep working.
+2. Deploy all five functions (step 6). They use the new keys from now on, and still accept the old schedule.
+3. Move the schedule to the new key. The second command replaces the existing schedule:
+
+   ```sql
+   select vault.create_secret('YOUR-SECRET-KEY', 'secret_key');
+
+   select cron.schedule('dantara-whatsapp-send', '* * * * *', $$
+     select net.http_post(
+       url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/whatsapp-send',
+       headers := jsonb_build_object('apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'secret_key'))
+     )
+   $$);
+   ```
+
+   Delete the query from the SQL Editor afterwards. After two minutes, run step 8's status query. New rows should show 200.
+4. If the websites or apps were built with an `eyJ…` key, build them again with the publishable key (steps 7 and 9). Install the new version on **every** phone and computer, or it stops working at step 6.
+5. Test a staff sign-in, a patient link with its code, a WhatsApp message and a Razorpay link.
+6. Under **Settings → API Keys**, deactivate the older keys. If something stops, activate them again and find what still uses them.
+7. After a week without problems, delete the old key from Vault: `delete from vault.secrets where name = 'service_role_key';`
+
 ## Rotating secrets
 
 | Secret | Steps |
@@ -384,7 +409,7 @@ Migrations cannot be undone automatically. To go back, restore the backup or wri
 | WhatsApp app secret | Reset it at Meta and set it at once. Incoming updates fail in between. |
 | Razorpay key | Generate a new one at Razorpay, set both values, test a link |
 | Razorpay webhook secret | Change it at Razorpay and in the secrets together |
-| Service key | Change it in Supabase **and** in Vault, then check step 8's status query. Find the ID with `select id, name from vault.secrets;`, then `select vault.update_secret('ID', 'NEW-KEY');` |
+| Secret key | Create a new one in Supabase. Put it in Vault: find the ID with `select id, name from vault.secrets;`, then `select vault.update_secret('ID', 'NEW-KEY');`. Check step 8's status query and one patient link, then delete the old key. |
 | Staff password | "Forgot password?" in the app |
 
 ## Problems and fixes
@@ -430,8 +455,8 @@ Logs: Supabase dashboard → **Edge Functions → Logs**, **Database → Logs** 
 | `MSG91_AUTH_KEY` | SMS | No SMS |
 | `MSG91_OTP_TEMPLATE_ID` | Codes by SMS | Codes go by WhatsApp only |
 
-Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to the functions. Do not set them.
+Supabase supplies `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS` to the functions, and the older `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` while they exist. Do not set them.
 
-**Vault entries:** `project_url`, `service_role_key`
+**Vault entries:** `project_url`, `secret_key` (older systems: `service_role_key`)
 
 **Supabase references:** [table access change](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) · [API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys) · [email sending](https://supabase.com/docs/guides/auth/auth-smtp) · [backups](https://supabase.com/docs/guides/platform/backups) · [scheduling](https://supabase.com/docs/guides/functions/schedule-functions)

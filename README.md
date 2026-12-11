@@ -92,15 +92,15 @@ supabase secrets set \
 - Meta app → WhatsApp → Configuration: callback `.../functions/v1/whatsapp-webhook` with `WHATSAPP_VERIFY_TOKEN`; subscribe to `messages`.
 - Templates: get each one in Settings → WhatsApp and SMS messages approved in WhatsApp Business Manager under the same name and wording, plus an Authentication template (`WHATSAPP_OTP_TEMPLATE`) for one-time codes.
 - SMS fallback (optional, MSG91): register the clinic as a sender on a DLT portal (Jio, Vodafone Idea, Airtel or BSNL) with a 6-letter header, then in MSG91 add each SMS wording from Settings → WhatsApp and SMS messages as a DLT template, writing `{{name}}` as `##name##`, and whitelist the patient page's domain. Paste each MSG91 template id into the same screen; a message without one is never sent by SMS. For one-time codes add a template with one variable `##otp##` and set `MSG91_OTP_TEMPLATE_ID`. Without `MSG91_AUTH_KEY` nothing is sent by SMS.
-- Schedules: enable `pg_cron` and `pg_net` before running migrations, and reminders (every 10 min) and recalls (09:00 IST) are scheduled by the migration. Sending runs every minute; store the URL and service key in Vault, then:
+- Schedules: enable `pg_cron` and `pg_net` before running migrations, and reminders (every 10 min) and recalls (09:00 IST) are scheduled by the migration. Sending runs every minute; store the URL and a secret key (`sb_secret_...`) in Vault, then (older systems: see [switching keys](docs/setup.md#switching-to-the-new-supabase-keys)):
 
 ```sql
 select vault.create_secret('https://YOUR-REF.supabase.co', 'project_url');
-select vault.create_secret('YOUR-SERVICE-ROLE-KEY', 'service_role_key');
+select vault.create_secret('YOUR-SECRET-KEY', 'secret_key');
 select cron.schedule('dantara-whatsapp-send', '* * * * *', $$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/whatsapp-send',
-    headers := jsonb_build_object('authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key'))
+    headers := jsonb_build_object('apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'secret_key'))
   )
 $$);
 ```
