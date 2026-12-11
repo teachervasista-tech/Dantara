@@ -103,7 +103,7 @@ Operations that touch several tables are database functions, so they either comp
 | `queue_message` | Queue a message to a patient. The database fills in the link, names and times; the caller cannot supply them. | All staff |
 | `log_patient_access` | Record that a patient page was opened | All staff |
 | `decide_plan_via_link`, `appointment_action_via_link`, `enqueue_message_service` | Patient-link and webhook actions | Server functions only |
-| `start_link_code`, `check_link_code` | Count and check one-time codes, with daily limits per link | Server functions only |
+| `start_link_code`, `check_link_code`, `link_unlocked` | Count and check one-time codes, with daily limits per link, and remember which browser entered one | Server functions only |
 
 ## 3. Appointments and recalls
 
@@ -225,7 +225,9 @@ flowchart TD
 | Plan | 30 days | Yes | Read, choose options, accept or decline |
 | Documents | 30 days | Yes | Read after-care; download prescriptions and bills |
 
-A newer link for the same item cancels the older one. [Security](security.md#patient-links) describes how links and codes are protected.
+A newer link for the same item cancels the older one. A right code gives that browser a random key, which works for 24 hours and for that link only. The database stores only its hash.
+
+[Security](security.md#patient-links) describes how links and codes are protected.
 
 ## 9. Working offline
 
@@ -264,13 +266,13 @@ Reports are calculated in the app from the rows the signed-in person may read. T
 
 **Data API.** The staff app uses Supabase's standard REST interface with the signed-in person's token. There is no separate API to maintain.
 
-**`patient-link`** takes `POST { token, action, ... }`:
+**`patient-link`** takes `POST { token, unlock?, action, ... }`. `unlock` is the key from `verify_otp`:
 
 | Action | Extra fields | Answer |
 |---|---|---|
 | `view` | | The page, or a request for a code |
 | `send_otp` | | `{ sent, channel }` |
-| `verify_otp` | `code` | The unlocked page |
+| `verify_otp` | `code` | The unlocked page, with `unlock_key` |
 | `confirm`, `cancel`, `reschedule` | | The updated page |
 | `decide_plan` | `version`, `selection`, `accepted`, `signed_name`, `consent_version` | The updated page |
 | `pay` | `invoice` (optional) | `{ url, amount_paise }` |

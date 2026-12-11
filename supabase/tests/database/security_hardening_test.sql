@@ -170,7 +170,7 @@ select throws_ok($$select public.queue_message(pg_temp.id('patient'), 'payment_l
 -- ---------------------------------------------------------------------------
 -- One-time codes
 -- ---------------------------------------------------------------------------
-select throws_ok($$select public.check_link_code('link', 'x')$$, '42501', null, 'staff cannot check codes');
+select throws_ok($$select public.check_link_code('link', 'x', 'k')$$, '42501', null, 'staff cannot check codes');
 select throws_ok($$select public.start_link_code('link', 'x')$$, '42501', null, 'nor set one');
 set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
@@ -182,21 +182,21 @@ create function pg_temp.later(p interval) returns void language sql as $$
   update public.patient_access_tokens set otp_expires_at = otp_expires_at - p, otp_day_start = otp_day_start - p
 $$;
 create function pg_temp.tries(p_code text, p_times int) returns text language sql volatile as $$
-  select string_agg(public.check_link_code('link', p_code), ' ') from generate_series(1, p_times) n
+  select string_agg(public.check_link_code('link', p_code, 'k'), ' ') from generate_series(1, p_times) n
 $$;
-select is(public.check_link_code('link', 'right'), 'none', 'a code must be asked for first');
+select is(public.check_link_code('link', 'right', 'k'), 'none', 'a code must be asked for first');
 select is(public.start_link_code('link', 'right') || ' ' || public.start_link_code('link', 'right'), 'ok wait', 'one code a minute');
 select is(pg_temp.tries('bad', 6), 'wrong wrong wrong wrong wrong locked', 'five tries per code');
-select is(public.check_link_code('link', 'right'), 'locked', 'after which even the right code is refused');
+select is(public.check_link_code('link', 'right', 'k'), 'locked', 'after which even the right code is refused');
 select pg_temp.later('2 minutes');
 select is(public.start_link_code('link', 'right') || ' ' || pg_temp.tries('bad', 6), 'ok wrong wrong wrong wrong wrong limit',
   'a new code gives five more, up to ten wrong tries a day');
 select pg_temp.later('2 minutes');
-select is(public.start_link_code('link', 'right') || ' ' || public.check_link_code('link', 'right'), 'limit limit',
+select is(public.start_link_code('link', 'right') || ' ' || public.check_link_code('link', 'right', 'k'), 'limit limit',
   'then the link is closed to codes for the day');
 select pg_temp.later('24 hours');
-select is(public.start_link_code('link', 'right') || ' ' || public.check_link_code('link', 'right'), 'ok ok', 'the next day it works again');
-select isnt((select otp_verified_at from public.patient_access_tokens where token_sha256 = 'link'), null, 'and the page is unlocked');
+select is(public.start_link_code('link', 'right') || ' ' || public.check_link_code('link', 'right', 'k'), 'ok ok', 'the next day it works again');
+select ok(public.link_unlocked('link', 'k'), 'and the page is unlocked');
 select throws_ok($$select public.start_link_code('pay', 'x')$$, '42501', null, 'links that need no code do not take one');
 create function pg_temp.codes() returns text language plpgsql as $$
 declare v text := '';

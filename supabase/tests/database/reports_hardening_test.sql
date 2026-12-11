@@ -9,7 +9,7 @@ select ok(not has_function_privilege('anon', 'public.create_organization(text, t
 select ok(has_function_privilege('authenticated', 'public.issue_invoice(jsonb, jsonb)', 'execute'), 'staff can issue invoices');
 select ok(not has_function_privilege('authenticated', 'public.appointment_action_via_link(text, text)', 'execute'),
   'staff cannot act as a patient link');
-select ok(has_function_privilege('service_role', 'public.decide_plan_via_link(text, integer, jsonb, uuid[], text, text, text, inet, text)', 'execute'),
+select ok(has_function_privilege('service_role', 'public.decide_plan_via_link(text, text, integer, jsonb, uuid[], text, text, text, inet, text)', 'execute'),
   'edge functions can record link decisions');
 select ok(not has_table_privilege('anon', 'public.patients', 'select'), 'anon cannot read patients');
 
