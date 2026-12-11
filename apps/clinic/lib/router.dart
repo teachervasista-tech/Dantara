@@ -19,6 +19,7 @@ import 'features/settings/message_templates_screen.dart';
 import 'features/settings/procedures_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/settings/staff_screen.dart';
+import 'features/settings/two_step_screen.dart';
 import 'features/shell/adaptive_shell.dart';
 import 'features/today/today_screen.dart';
 import 'l10n/l10n.dart';
@@ -101,6 +102,7 @@ GoRouter buildRouter() => GoRouter(
                 GoRoute(path: 'procedures', builder: (_, _) => const ProceduresScreen()),
                 GoRoute(path: 'billing', builder: (_, _) => const BillingSettingsScreen()),
                 GoRoute(path: 'clinic', builder: (_, _) => const ClinicDetailsScreen()),
+                GoRoute(path: 'two-step', builder: (_, _) => const TwoStepScreen()),
                 GoRoute(path: 'messages', builder: (_, _) => const MessageTemplatesScreen()),
                 GoRoute(path: 'audit', builder: (_, _) => const AuditLogScreen()),
                 GoRoute(path: 'staff', builder: (_, _) => const StaffScreen()),

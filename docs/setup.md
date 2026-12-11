@@ -122,6 +122,7 @@ In the Supabase dashboard, under **Authentication**:
 | **Confirm email** | **On. Never switch it off.** | Otherwise anyone can claim an invited person's address |
 | New sign-ups | On | Invited staff create their own account |
 | Minimum password length | 8 or more | Matches the app |
+| Multi-factor: authenticator app (TOTP) | On (enroll and verify) | Two-step sign-in for staff |
 | Leaked password check | On, if your plan has it | Blocks known stolen passwords |
 | Site URL | `https://app.example.in` | Where confirmation links lead |
 | Redirect URLs | Both of your web addresses | |
@@ -299,6 +300,7 @@ In the app, under **Settings**:
 | Chairs and opening hours | Add chairs, sessions, slot length and closed days |
 | Procedure catalogue | Set **your own prices**; the built-in ones are examples. Have a CA confirm the GST setting of every item. |
 | WhatsApp and SMS messages | Switch off any message not yet approved. Add MSG91 template IDs if you use SMS. |
+| Two-step sign-in | Set it up for yourself with **two phones**, then switch on **Require it for all staff**. [How it works](security.md#two-step-sign-in) |
 | Staff and roles | Invite each person with their own email. Add dentists' registration numbers, which print on prescriptions. Only an owner can invite owners, dentists and assistants. |
 
 Dantara does not email invitations. Tell each person to open the staff app, create an account **with the invited email** and confirm it. Invitations last 14 days. [The role table](security.md#who-can-do-what) shows what each role can do.
@@ -315,6 +317,9 @@ Use a made-up patient with **your own phone number**.
 - [ ] An account that was not invited sees only "Set up your clinic"
 - [ ] A switched-off person can no longer open the clinic
 - [ ] "Forgot password?" sends a code that works
+- [ ] With two-step sign-in on, the password alone does not open the app, and a code from either phone does
+- [ ] A new member is asked to set it up before seeing anything
+- [ ] Resetting a test member lets them set it up again
 
 **Daily work**
 - [ ] Register a patient with consent, book a visit, and move it through to completed
@@ -408,6 +413,17 @@ For a system that still uses the older `anon` and `service_role` keys. Supabase 
 | Schedule secret | Set the new `SCHEDULE_SECRET`. Put the same value in Vault: find the ID with `select id, name from vault.secrets;`, then `select vault.update_secret('ID', 'NEW-SECRET');`. Messages wait in between. Check step 8's status query. |
 | Staff password | "Forgot password?" in the app |
 
+## If the only owner loses their phone
+
+Another owner can normally reset it in **Settings → Two-step sign-in**. If there is no other owner, and no second phone, the Supabase project's administrator does it. First make sure, by phone or in person, that the request really comes from the owner. Then run in the SQL editor:
+
+```sql
+delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'owner@example.in');
+delete from auth.sessions where user_id = (select id from auth.users where email = 'owner@example.in');
+```
+
+The owner signs in with the password and sets up two-step sign-in again at once. Write down who asked and when, because the audit log does not record this.
+
 ## Problems and fixes
 
 | What you see | Likely cause | Fix |
@@ -417,6 +433,8 @@ For a system that still uses the older `anon` and `service_role` keys. Supabase 
 | Staff receive no emails | No custom SMTP | Step 4 |
 | The reset email has a link, not a code | `{{ .Token }}` is missing | Step 4 |
 | An invited person sees "Set up your clinic" | Different email, not confirmed, or the invitation expired | Check the address, then invite again |
+| The code from the authenticator app is refused | The phone's clock is wrong | Set the phone's time to automatic |
+| Setting up two-step sign-in fails | It is switched off in Supabase | Step 4 |
 | Messages stay "queued" | The schedule is missing or the key is wrong | Run step 8's status query. 403 means the secret in Vault differs from `SCHEDULE_SECRET`, or is shorter than 32 characters. |
 | Messages are "skipped" | No consent, or the patient replied STOP | This is correct. Ask the patient. |
 | Messages "failed" | Template not approved, or its wording differs | Compare the name, wording and language at Meta |

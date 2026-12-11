@@ -1,12 +1,14 @@
 import 'package:dantara_ui/dantara_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'data/demo_repository.dart';
 import 'data/offline/device_store.dart';
 import 'data/providers.dart';
+import 'data/second_step.dart';
 import 'features/auth/auth_gate.dart';
 import 'l10n/l10n.dart';
 import 'router.dart';
@@ -24,6 +26,7 @@ Future<void> main() async {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
       publishableKey: AppConfig.supabasePublishableKey,
+      httpClient: SecondStepClient(http.Client(), secondStep.needed.call),
       authOptions: FlutterAuthClientOptions(localStorage: openSessionStorage(AppConfig.supabaseUrl)),
     );
     // No ProviderScope here: AuthGate gives each signed-in session its own (SessionScope).

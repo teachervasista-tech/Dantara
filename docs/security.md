@@ -14,7 +14,7 @@ This describes the design and code as of December 2026. It is not a certificate,
 | Can records be secretly changed? | Not through the app or its API. Signed notes, prescriptions, bills, payments and consents cannot be edited, and changes to main records are logged. |
 | Is data encrypted? | In transit, always. At rest, by Supabase. On Android and Windows devices, by Dantara. |
 | How do patients get in? | By a private link. Plans and documents also need a one-time code sent to their phone. |
-| Is there two-step sign-in for staff? | **Not yet** |
+| Is there two-step sign-in for staff? | Yes, with an authenticator app. An owner should switch on the rule that requires it for everyone. |
 | Are records deleted after a set time? | **Not automatically** |
 
 ## Layers of protection
@@ -46,6 +46,19 @@ Each layer assumes the one before it may fail. For example, someone who bypasses
 - **Only owners can give access to clinical records.** Managers can invite managers, front desk staff and accountants, but only an owner can make someone an owner, dentist or assistant, or switch such a person back on.
 - Only owners can create or change owners. Nobody can change their own role or switch themselves off, and a clinic always keeps an active owner.
 
+### Two-step sign-in
+
+After the password, staff enter a 6-digit code from an authenticator app on their phone.
+
+- **Each person** sets it up in **Settings → Two-step sign-in**, and can add a second phone. From then on, their password alone opens nothing.
+- **An owner can require it for everyone** on the same screen. Staff who have not set it up must do so before they can continue. It is off until an owner switches it on, and Settings shows a warning until a person has set up their own.
+- **The database enforces both rules.** Every access rule checks the sign-in level in the token, so calling the API directly with a stolen password is refused too.
+- **The first set-up needs only the password.** Until someone has set it up, a person with their stolen password could set it up instead. Ask staff to do it on their first day.
+- The code is asked for at each sign-in, not each time the app opens. Staff on shared computers must still sign out.
+- **Lost phone:** an owner resets that person on the same screen. This signs them out everywhere, and the audit log records it. Speak to the person first: a reset lets them in with only the password. An owner cannot reset their own, or that of someone who also works at another clinic. [What to do if the only owner loses their phone](setup.md#if-the-only-owner-loses-their-phone).
+- A new password from "Forgot password?" is saved only after the code, so access to someone's email is not enough.
+- The audit log records resets and changes to the clinic's rule. Setting up or removing one's own phone appears in Supabase's authentication logs only.
+
 ## Who can do what
 
 These are the database's rules, not only the app's menus.
@@ -65,6 +78,7 @@ These are the database's rules, not only the app's menus.
 | Cash-up | Close | Close | Read | Read | Close | Close |
 | Clinic address and phone, prices, chairs, hours, templates | Edit | Edit | Read | Read | Read | Read |
 | Clinic name | Edit | Read | Read | Read | Read | Read |
+| Require or reset two-step sign-in | Yes | – | – | – | – | – |
 | Staff and roles | Edit | Edit, but cannot give a clinical role | Read | Read | Read | Read |
 | Audit log | Read | – | – | – | – | – |
 
@@ -192,10 +206,11 @@ Change a secret at once if it may have leaked, and whenever someone who knew it 
 ## What the clinic must do
 
 - [ ] Give each person their own account. Never share sign-ins.
+- [ ] Require two-step sign-in for all staff, and add a second phone for the owner.
 - [ ] Give the lowest role that works, and review the staff list every quarter.
 - [ ] Switch people off on the day they leave.
 - [ ] Use screen locks and disk encryption on every device.
-- [ ] Turn on two-step sign-in for Supabase, GitHub, hosting, Meta, Razorpay and MSG91 accounts.
+- [ ] Turn on two-step sign-in for your Supabase, GitHub, hosting, Meta, Razorpay and MSG91 accounts.
 - [ ] Limit the Supabase project to one or two administrators.
 - [ ] Set up backups, including files, and test a restore ([Setup](setup.md#backups)).
 - [ ] Publish a privacy notice and name a contact for patient requests.
@@ -222,7 +237,6 @@ delete from auth.sessions where user_id = (select id from auth.users where email
 
 | Gap | Effect | Until it is built |
 |---|---|---|
-| No two-step sign-in for staff | A stolen password is enough to get in | Strong, unique passwords; Supabase's leaked-password check |
 | No automatic deletion or retention period | Data is kept until someone removes it | A written retention policy |
 | No patient data export or erasure screen | Requests need an administrator | A manual procedure, with a record of each request |
 | File views and exports are not logged | Copying by staff is harder to trace | Limit clinical roles |

@@ -1563,5 +1563,79 @@
   "clinicPhoneHelp": "Patients call this number. Include the area code for a landline.",
   "onlyOwnerRenamesClinic": "Only an owner can change this.",
   "clinicDetailsSaved": "Clinic details saved",
-  "clinicDetailsOldBills": "Bills and prescriptions you print again will also show the new details."
+  "clinicDetailsOldBills": "Bills and prescriptions you print again will also show the new details.",
+  "twoStep": "Two-step sign-in",
+  "twoStepOnHelp": "On. Your phone's code is needed each time you sign in.",
+  "twoStepOffHelp": "Off. A stolen password is enough to open patient records.",
+  "twoStepCodeTitle": "Enter the code from your phone",
+  "twoStepCodeHelp": "Open your authenticator app and type the 6 digits shown for Dantara.",
+  "twoStepCodeSavesPassword": "This also saves your new password.",
+  "twoStepCode": "6-digit code",
+  "twoStepEnterSix": "Enter the 6 digits",
+  "twoStepWrongCode": "That code did not work. Wait for the next one and check that your phone's time is set automatically.",
+  "twoStepLostPhone": "Lost your phone? Ask an owner of the clinic to reset two-step sign-in for you.",
+  "twoStepContinue": "Continue",
+  "twoStepSessionEnded": "This sign-in has ended. Sign out, then sign in again.",
+  "twoStepNeeded": "Finish signing in with the code from your phone, then try again.",
+  "twoStepSetUpTitle": "Set up two-step sign-in",
+  "twoStepRequiredIntro": "Your clinic asks everyone to use two-step sign-in. It takes about two minutes and you need your phone.",
+  "twoStepInstall": "1. On your phone, install an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+  "twoStepScan": "2. In that app, add an account and scan this code.",
+  "twoStepKeyHelp": "Using Dantara on the same phone? Choose to type a setup key in that app, and enter this one. Do not share it with anyone.",
+  "twoStepQrLabel": "QR code for the authenticator app",
+  "twoStepKeyCopied": "Setup key copied",
+  "twoStepType": "3. Type the 6 digits the app shows.",
+  "twoStepTurnOn": "Turn on",
+  "twoStepOtherDevices": "Your other devices will be signed out and changes they have not sent yet will be lost. If one of them was offline, let it send its changes first.",
+  "twoStepIsOn": "Two-step sign-in is on",
+  "twoStepYours": "Your sign-in",
+  "twoStepAuthenticator": "Authenticator added on {date}",
+  "@twoStepAuthenticator": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "twoStepAddAnother": "Add a second phone",
+  "twoStepAddAnotherHelp": "With a second phone you can still sign in if you lose the first one. If you are the only owner, always have one.",
+  "twoStepRemoveQuestion": "Remove this authenticator?",
+  "twoStepRemoveLast": "After this, your password alone will open patient records.",
+  "twoStepRemoveOne": "Codes from that phone will stop working.",
+  "twoStepCannotRemove": "Your clinic requires two-step sign-in, so add another phone before removing this one.",
+  "twoStepEveryone": "Everyone at the clinic",
+  "twoStepRequire": "Require it for all staff",
+  "twoStepRequireHelp": "Staff who have not set it up are asked to do so before they can continue.",
+  "twoStepYourselfFirst": "Set it up for yourself first.",
+  "twoStepRequireQuestion": "Require two-step sign-in?",
+  "twoStepRequireNow": "These people will be stopped until they set it up, so pick a quiet time: {names}.",
+  "@twoStepRequireNow": {
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "twoStepRequireReady": "Everyone has already set it up.",
+  "twoStepRequireAction": "Require it",
+  "twoStepStaffOn": "On",
+  "twoStepStaffOff": "Not set up",
+  "twoStepReset": "Reset",
+  "twoStepResetQuestion": "Reset two-step sign-in for {name}?",
+  "@twoStepResetQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "twoStepResetHelp": "Do this only if you have spoken to them and they lost their phone. They are signed out everywhere, and their password alone works until they set it up again. Changes their devices have not sent will be lost.",
+  "twoStepResetDone": "{name} can now sign in with the password and set it up again.",
+  "@twoStepResetDone": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  }
 }

@@ -874,6 +874,28 @@ class SupabaseRepository implements ClinicRepository {
   }
 
   @override
+  Future<bool> twoStepRequired() async {
+    final row = await db.from('organizations').select('two_step_required').eq('id', ctx.orgId).single();
+    return row['two_step_required'] as bool;
+  }
+
+  @override
+  Future<void> requireTwoStep(bool on) async {
+    await db.rpc('require_two_step', params: {'p_org': ctx.orgId, 'p_on': on});
+  }
+
+  @override
+  Future<Set<String>> staffWithTwoStep() async {
+    final ids = await db.rpc<List<dynamic>>('staff_with_two_step', params: {'p_org': ctx.orgId});
+    return {for (final id in ids) id as String};
+  }
+
+  @override
+  Future<void> resetTwoStep(String staffId) async {
+    await db.rpc('reset_two_step', params: {'p_staff': staffId});
+  }
+
+  @override
   Future<ClinicProfile> saveBillingSettings({
     String? gstin,
     required String stateCode,

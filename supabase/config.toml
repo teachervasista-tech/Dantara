@@ -20,6 +20,11 @@ enable_signup = true
 [auth.sms]
 enable_signup = true
 
+# Two-step sign-in for staff, with an authenticator app.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 # Edge functions reached without a Supabase session: the patient page (token +
 # one-time code) and the Razorpay / WhatsApp webhooks (signature checked).
 [functions.patient-link]

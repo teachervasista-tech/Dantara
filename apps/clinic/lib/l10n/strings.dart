@@ -4516,6 +4516,282 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Bills and prescriptions you print again will also show the new details.'**
   String get clinicDetailsOldBills;
+
+  /// No description provided for @twoStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in'**
+  String get twoStep;
+
+  /// No description provided for @twoStepOnHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Your phone\'s code is needed each time you sign in.'**
+  String get twoStepOnHelp;
+
+  /// No description provided for @twoStepOffHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. A stolen password is enough to open patient records.'**
+  String get twoStepOffHelp;
+
+  /// No description provided for @twoStepCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code from your phone'**
+  String get twoStepCodeTitle;
+
+  /// No description provided for @twoStepCodeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your authenticator app and type the 6 digits shown for Dantara.'**
+  String get twoStepCodeHelp;
+
+  /// No description provided for @twoStepCodeSavesPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'This also saves your new password.'**
+  String get twoStepCodeSavesPassword;
+
+  /// No description provided for @twoStepCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get twoStepCode;
+
+  /// No description provided for @twoStepEnterSix.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6 digits'**
+  String get twoStepEnterSix;
+
+  /// No description provided for @twoStepWrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code did not work. Wait for the next one and check that your phone\'s time is set automatically.'**
+  String get twoStepWrongCode;
+
+  /// No description provided for @twoStepLostPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost your phone? Ask an owner of the clinic to reset two-step sign-in for you.'**
+  String get twoStepLostPhone;
+
+  /// No description provided for @twoStepContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get twoStepContinue;
+
+  /// No description provided for @twoStepSessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in has ended. Sign out, then sign in again.'**
+  String get twoStepSessionEnded;
+
+  /// No description provided for @twoStepNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in with the code from your phone, then try again.'**
+  String get twoStepNeeded;
+
+  /// No description provided for @twoStepSetUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up two-step sign-in'**
+  String get twoStepSetUpTitle;
+
+  /// No description provided for @twoStepRequiredIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clinic asks everyone to use two-step sign-in. It takes about two minutes and you need your phone.'**
+  String get twoStepRequiredIntro;
+
+  /// No description provided for @twoStepInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'1. On your phone, install an authenticator app, such as Google Authenticator or Microsoft Authenticator.'**
+  String get twoStepInstall;
+
+  /// No description provided for @twoStepScan.
+  ///
+  /// In en, this message translates to:
+  /// **'2. In that app, add an account and scan this code.'**
+  String get twoStepScan;
+
+  /// No description provided for @twoStepKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Using Dantara on the same phone? Choose to type a setup key in that app, and enter this one. Do not share it with anyone.'**
+  String get twoStepKeyHelp;
+
+  /// No description provided for @twoStepQrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code for the authenticator app'**
+  String get twoStepQrLabel;
+
+  /// No description provided for @twoStepKeyCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup key copied'**
+  String get twoStepKeyCopied;
+
+  /// No description provided for @twoStepType.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Type the 6 digits the app shows.'**
+  String get twoStepType;
+
+  /// No description provided for @twoStepTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get twoStepTurnOn;
+
+  /// No description provided for @twoStepOtherDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other devices will be signed out and changes they have not sent yet will be lost. If one of them was offline, let it send its changes first.'**
+  String get twoStepOtherDevices;
+
+  /// No description provided for @twoStepIsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in is on'**
+  String get twoStepIsOn;
+
+  /// No description provided for @twoStepYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in'**
+  String get twoStepYours;
+
+  /// No description provided for @twoStepAuthenticator.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator added on {date}'**
+  String twoStepAuthenticator(Object date);
+
+  /// No description provided for @twoStepAddAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a second phone'**
+  String get twoStepAddAnother;
+
+  /// No description provided for @twoStepAddAnotherHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'With a second phone you can still sign in if you lose the first one. If you are the only owner, always have one.'**
+  String get twoStepAddAnotherHelp;
+
+  /// No description provided for @twoStepRemoveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this authenticator?'**
+  String get twoStepRemoveQuestion;
+
+  /// No description provided for @twoStepRemoveLast.
+  ///
+  /// In en, this message translates to:
+  /// **'After this, your password alone will open patient records.'**
+  String get twoStepRemoveLast;
+
+  /// No description provided for @twoStepRemoveOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes from that phone will stop working.'**
+  String get twoStepRemoveOne;
+
+  /// No description provided for @twoStepCannotRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clinic requires two-step sign-in, so add another phone before removing this one.'**
+  String get twoStepCannotRemove;
+
+  /// No description provided for @twoStepEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone at the clinic'**
+  String get twoStepEveryone;
+
+  /// No description provided for @twoStepRequire.
+  ///
+  /// In en, this message translates to:
+  /// **'Require it for all staff'**
+  String get twoStepRequire;
+
+  /// No description provided for @twoStepRequireHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff who have not set it up are asked to do so before they can continue.'**
+  String get twoStepRequireHelp;
+
+  /// No description provided for @twoStepYourselfFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Set it up for yourself first.'**
+  String get twoStepYourselfFirst;
+
+  /// No description provided for @twoStepRequireQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Require two-step sign-in?'**
+  String get twoStepRequireQuestion;
+
+  /// No description provided for @twoStepRequireNow.
+  ///
+  /// In en, this message translates to:
+  /// **'These people will be stopped until they set it up, so pick a quiet time: {names}.'**
+  String twoStepRequireNow(Object names);
+
+  /// No description provided for @twoStepRequireReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone has already set it up.'**
+  String get twoStepRequireReady;
+
+  /// No description provided for @twoStepRequireAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Require it'**
+  String get twoStepRequireAction;
+
+  /// No description provided for @twoStepStaffOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get twoStepStaffOn;
+
+  /// No description provided for @twoStepStaffOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get twoStepStaffOff;
+
+  /// No description provided for @twoStepReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get twoStepReset;
+
+  /// No description provided for @twoStepResetQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset two-step sign-in for {name}?'**
+  String twoStepResetQuestion(Object name);
+
+  /// No description provided for @twoStepResetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Do this only if you have spoken to them and they lost their phone. They are signed out everywhere, and their password alone works until they set it up again. Changes their devices have not sent will be lost.'**
+  String get twoStepResetHelp;
+
+  /// No description provided for @twoStepResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can now sign in with the password and set it up again.'**
+  String twoStepResetDone(Object name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

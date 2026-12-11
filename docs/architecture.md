@@ -33,7 +33,7 @@ flowchart TD
   end
 
   subgraph supabase[Supabase project, Mumbai]
-    auth[Auth<br/>email and password]
+    auth[Auth<br/>password and code]
     api[Data API]
     fn[Edge Functions<br/>5 functions]
     db[(Postgres<br/>data, rules, queue)]
@@ -66,7 +66,7 @@ flowchart TD
 
 Two paths lead to the data, and they are protected differently:
 
-1. **Staff** talk to the database directly through the Data API. The database decides what each person may see and change, from their sign-in.
+1. **Staff** talk to the database directly through the Data API. The database decides what each person may see and change, from their sign-in and, when two-step sign-in applies, only after the second step.
 2. **Patients** never reach the database. Their page calls one function, `patient-link`, which checks the link and returns only that page's content.
 
 ## Parts

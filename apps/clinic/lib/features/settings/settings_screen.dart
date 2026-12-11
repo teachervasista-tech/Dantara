@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/offline/offline_repository.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
+import '../auth/sign_out.dart';
 import '../common/appearance_picker.dart';
 import '../common/language_picker.dart';
 
@@ -48,6 +48,30 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/clinic'),
           ),
+          if (ref.watch(twoStepAuthProvider) != null)
+            switch (ref.watch(authenticatorsProvider)) {
+              AsyncData(value: final mine) => ListTile(
+                key: const Key('open-two-step'),
+                leading: mine.isEmpty
+                    ? Icon(Icons.error_outline, color: colors.error)
+                    : const Icon(Icons.verified_user_outlined),
+                title: Text(tr.twoStep),
+                subtitle: Text(
+                  mine.isEmpty ? tr.twoStepOffHelp : tr.twoStepOnHelp,
+                  style: mine.isEmpty ? TextStyle(color: colors.error) : null,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/settings/two-step'),
+              ),
+              // Offline, or still loading: say nothing about whether it is on.
+              _ => ListTile(
+                key: const Key('open-two-step'),
+                leading: const Icon(Icons.verified_user_outlined),
+                title: Text(tr.twoStep),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/settings/two-step'),
+              ),
+            },
           ListTile(
             leading: const Icon(Icons.medical_services_outlined),
             title: Text(tr.procedureCatalogue),
@@ -101,33 +125,11 @@ class SettingsScreen extends ConsumerWidget {
               leading: const Icon(Icons.logout),
               title: Text(tr.signOut),
               subtitle: Text(me == null ? tr.removesClinicDataSavedOnThis : tr.nameRemovesClinicData(me.name)),
-              onTap: () => _signOut(context, ref, signOut),
+              onTap: () => confirmSignOut(context, ref.read(repositoryProvider), signOut),
             ),
           ],
         ],
       ),
     );
-  }
-
-  Future<void> _signOut(BuildContext context, WidgetRef ref, Future<void> Function() signOut) async {
-    final repo = ref.read(repositoryProvider);
-    final pending = repo is OfflineRepository ? await repo.pendingCount() : 0;
-    if (!context.mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr.signOutQuestion),
-        content: Text(pending == 0 ? tr.patientDataSavedOnThisDevice : tr.unsentChangesWillBeLost(pending)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.staySignedIn)),
-          FilledButton(
-            key: const Key('confirm-sign-out'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(pending == 0 ? tr.signOut : tr.signOutAndDiscard),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await signOut();
   }
 }

@@ -110,6 +110,14 @@ const coreTextsTe = {
       'ఈ GSTIN సరైనది కాదు. రిజిస్ట్రేషన్ సర్టిఫికెట్‌తో సరిచూడండి.',
   // Clinic details
   "Only an owner or a manager can change the clinic's details.": 'ఓనర్ లేదా మేనేజర్ మాత్రమే క్లినిక్ వివరాలు మార్చగలరు.',
+  'Only an owner can change this.': 'దీన్ని ఓనర్ మాత్రమే మార్చగలరు.',
+  'Only an owner can see this.': 'దీన్ని ఓనర్ మాత్రమే చూడగలరు.',
+  'Only an owner can do this.': 'దీన్ని ఓనర్ మాత్రమే చేయగలరు.',
+  'Set up two-step sign-in for yourself first.': 'ముందు మీ కోసం రెండు దశల సైన్-ఇన్ సెట్ చేసుకోండి.',
+  'Another owner has to do this for you.': 'మీ కోసం దీన్ని వేరే ఓనర్ చేయాలి.',
+  'Two-step sign-in is not set up for this person.': 'వీరు రెండు దశల సైన్-ఇన్ సెట్ చేసుకోలేదు.',
+  'This person also works at another clinic. Ask the Dantara administrator to do this.':
+      'వీరు వేరే క్లినిక్‌లో కూడా పనిచేస్తున్నారు. దీన్ని చేయమని Dantara అడ్మినిస్ట్రేటర్‌ను అడగండి.',
   "Only an owner can change the clinic's name.": 'ఓనర్ మాత్రమే క్లినిక్ పేరు మార్చగలరు.',
   "Enter the clinic's name, branch, address and phone number.":
       'క్లినిక్ పేరు, బ్రాంచ్, అడ్రస్, ఫోన్ నంబర్ టైప్ చేయండి.',

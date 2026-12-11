@@ -6,14 +6,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/offline/device_store.dart';
 import '../../data/offline/offline_repository.dart';
+import '../../data/providers.dart';
+import '../../data/second_step.dart';
 import '../../data/session_scope.dart';
 import '../../data/supabase_repository.dart';
 import '../../l10n/l10n.dart';
 import '../common/formatting.dart';
 import 'sign_in_screen.dart';
+import 'sign_out.dart';
+import 'two_step_auth.dart';
+import 'two_step_screens.dart';
 
-/// Signs the user in (email and password), makes sure they belong to a clinic
-/// (or creates one), then provides the Supabase repository to [child].
+/// Signs the user in (email and password, then a code when two-step sign-in
+/// applies), makes sure they belong to a clinic (or creates one), then provides the Supabase repository to [child].
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.child});
   final Widget child;
@@ -24,7 +29,19 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   final _db = Supabase.instance.client;
   late final StreamSubscription<AuthState> _sub;
-  Future<StaffContext?>? _ctx;
+  late final _passwords = SupabasePasswordAuth(_db.auth);
+  late final _twoStep = SupabaseTwoStepAuth(_db.auth);
+  Future<(SignInStep, StaffContext?)>? _signedIn;
+
+  /// Whose app is open; null before that.
+  String? _openFor;
+
+  /// The second step, asked for while the app is open.
+  var _cover = SignInStep.ready;
+  var _checking = false;
+
+  /// While a code and a waiting password are sent as one action.
+  var _hold = false;
   final _store = openDeviceStore();
   OfflineRepository? _repo;
   StaffContext? _repoCtx;
@@ -33,6 +50,7 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
     _reload();
+    secondStep.needed.addListener(_stepNeeded);
     _sub = _db.auth.onAuthStateChange.listen((state) {
       // Nothing about patients stays on a shared device after sign-out.
       if (state.event == AuthChangeEvent.signedOut) {
@@ -40,9 +58,70 @@ class _AuthGateState extends State<AuthGate> {
         _repo?.dispose();
         _repo = null;
         _repoCtx = null;
+        _openFor = null;
+        _cover = SignInStep.ready;
+        _passwords.waitingPassword = null;
+      }
+      if (_hold) return;
+      if (_openFor != null && _openFor == _db.auth.currentUser?.id) {
+        // The app stays as it is when the sign-in is renewed (every hour) or a
+        // code is entered: reloading would close half-written notes.
+        if (state.event == AuthChangeEvent.mfaChallengeVerified) _uncover();
+        return;
       }
       setState(_reload);
     });
+  }
+
+  /// The server refused something because the second step is missing.
+  Future<void> _stepNeeded() async {
+    if (_openFor == null || _checking || _cover != SignInStep.ready) return;
+    _checking = true;
+    try {
+      final step = await _step();
+      if (mounted && _openFor != null) setState(() => _cover = step);
+    } catch (e) {
+      debugPrint('Could not check the sign-in: $e'); // The next refusal asks again.
+    } finally {
+      _checking = false;
+    }
+  }
+
+  void _uncover() {
+    if (_cover == SignInStep.ready) return;
+    setState(() => _cover = SignInStep.ready);
+    secondStep.done();
+    unawaited(_repo?.sync());
+  }
+
+  Future<SignInStep> _step() async => SignInStep.values.byName(await _db.rpc<String>('sign_in_step'));
+
+  Future<(SignInStep, StaffContext?)> _load() async {
+    final step = await _step();
+    return (step, step == SignInStep.ready ? await StaffContext.load(_db) : null);
+  }
+
+  Future<void> _enterCode(String code) async {
+    _hold = true;
+    try {
+      await _twoStep.enterCode(code);
+      await _passwords.saveWaitingPassword();
+    } finally {
+      _hold = false;
+    }
+    if (!mounted) return;
+    _openFor == null ? setState(_reload) : _uncover();
+  }
+
+  Widget _stepScreen(SignInStep step) {
+    void signOut() => confirmSignOut(context, _repo, _db.auth.signOut);
+    return step == SignInStep.setup
+        ? TwoStepSetupScreen(auth: _twoStep, onDone: () {}, onSignOut: signOut)
+        : TwoStepCodeScreen(
+            onCode: _enterCode,
+            onSignOut: signOut,
+            savesPassword: _passwords.waitingPassword != null,
+          );
   }
 
   /// One offline-capable repository per signed-in staff member and branch, so
@@ -57,10 +136,13 @@ class _AuthGateState extends State<AuthGate> {
     return _repo!;
   }
 
-  void _reload() => _ctx = _db.auth.currentSession == null ? null : StaffContext.load(_db);
+  void _reload() {
+    _signedIn = _db.auth.currentSession == null ? null : _load();
+  }
 
   @override
   void dispose() {
+    secondStep.needed.removeListener(_stepNeeded);
     _sub.cancel();
     _repo?.dispose();
     super.dispose();
@@ -68,9 +150,9 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_db.auth.currentSession == null) return SignInScreen(auth: SupabasePasswordAuth(_db.auth));
-    return FutureBuilder<StaffContext?>(
-      future: _ctx,
+    if (_db.auth.currentSession == null) return SignInScreen(auth: _passwords);
+    return FutureBuilder(
+      future: _signedIn,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -85,10 +167,21 @@ class _AuthGateState extends State<AuthGate> {
             ),
           );
         }
-        final ctx = snap.data;
+        final (step, ctx) = snap.data!;
+        if (step != SignInStep.ready) return _stepScreen(step);
         if (ctx == null) return _OnboardingScreen(onDone: () => setState(_reload));
         final repo = _repositoryFor(ctx);
-        return SessionScope(key: ObjectKey(repo), repository: repo, signOut: _db.auth.signOut, child: widget.child);
+        _openFor = _db.auth.currentUser?.id;
+        return CoverWhile(
+          cover: _cover == SignInStep.ready ? null : _stepScreen(_cover),
+          child: SessionScope(
+            key: ObjectKey(repo),
+            repository: repo,
+            signOut: _db.auth.signOut,
+            overrides: [twoStepAuthProvider.overrideWithValue(_twoStep)],
+            child: widget.child,
+          ),
+        );
       },
     );
   }

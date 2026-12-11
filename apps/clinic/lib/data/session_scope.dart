@@ -1,9 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_riverpod/misc.dart' show Override, ProviderOrFamily;
 
 import 'providers.dart';
 import 'repository.dart';
+import 'second_step.dart';
 
 /// Gives one signed-in session its own root provider container, with the
 /// session's repository set at the root, just as demo mode sets it in main().
@@ -36,7 +37,9 @@ class SessionScope extends StatefulWidget {
 }
 
 class _SessionScopeState extends State<SessionScope> {
+  final _refused = _RefusedProviders();
   late final ProviderContainer _container = ProviderContainer(
+    observers: [_refused],
     overrides: [
       repositoryProvider.overrideWithValue(widget.repository),
       if (widget.signOut != null) signOutProvider.overrideWithValue(widget.signOut),
@@ -45,11 +48,34 @@ class _SessionScopeState extends State<SessionScope> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    secondStep.done.addListener(_loadRefused);
+  }
+
+  /// Loads again whatever failed only because the sign-in was not finished.
+  void _loadRefused() {
+    final again = {..._refused.providers};
+    _refused.providers.clear();
+    again.forEach(_container.invalidate);
+  }
+
+  @override
   void dispose() {
+    secondStep.done.removeListener(_loadRefused);
     _container.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => UncontrolledProviderScope(container: _container, child: widget.child);
+}
+
+final class _RefusedProviders extends ProviderObserver {
+  final providers = <ProviderOrFamily>{};
+
+  @override
+  void providerDidFail(ProviderObserverContext context, Object error, StackTrace stackTrace) {
+    if (isSecondStepError(error)) providers.add(context.provider);
+  }
 }
