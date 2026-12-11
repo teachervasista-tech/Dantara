@@ -148,7 +148,7 @@ set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 insert into public.payments (org_id, branch_id, patient_id, amount_paise, method, status, gateway, gateway_ref, payment_url)
   values (pg_temp.id('org'), pg_temp.id('branch'), pg_temp.id('patient'), 50000, 'payment_link', 'pending', 'razorpay', 'plink_1', 'https://rzp.io/i/real');
-insert into ctx select 'payment', id from public.payments;
+insert into ctx select 'payment', id from public.payments where org_id = pg_temp.id('org');
 
 set local role authenticated;
 select pg_temp.become('d5');
