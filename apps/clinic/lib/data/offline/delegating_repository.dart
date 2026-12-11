@@ -253,9 +253,8 @@ class DelegatingRepository implements ClinicRepository {
     required MessageKind kind,
     String? relatedType,
     String? relatedId,
-    Map<String, String> vars = const {},
   }) =>
-      inner.queueMessage(patientId: patientId, kind: kind, relatedType: relatedType, relatedId: relatedId, vars: vars);
+      inner.queueMessage(patientId: patientId, kind: kind, relatedType: relatedType, relatedId: relatedId);
 
   @override
   Future<List<MessageLogEntry>> messageLog({String? patientId}) => inner.messageLog(patientId: patientId);

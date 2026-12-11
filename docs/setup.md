@@ -79,7 +79,7 @@ The README lists the [sample sign-ins](../README.md#local-backend-with-pilot-dat
 | Publishable key | `sb_publishable_…` | No |
 | Secret key | `sb_secret_…` | **Yes, full access** |
 
-The keys are under **Settings → API Keys**. Do not use the older `anon` and `service_role` keys (`eyJ…`): Supabase plans to retire them in early 2027. You can create a separate secret key for step 8, so that it can be replaced on its own.
+The keys are under **Settings → API Keys**. Do not use the older `anon` and `service_role` keys (`eyJ…`): Supabase plans to retire them in early 2027.
 
 ## 2. Create the database
 
@@ -167,6 +167,7 @@ Set the secrets, leaving out services you do not use:
 ```sh
 supabase secrets set \
   PATIENT_WEB_URL=https://patients.example.in \
+  SCHEDULE_SECRET=... \
   WHATSAPP_TOKEN=... \
   WHATSAPP_PHONE_NUMBER_ID=... \
   WHATSAPP_APP_SECRET=... \
@@ -179,6 +180,8 @@ supabase secrets set \
   MSG91_AUTH_KEY=... \
   MSG91_OTP_TEMPLATE_ID=...
 ```
+
+`SCHEDULE_SECRET` is a password you make up for step 8. It needs at least 32 characters. Create one with `openssl rand -hex 32` and keep it in your password manager.
 
 > In `WHATSAPP_OTP_LANGUAGES`, list only languages in which Meta has **approved** the code template (`en`, `hi`, `te`). WhatsApp refuses any other, and those patients could not open their page.
 
@@ -221,21 +224,21 @@ Attach your two addresses in the hosting dashboard. Use separate addresses for t
 
 ## 8. Schedule the messages
 
-This sends queued messages every minute. It uses the secret key from step 1. In the SQL Editor:
+This sends queued messages every minute. It uses the `SCHEDULE_SECRET` from step 6, which can do nothing else. In the SQL Editor:
 
 ```sql
 select vault.create_secret('https://YOUR-REF.supabase.co', 'project_url');
-select vault.create_secret('YOUR-SECRET-KEY', 'secret_key');
+select vault.create_secret('YOUR-SCHEDULE-SECRET', 'schedule_secret');
 
 select cron.schedule('dantara-whatsapp-send', '* * * * *', $$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/whatsapp-send',
-    headers := jsonb_build_object('apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'secret_key'))
+    headers := jsonb_build_object('x-schedule-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'schedule_secret'))
   )
 $$);
 ```
 
-Delete the query from the SQL Editor afterwards, so that the key is not left in a saved snippet. After two minutes, check that the calls succeed. The status should be 200:
+Delete the query from the SQL Editor afterwards, so that the secret is not left in a saved snippet. After two minutes, check that the calls succeed. The status should be 200:
 
 ```sql
 select status_code, content, created from net._http_response order by created desc limit 5;
@@ -304,7 +307,7 @@ In the app, under **Settings**:
 | Chairs and opening hours | Add chairs, sessions, slot length and closed days |
 | Procedure catalogue | Set **your own prices**; the built-in ones are examples. Have a CA confirm the GST setting of every item. |
 | WhatsApp and SMS messages | Switch off any message not yet approved. Add MSG91 template IDs if you use SMS. |
-| Staff and roles | Invite each person with their own email. Add dentists' registration numbers, which print on prescriptions. |
+| Staff and roles | Invite each person with their own email. Add dentists' registration numbers, which print on prescriptions. Only an owner can invite owners, dentists and assistants. |
 
 Dantara does not email invitations. Tell each person to open the staff app, create an account **with the invited email** and confirm it. Invitations last 14 days. [The role table](security.md#who-can-do-what) shows what each role can do.
 
@@ -381,16 +384,16 @@ Migrations cannot be undone automatically. To go back, restore the backup or wri
 For a system that still uses the older `anon` and `service_role` keys. Supabase plans to retire them in early 2027. The functions accept both kinds, so nothing stops working during the switch. **Keep this order.**
 
 1. In Supabase, open **Settings → API Keys**. If you see **Create new API keys**, select it. The older keys keep working.
-2. Deploy all five functions (step 6). They use the new keys from now on, and still accept the old schedule.
-3. Move the schedule to the new key. The second command replaces the existing schedule:
+2. Set `SCHEDULE_SECRET` and deploy all five functions (step 6). They use the new keys from now on, and still accept the old schedule.
+3. Move the schedule to its own secret. The second command replaces the existing schedule:
 
    ```sql
-   select vault.create_secret('YOUR-SECRET-KEY', 'secret_key');
+   select vault.create_secret('YOUR-SCHEDULE-SECRET', 'schedule_secret');
 
    select cron.schedule('dantara-whatsapp-send', '* * * * *', $$
      select net.http_post(
        url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/whatsapp-send',
-       headers := jsonb_build_object('apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'secret_key'))
+       headers := jsonb_build_object('x-schedule-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'schedule_secret'))
      )
    $$);
    ```
@@ -409,7 +412,8 @@ For a system that still uses the older `anon` and `service_role` keys. Supabase 
 | WhatsApp app secret | Reset it at Meta and set it at once. Incoming updates fail in between. |
 | Razorpay key | Generate a new one at Razorpay, set both values, test a link |
 | Razorpay webhook secret | Change it at Razorpay and in the secrets together |
-| Secret key | Create a new one in Supabase. Put it in Vault: find the ID with `select id, name from vault.secrets;`, then `select vault.update_secret('ID', 'NEW-KEY');`. Check step 8's status query and one patient link, then delete the old key. |
+| Secret key | Create a new one in Supabase. Check one patient link and one payment link, then delete the old key. |
+| Schedule secret | Set the new `SCHEDULE_SECRET`. Put the same value in Vault: find the ID with `select id, name from vault.secrets;`, then `select vault.update_secret('ID', 'NEW-SECRET');`. Messages wait in between. Check step 8's status query. |
 | Staff password | "Forgot password?" in the app |
 
 ## Problems and fixes
@@ -421,7 +425,7 @@ For a system that still uses the older `anon` and `service_role` keys. Supabase 
 | Staff receive no emails | No custom SMTP | Step 4 |
 | The reset email has a link, not a code | `{{ .Token }}` is missing | Step 4 |
 | An invited person sees "Set up your clinic" | Different email, not confirmed, or the invitation expired | Check the address, then invite again |
-| Messages stay "queued" | The schedule is missing or the key is wrong | Run step 8's status query. 403 means the wrong key. |
+| Messages stay "queued" | The schedule is missing or the key is wrong | Run step 8's status query. 403 means the secret in Vault differs from `SCHEDULE_SECRET`, or is shorter than 32 characters. |
 | Messages are "skipped" | No consent, or the patient replied STOP | This is correct. Ask the patient. |
 | Messages "failed" | Template not approved, or its wording differs | Compare the name, wording and language at Meta |
 | Patient link shows "not found" | The host does not serve `index.html` for every path | Step 7 |
@@ -446,6 +450,7 @@ Logs: Supabase dashboard → **Edge Functions → Logs**, **Database → Logs** 
 | Name | Required for | If missing |
 |---|---|---|
 | `PATIENT_WEB_URL` | Every message with a link | Those messages fail |
+| `SCHEDULE_SECRET` | Sending queued messages (step 8) | Messages stay "queued" |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Sending WhatsApp messages | Sending fails |
 | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Delivery status, STOP, replies | Updates are refused, **including STOP** |
 | `WHATSAPP_OTP_TEMPLATE` | One-time codes | Uses `dantara_otp` |
@@ -457,6 +462,6 @@ Logs: Supabase dashboard → **Edge Functions → Logs**, **Database → Logs** 
 
 Supabase supplies `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS` to the functions, and the older `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` while they exist. Do not set them.
 
-**Vault entries:** `project_url`, `secret_key` (older systems: `service_role_key`)
+**Vault entries:** `project_url`, `schedule_secret` (older systems: `service_role_key`)
 
 **Supabase references:** [table access change](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) · [API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys) · [email sending](https://supabase.com/docs/guides/auth/auth-smtp) · [backups](https://supabase.com/docs/guides/platform/backups) · [scheduling](https://supabase.com/docs/guides/functions/schedule-functions)

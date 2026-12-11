@@ -1,5 +1,5 @@
 // Drains the message queue, WhatsApp and SMS. Called every minute by pg_cron
-// (see README) with a secret key. For each queued message: re-check
+// (see README) with the schedule's secret. For each queued message: re-check
 // consent, create the patient link if the template carries one, fill in the
 // template, send. A WhatsApp message that fails for good is queued again as an
 // SMS by the database (see the sms_fallback migration).

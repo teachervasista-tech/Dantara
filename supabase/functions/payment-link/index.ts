@@ -47,8 +47,7 @@ Deno.serve(async (req) => {
         p_patient: invoice.patient_id,
         p_key: "payment_link",
         p_related_type: "payment",
-        p_related_id: link.paymentId,
-        p_vars: { link: link.url, amount: formatInr(amount) },
+        p_related_id: link.paymentId, // the database reads the link from this payment
       });
       if (error) return fail(dbErrorMessage(error), statusForDbError(error.code));
       messageStatus = msg?.status ?? null;

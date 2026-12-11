@@ -64,6 +64,7 @@ erDiagram
 **Conventions**
 
 - Keys are random UUIDs. Every clinic-owned table has `org_id`.
+- Links between clinic tables include `org_id`, so a record can only point to records of the same clinic. Give a new table the same kind of key: `foreign key (org_id, patient_id) references patients (org_id, id)`.
 - Money is `bigint` paise. GST rates are basis points (1800 = 18%).
 - Times are stored with time zone and shown in Indian time.
 - `procedures.translations`, `branches.opening_hours` and plan snapshots are JSON. The database validates opening hours when they are saved.
@@ -99,9 +100,10 @@ Operations that touch several tables are database functions, so they either comp
 | `issue_invoice` | Number, check and store a bill | All except assistant |
 | `issue_credit_note` | Reduce a bill | Owner, manager, accountant |
 | `close_cash_up` | Close a day's takings | Owner, manager, front desk, accountant |
-| `queue_message` | Queue a message to a patient | All staff |
+| `queue_message` | Queue a message to a patient. The database fills in the link, names and times; the caller cannot supply them. | All staff |
 | `log_patient_access` | Record that a patient page was opened | All staff |
 | `decide_plan_via_link`, `appointment_action_via_link`, `enqueue_message_service` | Patient-link and webhook actions | Server functions only |
+| `start_link_code`, `check_link_code` | Count and check one-time codes, with daily limits per link | Server functions only |
 
 ## 3. Appointments and recalls
 
@@ -133,7 +135,7 @@ stateDiagram-v2
 - A visit note is a draft until the dentist named on it signs it. Signing uses the server's clock and needs a complaint or a diagnosis.
 - The author of a prescription or addendum is set by the database from the sign-in. The app cannot choose it.
 - Prescriptions warn about allergies, blood thinners and similar risks using rules in `packages/core`. They are aids to the dentist, not a full interaction checker.
-- Files go to the private `clinical` bucket as `<org_id>/<patient_id>/<file>`. The app accepts images, PDF, DICOM, STL and ZIP up to 25 MB.
+- Files go to the private `clinical` bucket as `<org_id>/<patient_id>/<file>`. The app accepts images, PDF, DICOM, STL and ZIP up to 25 MB, and the bucket enforces the size and file types.
 
 ## 5. Treatment plans
 

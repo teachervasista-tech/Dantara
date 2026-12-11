@@ -176,6 +176,8 @@ const coreTextsTe = {
   'Only an owner or a manager can change chairs.': 'ఓనర్ లేదా మేనేజర్ మాత్రమే చైర్లను మార్చగలరు.',
   'Only an owner or a manager can change opening hours.': 'ఓనర్ లేదా మేనేజర్ మాత్రమే పని వేళలను మార్చగలరు.',
   'Only an owner can make someone an owner.': 'ఓనర్ మాత్రమే వేరొకరిని ఓనర్‌గా చేయగలరు.',
+  'Only an owner can give access to clinical records.': 'క్లినికల్ రికార్డులు చూసే అనుమతిని ఓనర్ మాత్రమే ఇవ్వగలరు.',
+  'There is no open payment link to send.': 'పంపడానికి చెల్లించని పేమెంట్ లింక్ ఏదీ లేదు.',
   'Only an owner can change an owner.': 'ఓనర్ వివరాలను ఓనర్ మాత్రమే మార్చగలరు.',
   'Enter their email address, e.g. name@gmail.com.': 'వారి ఈమెయిల్ అడ్రస్ టైప్ చేయండి, ఉదా. name@gmail.com.',
   'Enter their name as it should appear in the app.': 'యాప్‌లో కనిపించాల్సిన వారి పేరు టైప్ చేయండి.',

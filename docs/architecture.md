@@ -113,7 +113,7 @@ flowchart TD
 | `patient-link` | Patient page | Link token, plus a one-time code for plans and documents | Everything on `/p/<token>` |
 | `payment-link` | Staff app | Staff sign-in, then the database access rules | Create or cancel a Razorpay link |
 | `payment-webhook` | Razorpay | Signature on the message | Record a payment, queue the receipt |
-| `whatsapp-send` | Scheduler | Supabase secret key | Send queued WhatsApp and SMS messages |
+| `whatsapp-send` | Scheduler | Schedule secret | Send queued WhatsApp and SMS messages |
 | `whatsapp-webhook` | Meta | Signature on the message | Delivery status, STOP, confirm by reply |
 
 ## Where it runs

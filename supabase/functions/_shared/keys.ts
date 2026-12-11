@@ -40,16 +40,20 @@ export function publishableKey(read: Read = optionalEnv): string {
 }
 
 /**
- * Whether the caller holds one of the project's secret keys, so it is our own
- * schedule. Any named key counts, so the schedule can have a key of its own.
- * New keys arrive on `apikey`; they are not JWTs, so Supabase does not want
- * them as a bearer token. The legacy key arrives as `Authorization: Bearer`.
+ * Whether the caller is our own schedule. Best is SCHEDULE_SECRET on the
+ * x-schedule-secret header: it can only run the message queue, so it is worth
+ * little to anyone who sees it in the database. The project's secret keys are
+ * accepted too; they open everything. New keys arrive on `apikey`: they are not
+ * JWTs, so Supabase does not want them as a bearer token. The legacy key
+ * arrives as `Authorization: Bearer`.
  */
 export function isServerCall(headers: Headers, read: Read = optionalEnv): boolean {
   const apikey = headers.get("apikey") ?? "";
   const authorization = headers.get("authorization") ?? "";
   const legacy = read("SUPABASE_SERVICE_ROLE_KEY");
+  const schedule = read("SCHEDULE_SECRET");
   let allowed = false;
+  if (schedule && schedule.length >= 32 && timingSafeEqual(headers.get("x-schedule-secret") ?? "", schedule)) allowed = true;
   for (const key of Object.values(namedKeys("SUPABASE_SECRET_KEYS", read))) {
     if (timingSafeEqual(apikey, key)) allowed = true;
   }

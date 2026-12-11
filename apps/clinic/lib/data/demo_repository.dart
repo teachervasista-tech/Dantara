@@ -1188,10 +1188,6 @@ class DemoRepository implements ClinicRepository {
         kind: MessageKind.paymentLink,
         relatedType: 'payment',
         relatedId: id,
-        vars: {
-          'link': p.paymentUrl!,
-          'amount': formatInr(value, showPaise: value.paise % 100 != 0),
-        },
       );
     }
     return p;
@@ -1353,7 +1349,6 @@ class DemoRepository implements ClinicRepository {
     required MessageKind kind,
     String? relatedType,
     String? relatedId,
-    Map<String, String> vars = const {},
   }) async {
     if (!(_templates[(kind, 'en')]?.active ?? false)) {
       throw StateError('The ${kind.label} message is switched off in Settings');
@@ -1371,7 +1366,12 @@ class DemoRepository implements ClinicRepository {
       createdAt: _now,
     );
     _messages.add(entry);
-    _messageVars[entry.id] = vars;
+    _messageVars[entry.id] = switch (kind) {
+      MessageKind.paymentLink => {'link': ?_payments[relatedId]?.paymentUrl},
+      MessageKind.postOp => {'procedure': _appointments[relatedId]?.procedureName ?? 'visit'},
+      MessageKind.recall => {'reason': ?_recalls[relatedId]?.reason},
+      _ => const {},
+    };
     return status;
   }
 

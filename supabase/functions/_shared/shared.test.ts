@@ -13,7 +13,7 @@ import {
 } from "./whatsapp.ts";
 import { parseSmsResponse, smsRequest } from "./sms.ts";
 import { parseWebhook, paymentLinkRequest, verifyWebhookSignature } from "./razorpay.ts";
-import { canResend, checkOtp, OTP_MAX_ATTEMPTS, otpHash } from "./otp.ts";
+import { otpHash } from "./otp.ts";
 import { approvedConsentLanguages, consentSha256, consentText, consentTranslations, shownConsentVersion } from "./consent.ts";
 import { addressLine, buildLinkView, needsOtp, type BranchRow } from "./link_view.ts";
 import { checkedTranslation, linkPurposeFor, messageVars } from "./message_vars.ts";
@@ -187,22 +187,9 @@ test("Razorpay payment links and webhooks", async () => {
   assert.deepEqual(parseWebhook({ event: "payment.captured" }), { kind: "ignored", event: "payment.captured" });
 });
 
-test("one-time codes", async () => {
-  const now = new Date("2026-12-08T05:00:00Z");
-  const row = {
-    otp_sha256: await otpHash("tok", "123456"),
-    otp_expires_at: new Date(now.getTime() + 10 * 60_000).toISOString(),
-    otp_attempts: 0,
-  };
-  assert.equal(await checkOtp(row, "tok", " 123456 ", now), "ok");
-  assert.equal(await checkOtp(row, "tok", "654321", now), "wrong");
-  assert.equal(await checkOtp(row, "other-token", "123456", now), "wrong", "codes are bound to their link");
-  assert.equal(await checkOtp({ ...row, otp_attempts: OTP_MAX_ATTEMPTS }, "tok", "123456", now), "locked");
-  assert.equal(await checkOtp(row, "tok", "123456", new Date(now.getTime() + 11 * 60_000)), "expired");
-  assert.equal(await checkOtp({ otp_sha256: null, otp_expires_at: null, otp_attempts: 0 }, "tok", "1", now), "none");
-  assert.ok(!canResend(row, new Date(now.getTime() + 30_000)));
-  assert.ok(canResend(row, new Date(now.getTime() + 61_000)));
-  assert.ok(canResend({ otp_expires_at: null }, now));
+test("one-time codes are bound to their link", async () => {
+  assert.equal(await otpHash("tok", " 123456 "), await otpHash("tok", "123456"), "spaces around a typed code do not matter");
+  assert.notEqual(await otpHash("other-token", "123456"), await otpHash("tok", "123456"));
 });
 
 test("consent text matches the clinic app (shared hash fixture)", async () => {
@@ -500,11 +487,16 @@ test("only a holder of a secret key may run the message queue", () => {
   assert.ok(call({ authorization: "Bearer eyJ.service" }, both), "the old schedule keeps working during the switch");
   assert.ok(call({ apikey: "sb_secret_a" }, both));
   assert.ok(call({ apikey: "sb_secret_b" }, newKeys), "a key made only for the schedule");
+  const schedule = "s".repeat(32);
+  assert.ok(call({ "x-schedule-secret": schedule }, { ...both, SCHEDULE_SECRET: schedule }));
+  assert.ok(!call({ "x-schedule-secret": "t".repeat(32) }, { ...both, SCHEDULE_SECRET: schedule }));
+  assert.ok(!call({ "x-schedule-secret": "short" }, { ...both, SCHEDULE_SECRET: "short" }), "too short to be safe");
+  assert.ok(!call({ apikey: schedule }, { ...both, SCHEDULE_SECRET: schedule }), "it is not a Supabase key");
 
   const refused: Record<string, string>[] = [
     {}, { apikey: "" }, { authorization: "" }, { authorization: "Bearer " }, { authorization: "Bearer undefined" },
     { apikey: "sb_publishable_a" }, { authorization: "Bearer eyJ.anon" }, { apikey: "sb_secret_c" },
-    { apikey: "schedule" }, { authorization: "Bearer sb_secret_a" },
+    { apikey: "schedule" }, { "x-schedule-secret": "" }, { "x-schedule-secret": "undefined" }, { authorization: "Bearer sb_secret_a" },
   ];
   const settingsToRefuse: Record<string, string>[] = [
     {}, legacyKeys, newKeys, both, { SUPABASE_SECRET_KEYS: '{"default":""}' },

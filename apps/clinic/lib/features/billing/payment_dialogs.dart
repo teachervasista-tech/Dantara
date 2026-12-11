@@ -514,13 +514,12 @@ Future<MessageStatus?> sendOnWhatsApp(
   required String what,
   String? relatedType,
   String? relatedId,
-  Map<String, String> vars = const {},
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     final status = await ref
         .read(repositoryProvider)
-        .queueMessage(patientId: patientId, kind: kind, relatedType: relatedType, relatedId: relatedId, vars: vars);
+        .queueMessage(patientId: patientId, kind: kind, relatedType: relatedType, relatedId: relatedId);
     ref.invalidate(messageLogProvider);
     messenger.showSnackBar(SnackBar(content: Text(queuedText(status, what))));
     return status;

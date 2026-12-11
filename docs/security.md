@@ -43,6 +43,7 @@ Each layer assumes the one before it may fail. For example, someone who bypasses
 - Supabase Auth stores password hashes and limits repeated attempts. Dantara never stores passwords.
 - **Joining a clinic needs an invitation and a confirmed email.** An owner or manager invites an address with a role, and the invitation lasts 14 days. "Confirm email" must stay on in Supabase. Without it, anyone could register an invited person's address.
 - Switching someone off blocks their access on the next request, because the database checks membership each time.
+- **Only owners can give access to clinical records.** Managers can invite managers, front desk staff and accountants, but only an owner can make someone an owner, dentist or assistant, or switch such a person back on.
 - Only owners can create or change owners. Nobody can change their own role or switch themselves off, and a clinic always keeps an active owner.
 
 ## Who can do what
@@ -63,7 +64,7 @@ These are the database's rules, not only the app's menus.
 | Refunds, credit notes | Yes | Yes | Read | Read | Read | Yes |
 | Cash-up | Close | Close | Read | Read | Close | Close |
 | Prices, chairs, hours, templates | Edit | Edit | Read | Read | Read | Read |
-| Staff and roles | Edit | Edit, except owners | Read | Read | Read | Read |
+| Staff and roles | Edit | Edit, but cannot give a clinical role | Read | Read | Read | Read |
 | Audit log | Read | – | – | – | – | – |
 
 "–" means no access. "Own only" means visits where that person is the named dentist.
@@ -128,7 +129,7 @@ Clinical text is **not** separately encrypted inside the database, so a Supabase
 | Not stored | Only the hash is in the database; the link itself is never logged |
 | Limited life | 15 days for payments, 30 for others |
 | Replaced | A new link for the same item cancels the old one |
-| One-time code for plans and documents | 6 digits, valid for 10 minutes, 5 tries per code, at most one new code a minute, tied to that link |
+| One-time code for plans and documents | 6 digits, valid for 10 minutes, 5 tries per code, at most one new code a minute, tied to that link. Each link allows 5 codes and 10 wrong tries a day. |
 | Narrow content | Each link shows one purpose for one patient |
 | Private pages | Not cached, not indexed by search engines, cannot be shown inside another site |
 
@@ -178,7 +179,8 @@ It does **not** log: opening a single file, exports, prints, reading offline cop
 | Secret | Where it belongs |
 |---|---|
 | Supabase publishable key | In the apps. It is public by design and gives no access without a sign-in. |
-| Supabase secret key | Supabase Vault, for the schedule. Functions receive it automatically. **Never in an app, a website or Git.** |
+| Supabase secret key | Functions receive it automatically. It opens everything. **Never in an app, a website or Git.** |
+| Schedule secret | Edge Function secrets and Supabase Vault. It can only start the sending of queued messages. |
 | WhatsApp, Razorpay and MSG91 keys | Edge Function secrets |
 | Android signing key | Offline, with a backup. It is ignored by Git. |
 
