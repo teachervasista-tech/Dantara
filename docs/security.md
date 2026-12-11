@@ -63,7 +63,8 @@ These are the database's rules, not only the app's menus.
 | Payments | Record | Record | Record | Read | Record | Record |
 | Refunds, credit notes | Yes | Yes | Read | Read | Read | Yes |
 | Cash-up | Close | Close | Read | Read | Close | Close |
-| Prices, chairs, hours, templates | Edit | Edit | Read | Read | Read | Read |
+| Clinic address and phone, prices, chairs, hours, templates | Edit | Edit | Read | Read | Read | Read |
+| Clinic name | Edit | Read | Read | Read | Read | Read |
 | Staff and roles | Edit | Edit, but cannot give a clinical role | Read | Read | Read | Read |
 | Audit log | Read | – | – | – | – | – |
 
@@ -170,11 +171,11 @@ The headers are in each app's `web/_headers` file. Cloudflare Pages and Netlify 
 
 ## Audit log
 
-- Logs creation and changes, with old and new values, for patients, alerts, consents, appointments, clinical records, plans, bills, payments, refunds, cash-up, staff, invitations, chairs and prices.
+- Logs creation and changes, with old and new values, for patients, alerts, consents, appointments, clinical records, plans, bills, payments, refunds, cash-up, staff, invitations, chairs, prices, message wording and clinic settings.
 - Logs each opening of a patient's page while online.
 - Only owners can read it, and nobody can edit or delete entries through the app or API.
 
-It does **not** log: opening a single file, exports, prints, reading offline copies, or changes to message templates, GST settings and opening hours.
+It does **not** log: opening a single file, exports, prints, or reading offline copies.
 
 ## Secrets
 

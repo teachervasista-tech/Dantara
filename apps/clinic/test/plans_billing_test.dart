@@ -25,7 +25,7 @@ class Harness {
   final printed = <(String, Uint8List)>[];
 }
 
-Future<Harness> pumpApp(WidgetTester tester, {Size size = const Size(1280, 1600)}) async {
+Future<Harness> pumpApp(WidgetTester tester, {Size size = const Size(1280, 1600), StaffMember? me, ClinicProfile? clinic}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -34,6 +34,8 @@ Future<Harness> pumpApp(WidgetTester tester, {Size size = const Size(1280, 1600)
     overrides: [
       repositoryProvider.overrideWithValue(h.repo),
       clockProvider.overrideWithValue(() => now),
+      if (me != null) meProvider.overrideWith((ref) async => me),
+      if (clinic != null) clinicProfileProvider.overrideWith((ref) async => clinic),
       printPdfProvider.overrideWithValue((bytes, name) async => h.printed.add((name, bytes))),
       openPdfProvider.overrideWithValue(openFakePdf),
       pdfThemeProvider.overrideWith((ref) async => null),

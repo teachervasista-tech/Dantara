@@ -183,6 +183,14 @@ class DelegatingRepository implements ClinicRepository {
   Future<Invoice> issueInvoice(Invoice draft) => inner.issueInvoice(draft);
 
   @override
+  Future<ClinicProfile> saveClinicDetails({
+    required String clinicName,
+    required String branchName,
+    required String address,
+    required String phone,
+  }) => inner.saveClinicDetails(clinicName: clinicName, branchName: branchName, address: address, phone: phone);
+
+  @override
   Future<ClinicProfile> saveBillingSettings({
     String? gstin,
     required String stateCode,

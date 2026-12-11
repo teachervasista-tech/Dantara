@@ -850,6 +850,30 @@ class SupabaseRepository implements ClinicRepository {
   }
 
   @override
+  Future<ClinicProfile> saveClinicDetails({
+    required String clinicName,
+    required String branchName,
+    required String address,
+    required String phone,
+  }) async {
+    final current = await clinicProfile();
+    final updated = current.withDetails(clinicName: clinicName, branchName: branchName, address: address, phone: phone);
+    final problem = clinicDetailsProblem(current: current, updated: updated, actorRole: ctx.role);
+    if (problem != null) throw ArgumentError(problem);
+    await db.rpc(
+      'save_clinic_details',
+      params: {
+        'p_branch': ctx.branchId,
+        'p_clinic_name': updated.clinicName,
+        'p_branch_name': updated.branchName,
+        'p_address': updated.address,
+        'p_phone': updated.phone,
+      },
+    );
+    return updated;
+  }
+
+  @override
   Future<ClinicProfile> saveBillingSettings({
     String? gstin,
     required String stateCode,

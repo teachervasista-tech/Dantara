@@ -95,6 +95,7 @@ Operations that touch several tables are database functions, so they either comp
 |---|---|---|
 | `create_organization` | New clinic, branch, chair, catalogue and templates; the caller becomes owner | Any signed-in account |
 | `accept_staff_invites` | Join a clinic that invited this confirmed email | Any signed-in account |
+| `save_clinic_details` | Change the clinic's name, branch, address and phone | Owner; manager except the clinic's name |
 | `present_plan` | Store exactly what the patient is shown | Owner, manager, dentist, assistant |
 | `record_plan_decision` | Record the decision, signature and consent | The above and front desk |
 | `issue_invoice` | Number, check and store a bill | All except assistant |
