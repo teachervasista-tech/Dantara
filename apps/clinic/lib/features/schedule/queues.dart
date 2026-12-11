@@ -171,7 +171,6 @@ class _RecallTile extends ConsumerWidget {
         what: tr.recall,
         relatedType: 'recall',
         relatedId: r.id,
-        vars: {'reason': r.reason},
       );
       if (status == MessageStatus.queued) await set(RecallStatus.messaged);
     }

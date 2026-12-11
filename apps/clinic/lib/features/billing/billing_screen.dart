@@ -403,7 +403,6 @@ class _PaymentTile extends ConsumerWidget {
                   what: tr.paymentLink,
                   relatedType: 'payment',
                   relatedId: p.id,
-                  vars: {'link': p.paymentUrl!, 'amount': inr(p.amount)},
                 );
               case 'cancel':
                 try {

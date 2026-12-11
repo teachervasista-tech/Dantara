@@ -78,7 +78,6 @@ class _AppointmentSheet extends ConsumerWidget {
                         what: tr.afterCareLink,
                         relatedType: 'appointment',
                         relatedId: a.id,
-                        vars: {'procedure': a.procedureName ?? 'visit'},
                       );
                       if (context.mounted) Navigator.pop(context);
                     },

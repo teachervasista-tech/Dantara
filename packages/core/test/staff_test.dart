@@ -11,10 +11,14 @@ void main() {
       String? p(String role, String? actor) =>
           inviteProblem(email: 'a@b.in', name: 'Anu', role: role, actorRole: actor);
       expect(p('dentist', 'front_desk'), contains('Only an owner or a manager'));
-      expect(p('dentist', 'manager'), isNull);
+      expect(p('front_desk', 'manager'), isNull);
+      expect(p('dentist', 'manager'), onlyOwnersGiveClinicalAccess);
+      expect(p('assistant', 'manager'), onlyOwnersGiveClinicalAccess);
+      expect(p('dentist', 'owner'), isNull);
       expect(p('owner', 'manager'), contains('Only an owner can make'));
       expect(p('owner', 'owner'), isNull);
-      expect(assignableRoles('manager'), isNot(contains('owner')));
+      expect(assignableRoles('manager'), ['manager', 'front_desk', 'accountant']);
+      expect(assignableRoles('owner'), staffRoles);
     });
 
     test('checks email, name and duplicates', () {
@@ -46,6 +50,17 @@ void main() {
       expect(change(desk, desk.copyWith(role: 'owner'), me: 'm1', actor: 'manager'), contains('Only an owner'));
       expect(change(desk, desk.copyWith(active: false), me: 'm1', actor: 'manager'), isNull);
     });
+  });
+
+  test('managers do not give clinical access, but can correct details and switch people off', () {
+    const dentist = StaffMember(id: 'd1', name: 'Dr Anu', role: 'dentist');
+    String? change(StaffMember from, StaffMember to, {String actor = 'manager'}) =>
+        staffChangeProblem(current: from, updated: to, meId: 'm1', actorRole: actor, everyone: [owner, dentist, desk]);
+    expect(change(desk, desk.copyWith(role: 'assistant')), onlyOwnersGiveClinicalAccess);
+    expect(change(dentist, dentist.copyWith(name: 'Dr Anu V')), isNull);
+    expect(change(dentist, dentist.copyWith(active: false)), isNull);
+    expect(change(dentist.copyWith(active: false), dentist), onlyOwnersGiveClinicalAccess);
+    expect(change(dentist.copyWith(active: false), dentist, actor: 'owner'), isNull);
   });
 
   test('chair names are required and unique', () {

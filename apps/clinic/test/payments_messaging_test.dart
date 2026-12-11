@@ -76,7 +76,7 @@ void main() {
       expect((await balanceOf(repo, inv)).outstanding, Money.rupees(6000));
       final msg = (await repo.messageLog(patientId: inv.patientId)).first;
       expect(msg.kind, MessageKind.paymentLink);
-      expect(repo.messageVars(msg.id), {'link': link.paymentUrl, 'amount': '₹6,000'});
+      expect(repo.messageVars(msg.id), {'link': link.paymentUrl});
 
       await repo.markLinkPaid(link.id);
       expect((await balanceOf(repo, inv)).state, InvoicePaymentState.paid);
@@ -102,7 +102,7 @@ void main() {
     test('messages respect WhatsApp consent, STOP and switched-off templates', () async {
       final repo = DemoRepository(today: now);
       final pid = await ashaId(repo);
-      expect(await repo.queueMessage(patientId: pid, kind: MessageKind.recall, vars: {'reason': 'cleaning'}), MessageStatus.queued);
+      expect(await repo.queueMessage(patientId: pid, kind: MessageKind.recall), MessageStatus.queued);
       repo.optedOut.add(pid);
       expect(await repo.queueMessage(patientId: pid, kind: MessageKind.recall), MessageStatus.skippedNoConsent);
       final recall = (await repo.messageTemplates()).firstWhere((t) => t.kind == MessageKind.recall);

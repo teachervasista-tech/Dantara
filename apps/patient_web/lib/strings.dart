@@ -188,6 +188,10 @@ class S {
             'इस कोड की अवधि समाप्त हो गई है। नया कोड माँगें।', 'ఆ కోడ్ గడువు ముగిసింది. కొత్త కోడ్ అడగండి.'),
         'too many tries. ask for a new code' => _t('Too many tries. Ask for a new code.',
             'बहुत बार कोशिश हो चुकी है। नया कोड माँगें।', 'చాలాసార్లు ప్రయత్నించారు. కొత్త కోడ్ అడగండి.'),
+        'too many codes or tries today. please try again tomorrow, or call the clinic' => _t(
+            'Too many codes or tries today. Please try again tomorrow, or call the clinic.',
+            'आज बहुत बार कोशिश हो चुकी है। कृपया कल फिर से कोशिश करें, या क्लिनिक को कॉल करें।',
+            'ఈరోజు చాలాసార్లు ప్రయత్నించారు. దయచేసి రేపు మళ్ళీ ప్రయత్నించండి, లేదా క్లినిక్‌కు కాల్ చేయండి.'),
         'ask for a code first' => _t('Ask for a code first.', 'पहले कोड माँगें।', 'ముందుగా కోడ్ అడగండి.'),
         'this appointment can no longer be changed online; please call the clinic' => cannotChange,
         'the plan has changed since it was shown; present it again' => _t(

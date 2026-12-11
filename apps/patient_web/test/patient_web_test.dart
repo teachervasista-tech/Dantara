@@ -241,6 +241,9 @@ void main() {
     await open(tester, 'old-token', lang: Lang.te);
     expect(find.textContaining('ఈ లింక్ గడువు ముగిసింది'), findsOneWidget);
     expect(const S(Lang.te).error('A message we do not know'), 'A message we do not know');
+    const tooMany = 'Too many codes or tries today. Please try again tomorrow, or call the clinic.'; // as in otp.ts
+    expect(const S(Lang.te).error(tooMany), contains('రేపు'));
+    expect(const S(Lang.hi).error(tooMany), contains('कल'));
   });
 
   Future<Harness> teluguPlan(WidgetTester tester, {bool approved = false}) async {

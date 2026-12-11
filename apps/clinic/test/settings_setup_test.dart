@@ -79,6 +79,28 @@ void main() {
       expect(find.textContaining('cannot change your own role'), findsOneWidget);
     });
 
+    testWidgets('a manager invites the front desk, but not clinical staff', (tester) async {
+      final h = await pumpApp(tester);
+      h.repo.role = 'manager';
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).first)).invalidate(meProvider);
+      await openSettingsPage(tester, 'open-staff');
+      await tester.tap(find.byKey(const Key('invite-staff')));
+      await tester.pumpAndSettle();
+      expect(find.text('Only an owner can give access to clinical records.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('invite-role')));
+      await tester.pumpAndSettle();
+      expect(find.text('Accountant'), findsOneWidget);
+      expect(find.text('Dentist'), findsNothing);
+      await tester.tap(find.text('Accountant').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('invite-email')), 'books@example.in');
+      await tester.enterText(find.byKey(const Key('invite-name')), 'Ravi');
+      await tester.tap(find.byKey(const Key('send-invite')));
+      await tester.pumpAndSettle();
+      expect((await h.repo.staffInvites()).single.role, 'accountant');
+      await expectLater(h.repo.inviteStaff(email: 'x@y.in', name: 'X', role: 'dentist'), throwsA(isA<ArgumentError>()));
+    });
+
     testWidgets('staff who are not managers can only look', (tester) async {
       final h = await pumpApp(tester);
       h.repo.role = 'front_desk';

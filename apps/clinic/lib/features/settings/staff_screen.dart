@@ -226,7 +226,7 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
   final _email = TextEditingController();
   final _name = TextEditingController();
   final _reg = TextEditingController();
-  var _role = 'dentist';
+  late var _role = widget.actorRole == 'owner' ? 'dentist' : 'front_desk';
   String? _error;
   var _busy = false;
 
@@ -292,6 +292,11 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
                 roles: assignableRoles(widget.actorRole),
                 onChanged: (r) => setState(() => _role = r),
               ),
+              if (widget.actorRole != 'owner')
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(trCore(onlyOwnersGiveClinicalAccess), style: Theme.of(context).textTheme.bodySmall),
+                ),
               if (clinical)
                 TextField(
                   key: const Key('invite-reg'),

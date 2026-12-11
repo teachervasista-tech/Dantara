@@ -1434,7 +1434,6 @@ class SupabaseRepository implements ClinicRepository {
     required MessageKind kind,
     String? relatedType,
     String? relatedId,
-    Map<String, String> vars = const {},
   }) async {
     try {
       final row = await db.rpc(
@@ -1444,7 +1443,6 @@ class SupabaseRepository implements ClinicRepository {
           'p_key': kind.key,
           'p_related_type': relatedType,
           'p_related_id': relatedId,
-          'p_vars': vars,
         },
       ) as Map<String, dynamic>;
       return _enumFromSnake(MessageStatus.values, row['status'] as String);

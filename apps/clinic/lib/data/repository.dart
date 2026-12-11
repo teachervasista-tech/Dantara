@@ -293,13 +293,13 @@ abstract interface class ClinicRepository {
   Future<MessageTemplate> saveMessageTemplate(MessageTemplate template);
 
   /// Queues a WhatsApp message; returns [MessageStatus.skippedNoConsent] when the
-  /// patient has not agreed to messages or has replied STOP.
+  /// patient has not agreed to messages or has replied STOP. The values and link
+  /// in the message come from the related record, which must be the patient's.
   Future<MessageStatus> queueMessage({
     required String patientId,
     required MessageKind kind,
     String? relatedType,
     String? relatedId,
-    Map<String, String> vars = const {},
   });
 
   Future<List<MessageLogEntry>> messageLog({String? patientId});

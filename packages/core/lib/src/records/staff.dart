@@ -48,11 +48,14 @@ bool canManageConsent(String? role) => staffRoles.contains(role) && role != 'acc
 String? signingRefusal({required String? dentistId, required StaffMember me}) =>
     canPrescribe(me.role) && dentistId == me.id ? null : 'Only the treating dentist can sign this visit note.';
 
-/// Roles [actorRole] may give to someone: only owners make owners.
+/// Roles [actorRole] may give to someone. Roles that open clinical records come
+/// from an owner only, or a manager could give themselves one.
 List<String> assignableRoles(String? actorRole) => [
       for (final r in staffRoles)
-        if (r != 'owner' || actorRole == 'owner') r,
+        if (actorRole == 'owner' || !canReadClinical(r)) r,
     ];
+
+const onlyOwnersGiveClinicalAccess = 'Only an owner can give access to clinical records.';
 
 /// Someone invited to join the clinic, who has not signed in yet.
 @immutable
@@ -94,7 +97,8 @@ String? inviteProblem({
   if (!_email.hasMatch(e)) return 'Enter their email address, e.g. name@gmail.com.';
   if (name.trim().isEmpty) return 'Enter their name as it should appear in the app.';
   if (!staffRoles.contains(role)) return 'Choose a role.';
-  if (!assignableRoles(actorRole).contains(role)) return 'Only an owner can make someone an owner.';
+  if (role == 'owner' && actorRole != 'owner') return 'Only an owner can make someone an owner.';
+  if (!assignableRoles(actorRole).contains(role)) return onlyOwnersGiveClinicalAccess;
   if (openInvites.any((i) => i.email == e)) return '$e already has an invitation waiting.';
   return null;
 }
@@ -111,6 +115,8 @@ String? staffChangeProblem({
   if (updated.name.trim().isEmpty) return 'Enter a name.';
   final touchesOwner = current.role == 'owner' || updated.role == 'owner';
   if (touchesOwner && actorRole != 'owner') return 'Only an owner can change an owner.';
+  final gainsAccess = updated.role != current.role || (updated.active && !current.active);
+  if (gainsAccess && !assignableRoles(actorRole).contains(updated.role)) return onlyOwnersGiveClinicalAccess;
   if (current.id == meId && (updated.role != current.role || !updated.active)) {
     return 'You cannot change your own role or switch yourself off. Ask another owner.';
   }

@@ -15,7 +15,7 @@ import { buildLinkView, needsOtp, type BranchRow, type DocumentRows, type LinkRo
 import { looksLikeToken } from "../_shared/links.ts";
 import { otpMessage, sendWhatsApp } from "../_shared/meta.ts";
 import { sendSms, smsRequest } from "../_shared/sms.ts";
-import { canResend, checkOtp, OTP_MINUTES, otpHash } from "../_shared/otp.ts";
+import { codeMessages, type CodeResult, type CodeStart, codeStartMessages, otpHash } from "../_shared/otp.ts";
 import { toWhatsAppNumber } from "../_shared/whatsapp.ts";
 
 type Db = ReturnType<typeof serviceClient>;
@@ -47,14 +47,14 @@ Deno.serve(async (req) => {
 
       case "send_otp": {
         if (!needsOtp(t.purpose)) return fail("No code is needed for this link");
-        if (!canResend(t, now)) return fail("Please wait a minute before asking for another code", 429);
         const p = must(await db.from("patients").select("phone, preferred_language").eq("id", t.patient_id).single(), "Patient");
         const code = randomOtp();
-        await db.from("patient_access_tokens").update({
-          otp_sha256: await otpHash(tokenSha, code),
-          otp_expires_at: new Date(now.getTime() + OTP_MINUTES * 60_000).toISOString(),
-          otp_attempts: 0,
-        }).eq("id", t.id);
+        const { data, error } = await db.rpc("start_link_code", {
+          p_token_sha256: tokenSha, p_code_sha256: await otpHash(tokenSha, code),
+        });
+        if (error) throw error;
+        const started = data as CodeStart;
+        if (started !== "ok") return fail(codeStartMessages[started], 429);
         // The patient asked for the code, so it may go by SMS when WhatsApp cannot take it.
         const smsTemplate = optionalEnv("MSG91_OTP_TEMPLATE_ID");
         try {
@@ -69,20 +69,13 @@ Deno.serve(async (req) => {
       }
 
       case "verify_otp": {
-        const result = await checkOtp(t, tokenSha, String(body.code ?? ""), now);
-        if (result === "ok") {
-          await db.from("patient_access_tokens")
-            .update({ otp_verified_at: now.toISOString(), otp_sha256: null, otp_expires_at: null }).eq("id", t.id);
-          return json(await view(db, { ...t, otp_verified_at: now.toISOString() }));
-        }
-        if (result === "wrong") await db.from("patient_access_tokens").update({ otp_attempts: t.otp_attempts + 1 }).eq("id", t.id);
-        const messages = {
-          wrong: "That code is not right. Please check and try again.",
-          expired: "That code has expired. Ask for a new one.",
-          locked: "Too many tries. Ask for a new code.",
-          none: "Ask for a code first.",
-        };
-        return fail(messages[result], 422);
+        const { data, error } = await db.rpc("check_link_code", {
+          p_token_sha256: tokenSha, p_code_sha256: await otpHash(tokenSha, String(body.code ?? "")),
+        });
+        if (error) throw error;
+        const result = data as CodeResult;
+        if (result !== "ok") return fail(codeMessages[result], result === "limit" ? 429 : 422);
+        return json(await view(db, { ...t, otp_verified_at: now.toISOString() }));
       }
 
       case "confirm":
