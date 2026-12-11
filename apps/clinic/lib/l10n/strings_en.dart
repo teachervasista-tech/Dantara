@@ -2465,4 +2465,37 @@ class L10nEn extends L10n {
 
   @override
   String get signHere => 'Sign here';
+
+  @override
+  String get clinicDetails => 'Clinic details';
+
+  @override
+  String get clinicDetailsHelp => 'Name, address and phone printed on bills and prescriptions';
+
+  @override
+  String get clinicDetailsMissing => 'Add the address and phone number. Bills print without them until you do.';
+
+  @override
+  String get clinicDetailsIntro => 'These print at the top of bills, receipts, plans and prescriptions. Patients see the name and phone number in messages and on their pages. Use English letters.';
+
+  @override
+  String get branchOrArea => 'Branch or area';
+
+  @override
+  String get clinicAddress => 'Address';
+
+  @override
+  String get clinicPhone => 'Phone number';
+
+  @override
+  String get clinicPhoneHelp => 'Patients call this number. Include the area code for a landline.';
+
+  @override
+  String get onlyOwnerRenamesClinic => 'Only an owner can change this.';
+
+  @override
+  String get clinicDetailsSaved => 'Clinic details saved';
+
+  @override
+  String get clinicDetailsOldBills => 'Bills and prescriptions you print again will also show the new details.';
 }

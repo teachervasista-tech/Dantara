@@ -80,4 +80,7 @@ const auditTableLabels = {
   'cash_up_sessions': 'Cash-up',
   'staff_members': 'Staff member',
   'procedures': 'Procedure',
+  'branches': 'Clinic settings',
+  'organizations': 'Clinic',
+  'message_templates': 'Message wording',
 };

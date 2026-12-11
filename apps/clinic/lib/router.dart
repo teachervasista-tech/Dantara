@@ -14,6 +14,7 @@ import 'features/schedule/schedule_screen.dart';
 import 'features/settings/audit_log_screen.dart';
 import 'features/settings/billing_settings_screen.dart';
 import 'features/settings/chairs_hours_screen.dart';
+import 'features/settings/clinic_details_screen.dart';
 import 'features/settings/message_templates_screen.dart';
 import 'features/settings/procedures_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -99,6 +100,7 @@ GoRouter buildRouter() => GoRouter(
               routes: [
                 GoRoute(path: 'procedures', builder: (_, _) => const ProceduresScreen()),
                 GoRoute(path: 'billing', builder: (_, _) => const BillingSettingsScreen()),
+                GoRoute(path: 'clinic', builder: (_, _) => const ClinicDetailsScreen()),
                 GoRoute(path: 'messages', builder: (_, _) => const MessageTemplatesScreen()),
                 GoRoute(path: 'audit', builder: (_, _) => const AuditLogScreen()),
                 GoRoute(path: 'staff', builder: (_, _) => const StaffScreen()),

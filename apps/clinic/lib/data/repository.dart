@@ -247,6 +247,14 @@ abstract interface class ClinicRepository {
   /// Throws [ArgumentError] when [invoiceProblem] finds a problem.
   Future<Invoice> issueInvoice(Invoice draft);
 
+  /// Saves the letterhead: owner or manager; only an owner may rename the clinic.
+  Future<ClinicProfile> saveClinicDetails({
+    required String clinicName,
+    required String branchName,
+    required String address,
+    required String phone,
+  });
+
   /// Saves GSTIN, state and invoice prefix for the branch (owner/manager).
   Future<ClinicProfile> saveBillingSettings({String? gstin, required String stateCode, required String invoicePrefix});
 

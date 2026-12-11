@@ -1036,6 +1036,30 @@ class DemoRepository implements ClinicRepository {
   }
 
   @override
+  Future<ClinicProfile> saveClinicDetails({
+    required String clinicName,
+    required String branchName,
+    required String address,
+    required String phone,
+  }) async {
+    final current = await clinicProfile();
+    final updated = current.withDetails(clinicName: clinicName, branchName: branchName, address: address, phone: phone);
+    final problem = clinicDetailsProblem(current: current, updated: updated, actorRole: role);
+    if (problem != null) throw ArgumentError(problem);
+    _log(
+      AuditAction.update,
+      'branches',
+      'b1',
+      null,
+      changed: {
+        if (updated.address != current.address) 'address': (current.address, updated.address),
+        if (updated.phone != current.phone) 'phone': (current.phone, updated.phone),
+      },
+    );
+    return _profile = updated;
+  }
+
+  @override
   Future<ClinicProfile> saveBillingSettings({
     String? gstin,
     required String stateCode,

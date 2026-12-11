@@ -374,6 +374,40 @@ class ClinicProfile {
         stateCode: stateCode,
         invoicePrefix: invoicePrefix.trim().toUpperCase(),
       );
+
+  ClinicProfile withDetails({required String clinicName, required String branchName, required String address, required String phone}) =>
+      ClinicProfile(
+        clinicName: clinicName.trim(),
+        branchName: branchName.trim(),
+        // One line: that is how it prints.
+        address: address.trim().replaceAll(RegExp(r'\s*\n\s*'), ', ').replaceAll(RegExp(r',(\s*,)+'), ','),
+        phone: phone.trim(),
+        gstin: gstin,
+        stateCode: stateCode,
+        invoicePrefix: invoicePrefix,
+      );
+
+  /// Bills must show where the clinic is and how to reach it.
+  bool get letterheadComplete => address.isNotEmpty && phone.isNotEmpty;
+}
+
+/// Why [updated] cannot be saved as the clinic's letterhead by [actorRole], or
+/// null. The database checks the roles and lengths again.
+String? clinicDetailsProblem({required ClinicProfile current, required ClinicProfile updated, required String? actorRole}) {
+  if (actorRole != 'owner' && actorRole != 'manager') return "Only an owner or a manager can change the clinic's details.";
+  if (updated.clinicName != current.clinicName && actorRole != 'owner') return "Only an owner can change the clinic's name.";
+  final texts = [updated.clinicName, updated.branchName, updated.address];
+  if (texts.any((t) => t.isEmpty)) return "Enter the clinic's name, branch, address and phone number.";
+  if (texts.any(hasIndianScript)) return 'Use English letters: bills and prescriptions cannot print other scripts.';
+  if (updated.clinicName.length > 100 || updated.branchName.length > 60 || updated.address.length > 200) {
+    return 'These details are too long to print on a bill.';
+  }
+  // Patients tap this number to call, so it has to be one complete number.
+  final digits = updated.phone.replaceAll(RegExp(r'\D'), '').length;
+  if (!RegExp(r'^\+?[\d\s()-]+$').hasMatch(updated.phone) || digits < 10 || digits > 13 || updated.phone.length > 20) {
+    return 'Enter one phone number, with the area code for a landline.';
+  }
+  return null;
 }
 
 /// Checks the branch's GST settings; returns a message or null.

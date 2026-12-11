@@ -108,6 +108,16 @@ const coreTextsTe = {
   'Invoice prefix must be 1–4 letters or digits.': 'ఇన్‌వాయిస్ ప్రిఫిక్స్‌లో 1–4 ఇంగ్లీష్ అక్షరాలు లేదా అంకెలు ఉండాలి.',
   'This GSTIN is not valid. Check it against the registration certificate.':
       'ఈ GSTIN సరైనది కాదు. రిజిస్ట్రేషన్ సర్టిఫికెట్‌తో సరిచూడండి.',
+  // Clinic details
+  "Only an owner or a manager can change the clinic's details.": 'ఓనర్ లేదా మేనేజర్ మాత్రమే క్లినిక్ వివరాలు మార్చగలరు.',
+  "Only an owner can change the clinic's name.": 'ఓనర్ మాత్రమే క్లినిక్ పేరు మార్చగలరు.',
+  "Enter the clinic's name, branch, address and phone number.":
+      'క్లినిక్ పేరు, బ్రాంచ్, అడ్రస్, ఫోన్ నంబర్ టైప్ చేయండి.',
+  'Use English letters: bills and prescriptions cannot print other scripts.':
+      'ఇంగ్లీష్ అక్షరాలు వాడండి: బిల్లులు, ప్రిస్క్రిప్షన్లపై వేరే లిపి ప్రింట్ కాదు.',
+  'These details are too long to print on a bill.': 'ఈ వివరాలు బిల్లుపై ప్రింట్ చేయడానికి చాలా పొడవుగా ఉన్నాయి.',
+  'Enter one phone number, with the area code for a landline.':
+      'ఒక ఫోన్ నంబర్ టైప్ చేయండి. ల్యాండ్‌లైన్ అయితే ఏరియా కోడ్ చేర్చండి.',
   // Appointments
   'That chair is already booked at this time.': 'ఆ సమయానికి ఆ చైర్ ఇప్పటికే బుక్ అయింది.',
   'This appointment was changed by someone else. Refresh and try again.':

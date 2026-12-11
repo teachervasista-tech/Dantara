@@ -2465,4 +2465,37 @@ class L10nTe extends L10n {
 
   @override
   String get signHere => 'ఇక్కడ సంతకం చేయండి';
+
+  @override
+  String get clinicDetails => 'క్లినిక్ వివరాలు';
+
+  @override
+  String get clinicDetailsHelp => 'బిల్లులు, ప్రిస్క్రిప్షన్లపై ప్రింట్ అయ్యే పేరు, అడ్రస్, ఫోన్ నంబర్';
+
+  @override
+  String get clinicDetailsMissing => 'అడ్రస్, ఫోన్ నంబర్ చేర్చండి. అప్పటి వరకు బిల్లులపై అవి ప్రింట్ కావు.';
+
+  @override
+  String get clinicDetailsIntro => 'ఇవి బిల్లులు, రసీదులు, ప్లాన్లు, ప్రిస్క్రిప్షన్ల పైభాగంలో ప్రింట్ అవుతాయి. మెసేజ్‌లలో, పేషెంట్ పేజీలలో పేరు, ఫోన్ నంబర్ కనిపిస్తాయి. ఇంగ్లీష్ అక్షరాలు వాడండి.';
+
+  @override
+  String get branchOrArea => 'బ్రాంచ్ లేదా ఏరియా';
+
+  @override
+  String get clinicAddress => 'అడ్రస్';
+
+  @override
+  String get clinicPhone => 'ఫోన్ నంబర్';
+
+  @override
+  String get clinicPhoneHelp => 'పేషెంట్లు ఈ నంబర్‌కు కాల్ చేస్తారు. ల్యాండ్‌లైన్ అయితే ఏరియా కోడ్ కూడా చేర్చండి.';
+
+  @override
+  String get onlyOwnerRenamesClinic => 'దీన్ని ఓనర్ మాత్రమే మార్చగలరు.';
+
+  @override
+  String get clinicDetailsSaved => 'క్లినిక్ వివరాలు సేవ్ అయ్యాయి';
+
+  @override
+  String get clinicDetailsOldBills => 'మళ్ళీ ప్రింట్ చేసే పాత బిల్లులు, ప్రిస్క్రిప్షన్లపై కూడా కొత్త వివరాలు వస్తాయి.';
 }

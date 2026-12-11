@@ -13,6 +13,44 @@ Future<void> openSettingsPage(WidgetTester tester, String key) async {
 }
 
 void main() {
+  group('Clinic details', () {
+    testWidgets('the owner corrects the address; bills then print it', (tester) async {
+      final h = await pumpApp(tester);
+      await openSettingsPage(tester, 'open-clinic');
+      await tester.enterText(find.byKey(const Key('clinic-address')), '12 Example Road\nBengaluru 560001');
+      await tester.enterText(find.byKey(const Key('clinic-phone')), '4000 0000');
+      await tapVisible(tester, find.byKey(const Key('save-clinic')));
+      expect(find.text('Enter one phone number, with the area code for a landline.'), findsOneWidget);
+      expect((await h.repo.clinicProfile()).address, contains('100 Feet Road'), reason: 'nothing is saved yet');
+
+      await tester.enterText(find.byKey(const Key('clinic-phone')), '080 4000 1234');
+      await tapVisible(tester, find.byKey(const Key('save-clinic')));
+      expect(find.text('Clinic details saved'), findsOneWidget);
+      expect(find.byKey(const Key('clinic-error')), findsNothing);
+      final saved = await h.repo.clinicProfile();
+      expect((saved.address, saved.phone), ('12 Example Road, Bengaluru 560001', '080 4000 1234'));
+      expect(saved.invoicePrefix, 'DEMO', reason: 'GST and numbering are not touched');
+    });
+
+    for (final (role, canSave, canRename) in [('manager', true, false), ('front_desk', false, false)]) {
+      testWidgets('what a $role can change', (tester) async {
+        await pumpApp(tester, me: StaffMember(id: 'x', name: 'X', role: role));
+        await openSettingsPage(tester, 'open-clinic');
+        bool? enabled(String key) => tester.widget<TextField>(find.byKey(Key(key))).enabled;
+        expect(enabled('clinic-name'), canRename);
+        expect(enabled('clinic-address'), canSave);
+        expect(find.byKey(const Key('save-clinic')), canSave ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('Settings asks for a missing address', (tester) async {
+      await pumpApp(tester, clinic: const ClinicProfile(clinicName: 'New Clinic', branchName: 'Main'));
+      await tester.tap(find.text('Settings').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Add the address and phone number'), findsOneWidget);
+    });
+  });
+
   group('Staff and roles', () {
     testWidgets('invite someone, then cancel the invitation', (tester) async {
       final h = await pumpApp(tester);

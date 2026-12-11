@@ -14,6 +14,9 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider).value;
+    final clinic = ref.watch(clinicProfileProvider).value;
+    final incomplete = clinic != null && !clinic.letterheadComplete;
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(tr.settings)),
       body: ListView(
@@ -33,6 +36,17 @@ class SettingsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [Text(tr.appearanceHelp), const SizedBox(height: 8), const AppearancePicker()],
             ),
+          ),
+          ListTile(
+            key: const Key('open-clinic'),
+            leading: incomplete ? Icon(Icons.error_outline, color: colors.error) : const Icon(Icons.storefront_outlined),
+            title: Text(tr.clinicDetails),
+            subtitle: Text(
+              incomplete ? tr.clinicDetailsMissing : tr.clinicDetailsHelp,
+              style: incomplete ? TextStyle(color: colors.error) : null,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/settings/clinic'),
           ),
           ListTile(
             leading: const Icon(Icons.medical_services_outlined),

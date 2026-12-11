@@ -287,15 +287,6 @@ Copy the **whole** `build/windows/x64/runner/Release` folder to each computer, n
 
 1. Open the staff website and choose **New here? Create an account**. Use the owner's email and open the confirmation link.
 2. Sign in and fill in the clinic form. The **invoice prefix** is printed on every bill, so choose it with care. The form lists ten states. If yours is missing, choose any, then correct it in step 11 **before the first bill**.
-3. The app has no screen for the clinic's **phone and address**, yet bills and messages use them. Set them once in the SQL Editor:
-
-```sql
-update public.branches
-   set phone = '9876543210',
-       address = '{"text": "12 Example Road, Indiranagar, Bengaluru 560038"}'
- where name = 'YOUR BRANCH NAME'
-returning name, phone, address;
-```
 
 ## 11. Fill in the clinic settings
 
@@ -303,6 +294,7 @@ In the app, under **Settings**:
 
 | Screen | Do this |
 |---|---|
+| Clinic details | Add the **address and phone number**. They print on every bill and prescription, and patients call this number. |
 | Invoice series and GSTIN | Correct the state, add the GSTIN if registered, check the first invoice number |
 | Chairs and opening hours | Add chairs, sessions, slot length and closed days |
 | Procedure catalogue | Set **your own prices**; the built-in ones are examples. Have a CA confirm the GST setting of every item. |

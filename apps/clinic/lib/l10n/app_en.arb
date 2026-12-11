@@ -1552,5 +1552,16 @@
   "genderMale": "male",
   "genderOther": "other",
   "genderUndisclosed": "undisclosed",
-  "signHere": "Sign here"
+  "signHere": "Sign here",
+  "clinicDetails": "Clinic details",
+  "clinicDetailsHelp": "Name, address and phone printed on bills and prescriptions",
+  "clinicDetailsMissing": "Add the address and phone number. Bills print without them until you do.",
+  "clinicDetailsIntro": "These print at the top of bills, receipts, plans and prescriptions. Patients see the name and phone number in messages and on their pages. Use English letters.",
+  "branchOrArea": "Branch or area",
+  "clinicAddress": "Address",
+  "clinicPhone": "Phone number",
+  "clinicPhoneHelp": "Patients call this number. Include the area code for a landline.",
+  "onlyOwnerRenamesClinic": "Only an owner can change this.",
+  "clinicDetailsSaved": "Clinic details saved",
+  "clinicDetailsOldBills": "Bills and prescriptions you print again will also show the new details."
 }

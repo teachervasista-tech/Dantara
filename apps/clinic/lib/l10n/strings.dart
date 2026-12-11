@@ -4450,6 +4450,72 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Sign here'**
   String get signHere;
+
+  /// No description provided for @clinicDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic details'**
+  String get clinicDetails;
+
+  /// No description provided for @clinicDetailsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, address and phone printed on bills and prescriptions'**
+  String get clinicDetailsHelp;
+
+  /// No description provided for @clinicDetailsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the address and phone number. Bills print without them until you do.'**
+  String get clinicDetailsMissing;
+
+  /// No description provided for @clinicDetailsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These print at the top of bills, receipts, plans and prescriptions. Patients see the name and phone number in messages and on their pages. Use English letters.'**
+  String get clinicDetailsIntro;
+
+  /// No description provided for @branchOrArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch or area'**
+  String get branchOrArea;
+
+  /// No description provided for @clinicAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get clinicAddress;
+
+  /// No description provided for @clinicPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get clinicPhone;
+
+  /// No description provided for @clinicPhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients call this number. Include the area code for a landline.'**
+  String get clinicPhoneHelp;
+
+  /// No description provided for @onlyOwnerRenamesClinic.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an owner can change this.'**
+  String get onlyOwnerRenamesClinic;
+
+  /// No description provided for @clinicDetailsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic details saved'**
+  String get clinicDetailsSaved;
+
+  /// No description provided for @clinicDetailsOldBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills and prescriptions you print again will also show the new details.'**
+  String get clinicDetailsOldBills;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
