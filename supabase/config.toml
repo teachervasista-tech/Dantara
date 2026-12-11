@@ -31,6 +31,6 @@ verify_jwt = false
 [functions.whatsapp-webhook]
 verify_jwt = false
 
-# Called by pg_cron; the function itself checks for the service role key.
+# Called by pg_cron; the function itself checks for a secret key.
 [functions.whatsapp-send]
 verify_jwt = false

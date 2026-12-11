@@ -178,7 +178,7 @@ It does **not** log: opening a single file, exports, prints, reading offline cop
 | Secret | Where it belongs |
 |---|---|
 | Supabase publishable key | In the apps. It is public by design and gives no access without a sign-in. |
-| Service key | Supabase Vault, for the schedule. Functions receive it automatically. **Never in an app, a website or Git.** |
+| Supabase secret key | Supabase Vault, for the schedule. Functions receive it automatically. **Never in an app, a website or Git.** |
 | WhatsApp, Razorpay and MSG91 keys | Edge Function secrets |
 | Android signing key | Offline, with a backup. It is ignored by Git. |
 

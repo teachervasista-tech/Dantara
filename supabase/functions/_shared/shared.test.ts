@@ -20,6 +20,7 @@ import { checkedTranslation, linkPurposeFor, messageVars } from "./message_vars.
 import { otpLanguage } from "./meta.ts";
 import { linkExpiry, linkUrl, looksLikeToken, newLinkToken } from "./links.ts";
 import { dbErrorMessage, statusForDbError } from "./http.ts";
+import { isServerCall, publishableKey, secretKey } from "./keys.ts";
 
 const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
 const update = (globalThis as any).process?.env?.UPDATE_FIXTURES === "1";
@@ -466,4 +467,51 @@ test("database errors: our messages shown, internals hidden", () => {
   assert.equal(statusForDbError("22000"), 409);
   assert.equal(dbErrorMessage({ code: "22000", message: "this link has expired" }), "this link has expired");
   assert.equal(dbErrorMessage({ code: "XX000", message: "relation foo" }), "Something went wrong. Please try again.");
+});
+
+const settings = (values: Record<string, string>) => (name: string) => values[name] || undefined;
+const legacyKeys = { SUPABASE_ANON_KEY: "eyJ.anon", SUPABASE_SERVICE_ROLE_KEY: "eyJ.service" };
+const newKeys = {
+  SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_a"}',
+  SUPABASE_SECRET_KEYS: '{"schedule":"sb_secret_b","default":"sb_secret_a"}',
+};
+
+test("the new Supabase keys are used when the project has them, the legacy ones if not", () => {
+  for (const values of [newKeys, { ...legacyKeys, ...newKeys }]) {
+    assert.equal(secretKey(settings(values)), "sb_secret_a");
+    assert.equal(publishableKey(settings(values)), "sb_publishable_a");
+  }
+  assert.equal(secretKey(settings({ SUPABASE_SECRET_KEYS: '{"schedule":"sb_secret_b"}' })), "sb_secret_b");
+  for (const none of ["", "{}", "null", "[]", "not json", '{"default":""}', '{"default":null}']) {
+    const read = settings({ ...legacyKeys, SUPABASE_PUBLISHABLE_KEYS: none, SUPABASE_SECRET_KEYS: none });
+    assert.equal(secretKey(read), "eyJ.service", none);
+    assert.equal(publishableKey(read), "eyJ.anon", none);
+  }
+  assert.throws(() => secretKey(settings({})), /SUPABASE_SECRET_KEYS/);
+  assert.throws(() => publishableKey(settings({})), /SUPABASE_PUBLISHABLE_KEYS/);
+});
+
+test("only a holder of a secret key may run the message queue", () => {
+  const call = (headers: Record<string, string>, values: Record<string, string>) =>
+    isServerCall(new Headers(headers), settings(values));
+  const both = { ...legacyKeys, ...newKeys };
+
+  assert.ok(call({ authorization: "Bearer eyJ.service" }, legacyKeys));
+  assert.ok(call({ authorization: "Bearer eyJ.service" }, both), "the old schedule keeps working during the switch");
+  assert.ok(call({ apikey: "sb_secret_a" }, both));
+  assert.ok(call({ apikey: "sb_secret_b" }, newKeys), "a key made only for the schedule");
+
+  const refused: Record<string, string>[] = [
+    {}, { apikey: "" }, { authorization: "" }, { authorization: "Bearer " }, { authorization: "Bearer undefined" },
+    { apikey: "sb_publishable_a" }, { authorization: "Bearer eyJ.anon" }, { apikey: "sb_secret_c" },
+    { apikey: "schedule" }, { authorization: "Bearer sb_secret_a" },
+  ];
+  const settingsToRefuse: Record<string, string>[] = [
+    {}, legacyKeys, newKeys, both, { SUPABASE_SECRET_KEYS: '{"default":""}' },
+  ];
+  for (const headers of refused) {
+    for (const values of settingsToRefuse) {
+      assert.ok(!call(headers, values), JSON.stringify(headers));
+    }
+  }
 });

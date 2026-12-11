@@ -1,10 +1,11 @@
 // Drains the message queue, WhatsApp and SMS. Called every minute by pg_cron
-// (see README) with the service role key. For each queued message: re-check
+// (see README) with a secret key. For each queued message: re-check
 // consent, create the patient link if the template carries one, fill in the
 // template, send. A WhatsApp message that fails for good is queued again as an
 // SMS by the database (see the sms_fallback migration).
 import { serviceClient, must } from "../_shared/db.ts";
 import { env, fail, json } from "../_shared/http.ts";
+import { isServerCall } from "../_shared/keys.ts";
 import { linkExpiry, linkUrl, newLinkToken } from "../_shared/links.ts";
 import { checkedTranslation, linkPurposeFor, messageVars, type MessageContext } from "../_shared/message_vars.ts";
 import { sendWhatsApp } from "../_shared/meta.ts";
@@ -18,7 +19,7 @@ const MAX_ATTEMPTS = 3;
 type Db = ReturnType<typeof serviceClient>;
 
 Deno.serve(async (req) => {
-  if (req.headers.get("authorization") !== `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`) return fail("Not allowed", 403);
+  if (!isServerCall(req.headers)) return fail("Not allowed", 403);
   const db = serviceClient();
   const { data: queue, error } = await db.from("message_log")
     .select("*").eq("status", "queued").lte("send_after", new Date().toISOString()).lt("attempts", MAX_ATTEMPTS)
