@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
+import '../features/auth/two_step_auth.dart';
 import 'offline/offline_repository.dart';
 import 'repository.dart';
 
@@ -227,6 +228,15 @@ final reportProvider = FutureProvider.family<ClinicReport, ReportPeriod>((ref, p
 /// The offline outbox's state, or null when the repository has none (demo).
 /// Signs the staff member out; null in demo mode.
 final signOutProvider = Provider<Future<void> Function()?>((ref) => null);
+
+/// Two-step sign-in for this person's own account; null in demo mode.
+final twoStepAuthProvider = Provider<TwoStepAuth?>((ref) => null);
+
+final authenticatorsProvider = FutureProvider<List<Authenticator>>(
+  (ref) async => await ref.watch(twoStepAuthProvider)?.authenticators() ?? const [],
+);
+final twoStepRequiredProvider = FutureProvider<bool>((ref) => ref.watch(repositoryProvider).twoStepRequired());
+final staffWithTwoStepProvider = FutureProvider<Set<String>>((ref) => ref.watch(repositoryProvider).staffWithTwoStep());
 
 final syncStatusProvider = Provider<ValueListenable<SyncStatus>?>((ref) {
   final repo = ref.watch(repositoryProvider);

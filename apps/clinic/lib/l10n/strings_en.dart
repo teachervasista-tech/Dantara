@@ -2498,4 +2498,150 @@ class L10nEn extends L10n {
 
   @override
   String get clinicDetailsOldBills => 'Bills and prescriptions you print again will also show the new details.';
+
+  @override
+  String get twoStep => 'Two-step sign-in';
+
+  @override
+  String get twoStepOnHelp => 'On. Your phone\'s code is needed each time you sign in.';
+
+  @override
+  String get twoStepOffHelp => 'Off. A stolen password is enough to open patient records.';
+
+  @override
+  String get twoStepCodeTitle => 'Enter the code from your phone';
+
+  @override
+  String get twoStepCodeHelp => 'Open your authenticator app and type the 6 digits shown for Dantara.';
+
+  @override
+  String get twoStepCodeSavesPassword => 'This also saves your new password.';
+
+  @override
+  String get twoStepCode => '6-digit code';
+
+  @override
+  String get twoStepEnterSix => 'Enter the 6 digits';
+
+  @override
+  String get twoStepWrongCode => 'That code did not work. Wait for the next one and check that your phone\'s time is set automatically.';
+
+  @override
+  String get twoStepLostPhone => 'Lost your phone? Ask an owner of the clinic to reset two-step sign-in for you.';
+
+  @override
+  String get twoStepContinue => 'Continue';
+
+  @override
+  String get twoStepSessionEnded => 'This sign-in has ended. Sign out, then sign in again.';
+
+  @override
+  String get twoStepNeeded => 'Finish signing in with the code from your phone, then try again.';
+
+  @override
+  String get twoStepSetUpTitle => 'Set up two-step sign-in';
+
+  @override
+  String get twoStepRequiredIntro => 'Your clinic asks everyone to use two-step sign-in. It takes about two minutes and you need your phone.';
+
+  @override
+  String get twoStepInstall => '1. On your phone, install an authenticator app, such as Google Authenticator or Microsoft Authenticator.';
+
+  @override
+  String get twoStepScan => '2. In that app, add an account and scan this code.';
+
+  @override
+  String get twoStepKeyHelp => 'Using Dantara on the same phone? Choose to type a setup key in that app, and enter this one. Do not share it with anyone.';
+
+  @override
+  String get twoStepQrLabel => 'QR code for the authenticator app';
+
+  @override
+  String get twoStepKeyCopied => 'Setup key copied';
+
+  @override
+  String get twoStepType => '3. Type the 6 digits the app shows.';
+
+  @override
+  String get twoStepTurnOn => 'Turn on';
+
+  @override
+  String get twoStepOtherDevices => 'Your other devices will be signed out and changes they have not sent yet will be lost. If one of them was offline, let it send its changes first.';
+
+  @override
+  String get twoStepIsOn => 'Two-step sign-in is on';
+
+  @override
+  String get twoStepYours => 'Your sign-in';
+
+  @override
+  String twoStepAuthenticator(Object date) {
+    return 'Authenticator added on $date';
+  }
+
+  @override
+  String get twoStepAddAnother => 'Add a second phone';
+
+  @override
+  String get twoStepAddAnotherHelp => 'With a second phone you can still sign in if you lose the first one. If you are the only owner, always have one.';
+
+  @override
+  String get twoStepRemoveQuestion => 'Remove this authenticator?';
+
+  @override
+  String get twoStepRemoveLast => 'After this, your password alone will open patient records.';
+
+  @override
+  String get twoStepRemoveOne => 'Codes from that phone will stop working.';
+
+  @override
+  String get twoStepCannotRemove => 'Your clinic requires two-step sign-in, so add another phone before removing this one.';
+
+  @override
+  String get twoStepEveryone => 'Everyone at the clinic';
+
+  @override
+  String get twoStepRequire => 'Require it for all staff';
+
+  @override
+  String get twoStepRequireHelp => 'Staff who have not set it up are asked to do so before they can continue.';
+
+  @override
+  String get twoStepYourselfFirst => 'Set it up for yourself first.';
+
+  @override
+  String get twoStepRequireQuestion => 'Require two-step sign-in?';
+
+  @override
+  String twoStepRequireNow(Object names) {
+    return 'These people will be stopped until they set it up, so pick a quiet time: $names.';
+  }
+
+  @override
+  String get twoStepRequireReady => 'Everyone has already set it up.';
+
+  @override
+  String get twoStepRequireAction => 'Require it';
+
+  @override
+  String get twoStepStaffOn => 'On';
+
+  @override
+  String get twoStepStaffOff => 'Not set up';
+
+  @override
+  String get twoStepReset => 'Reset';
+
+  @override
+  String twoStepResetQuestion(Object name) {
+    return 'Reset two-step sign-in for $name?';
+  }
+
+  @override
+  String get twoStepResetHelp => 'Do this only if you have spoken to them and they lost their phone. They are signed out everywhere, and their password alone works until they set it up again. Changes their devices have not sent will be lost.';
+
+  @override
+  String twoStepResetDone(Object name) {
+    return '$name can now sign in with the password and set it up again.';
+  }
 }

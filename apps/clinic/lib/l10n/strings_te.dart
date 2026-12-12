@@ -2498,4 +2498,150 @@ class L10nTe extends L10n {
 
   @override
   String get clinicDetailsOldBills => 'మళ్ళీ ప్రింట్ చేసే పాత బిల్లులు, ప్రిస్క్రిప్షన్లపై కూడా కొత్త వివరాలు వస్తాయి.';
+
+  @override
+  String get twoStep => 'రెండు దశల సైన్-ఇన్';
+
+  @override
+  String get twoStepOnHelp => 'ఆన్‌లో ఉంది. సైన్ ఇన్ చేసిన ప్రతిసారి మీ ఫోన్‌లోని కోడ్ కావాలి.';
+
+  @override
+  String get twoStepOffHelp => 'ఆఫ్‌లో ఉంది. పాస్‌వర్డ్ దొంగిలిస్తే చాలు, పేషెంట్ రికార్డులు తెరవవచ్చు.';
+
+  @override
+  String get twoStepCodeTitle => 'మీ ఫోన్‌లోని కోడ్ ఎంటర్ చేయండి';
+
+  @override
+  String get twoStepCodeHelp => 'మీ ఆథెంటికేటర్ యాప్ తెరిచి, Dantara కోసం కనిపించే 6 అంకెలు టైప్ చేయండి.';
+
+  @override
+  String get twoStepCodeSavesPassword => 'దీంతో మీ కొత్త పాస్‌వర్డ్ కూడా సేవ్ అవుతుంది.';
+
+  @override
+  String get twoStepCode => '6 అంకెల కోడ్';
+
+  @override
+  String get twoStepEnterSix => '6 అంకెలు ఎంటర్ చేయండి';
+
+  @override
+  String get twoStepWrongCode => 'ఆ కోడ్ పనిచేయలేదు. తర్వాతి కోడ్ కోసం ఆగండి. మీ ఫోన్ టైమ్ ఆటోమేటిక్‌గా సెట్ అయ్యేలా ఉందో చూడండి.';
+
+  @override
+  String get twoStepLostPhone => 'ఫోన్ పోయిందా? మీ కోసం రెండు దశల సైన్-ఇన్‌ను రీసెట్ చేయమని క్లినిక్ ఓనర్‌ను అడగండి.';
+
+  @override
+  String get twoStepContinue => 'కొనసాగించండి';
+
+  @override
+  String get twoStepSessionEnded => 'ఈ సైన్-ఇన్ ముగిసింది. సైన్ అవుట్ చేసి, మళ్ళీ సైన్ ఇన్ చేయండి.';
+
+  @override
+  String get twoStepNeeded => 'మీ ఫోన్‌లోని కోడ్‌తో సైన్-ఇన్ పూర్తి చేసి, మళ్ళీ ప్రయత్నించండి.';
+
+  @override
+  String get twoStepSetUpTitle => 'రెండు దశల సైన్-ఇన్ సెట్ చేయండి';
+
+  @override
+  String get twoStepRequiredIntro => 'మీ క్లినిక్‌లో అందరూ రెండు దశల సైన్-ఇన్ వాడాలి. దీనికి సుమారు రెండు నిమిషాలు పడుతుంది. మీ ఫోన్ దగ్గర ఉంచుకోండి.';
+
+  @override
+  String get twoStepInstall => '1. మీ ఫోన్‌లో Google Authenticator లేదా Microsoft Authenticator లాంటి ఆథెంటికేటర్ యాప్ ఇన్‌స్టాల్ చేయండి.';
+
+  @override
+  String get twoStepScan => '2. ఆ యాప్‌లో కొత్త అకౌంట్ చేర్చి, ఈ కోడ్‌ను స్కాన్ చేయండి.';
+
+  @override
+  String get twoStepKeyHelp => 'Dantara ఇదే ఫోన్‌లో వాడుతున్నారా? ఆ యాప్‌లో సెటప్ కీ టైప్ చేసే ఆప్షన్ ఎంచుకుని, ఈ కీని ఎంటర్ చేయండి. దీన్ని ఎవరితోనూ పంచుకోకండి.';
+
+  @override
+  String get twoStepQrLabel => 'ఆథెంటికేటర్ యాప్ కోసం QR కోడ్';
+
+  @override
+  String get twoStepKeyCopied => 'సెటప్ కీ కాపీ అయింది';
+
+  @override
+  String get twoStepType => '3. ఆ యాప్ చూపే 6 అంకెలు టైప్ చేయండి.';
+
+  @override
+  String get twoStepTurnOn => 'ఆన్ చేయండి';
+
+  @override
+  String get twoStepOtherDevices => 'మీ ఇతర డివైస్‌లు సైన్ అవుట్ అవుతాయి. అవి ఇంకా పంపని మార్పులు పోతాయి. వాటిలో ఏదైనా ఆఫ్‌లైన్‌లో ఉంటే, ముందు దాని మార్పులు వెళ్లనివ్వండి.';
+
+  @override
+  String get twoStepIsOn => 'రెండు దశల సైన్-ఇన్ ఆన్ అయింది';
+
+  @override
+  String get twoStepYours => 'మీ సైన్-ఇన్';
+
+  @override
+  String twoStepAuthenticator(Object date) {
+    return '$dateన చేర్చిన ఆథెంటికేటర్';
+  }
+
+  @override
+  String get twoStepAddAnother => 'రెండో ఫోన్ చేర్చండి';
+
+  @override
+  String get twoStepAddAnotherHelp => 'రెండో ఫోన్ ఉంటే, మొదటిది పోయినా సైన్ ఇన్ చేయవచ్చు. క్లినిక్‌లో ఒక్కరే ఓనర్ అయితే ఇది తప్పనిసరిగా ఉండాలి.';
+
+  @override
+  String get twoStepRemoveQuestion => 'ఈ ఆథెంటికేటర్‌ను తీసేయాలా?';
+
+  @override
+  String get twoStepRemoveLast => 'దీని తర్వాత మీ పాస్‌వర్డ్ ఒక్కటే ఉంటే పేషెంట్ రికార్డులు తెరవవచ్చు.';
+
+  @override
+  String get twoStepRemoveOne => 'ఆ ఫోన్‌లోని కోడ్‌లు ఇక పనిచేయవు.';
+
+  @override
+  String get twoStepCannotRemove => 'మీ క్లినిక్‌లో రెండు దశల సైన్-ఇన్ తప్పనిసరి. కాబట్టి దీన్ని తీసే ముందు మరో ఫోన్ చేర్చండి.';
+
+  @override
+  String get twoStepEveryone => 'క్లినిక్‌లో అందరూ';
+
+  @override
+  String get twoStepRequire => 'స్టాఫ్ అందరికీ తప్పనిసరి చేయండి';
+
+  @override
+  String get twoStepRequireHelp => 'సెట్ చేసుకోని స్టాఫ్, పని కొనసాగించే ముందు దాన్ని సెట్ చేసుకోవాలి.';
+
+  @override
+  String get twoStepYourselfFirst => 'ముందు మీ కోసం సెట్ చేసుకోండి.';
+
+  @override
+  String get twoStepRequireQuestion => 'రెండు దశల సైన్-ఇన్ తప్పనిసరి చేయాలా?';
+
+  @override
+  String twoStepRequireNow(Object names) {
+    return 'వీరు సెట్ చేసుకునే వరకు పని ఆగిపోతుంది, కాబట్టి రద్దీ లేని సమయం ఎంచుకోండి: $names.';
+  }
+
+  @override
+  String get twoStepRequireReady => 'అందరూ ఇప్పటికే సెట్ చేసుకున్నారు.';
+
+  @override
+  String get twoStepRequireAction => 'తప్పనిసరి చేయండి';
+
+  @override
+  String get twoStepStaffOn => 'ఆన్';
+
+  @override
+  String get twoStepStaffOff => 'సెట్ చేసుకోలేదు';
+
+  @override
+  String get twoStepReset => 'రీసెట్';
+
+  @override
+  String twoStepResetQuestion(Object name) {
+    return '$name కోసం రెండు దశల సైన్-ఇన్ రీసెట్ చేయాలా?';
+  }
+
+  @override
+  String get twoStepResetHelp => 'వారితో మాట్లాడి, ఫోన్ పోయిందని నిర్ధారించుకున్నాకే ఇది చేయండి. వారు అన్ని చోట్లా సైన్ అవుట్ అవుతారు. మళ్ళీ సెట్ చేసుకునే వరకు పాస్‌వర్డ్ ఒక్కటే సరిపోతుంది. వారి డివైస్‌లు పంపని మార్పులు పోతాయి.';
+
+  @override
+  String twoStepResetDone(Object name) {
+    return '$name ఇప్పుడు పాస్‌వర్డ్‌తో సైన్ ఇన్ చేసి, మళ్ళీ సెట్ చేసుకోవచ్చు.';
+  }
 }

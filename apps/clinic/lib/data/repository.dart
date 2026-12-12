@@ -255,6 +255,18 @@ abstract interface class ClinicRepository {
     required String phone,
   });
 
+  /// Whether every member has to use two-step sign-in.
+  Future<bool> twoStepRequired();
+
+  /// Owners only, and only once they use it themselves.
+  Future<void> requireTwoStep(bool on);
+
+  /// Ids of the staff who have set it up (owners only).
+  Future<Set<String>> staffWithTwoStep();
+
+  /// Lets a member who lost their phone set it up again (owners only).
+  Future<void> resetTwoStep(String staffId);
+
   /// Saves GSTIN, state and invoice prefix for the branch (owner/manager).
   Future<ClinicProfile> saveBillingSettings({String? gstin, required String stateCode, required String invoicePrefix});
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException, PostgrestException;
 
+import '../../data/second_step.dart';
 import '../../l10n/l10n.dart';
 
 DateFormat get timeFormat => DateFormat('h:mm a');
@@ -64,6 +65,8 @@ String friendlyError(Object e) {
       return trCore(message);
     case SlotConflictException():
       return trCore('$e');
+    case final e when isSecondStepError(e):
+      return tr.twoStepNeeded;
     // Postgres's own refusals are technical; say what they mean.
     case PostgrestException(code: '42501', :final message)
         when message.contains('row-level security') || message.contains('permission denied'):

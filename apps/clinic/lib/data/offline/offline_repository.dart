@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthRetryableFetchException;
 
+import '../second_step.dart';
 import 'codec.dart';
 import 'delegating_repository.dart';
 import 'offline_store.dart';
@@ -124,6 +125,16 @@ class OfflineRepository extends DelegatingRepository {
   }
 
   void dismissConflicts() => status.value = status.value.copyWith(conflicts: const []);
+
+  /// The change itself is fine: keep it until the connection is back, or until
+  /// this person has finished signing in.
+  bool _keep(Object e) {
+    if (isOffline(e)) {
+      _offline();
+      return true;
+    }
+    return isSecondStepError(e);
+  }
 
   /// Calls the server; when it can't be reached, falls back to [cached].
   Future<T> _read<T>(Future<T> Function() remote, Future<T?> Function() cached, Future<void> Function(T) save) async {
@@ -250,8 +261,7 @@ class OfflineRepository extends DelegatingRepository {
         _online();
         return;
       } catch (e) {
-        if (!isOffline(e)) rethrow;
-        _offline();
+        if (!_keep(e)) rethrow;
       }
     }
     if (op['type'] == 'encounter') {
@@ -310,8 +320,7 @@ class OfflineRepository extends DelegatingRepository {
         _online();
         return saved;
       } catch (e) {
-        if (!isOffline(e)) rethrow;
-        _offline();
+        if (!_keep(e)) rethrow;
       }
     }
     final at = _now();
@@ -357,7 +366,8 @@ class OfflineRepository extends DelegatingRepository {
     }
   }
 
-  /// Sends queued changes in order. Stops at the first connection failure;
+  /// Sends queued changes in order. Stops at the first connection failure, or
+  /// when the second step of signing in is missing;
   /// a change the server refuses is dropped and reported in [status].
   Future<void> sync() => _syncing ??= _drain().whenComplete(() => _syncing = null);
 
@@ -373,10 +383,7 @@ class OfflineRepository extends DelegatingRepository {
           await _apply(op);
           _online();
         } catch (e) {
-          if (isOffline(e)) {
-            _offline();
-            return;
-          }
+          if (_keep(e)) return;
           conflicts.add('${op['label']} was not saved: ${e is StateError ? e.message : e}');
         }
         ops.removeAt(0);

@@ -68,6 +68,7 @@ erDiagram
 - Money is `bigint` paise. GST rates are basis points (1800 = 18%).
 - Times are stored with time zone and shown in Indian time.
 - `procedures.translations`, `branches.opening_hours` and plan snapshots are JSON. The database validates opening hours when they are saved.
+- Every access rule must go through `private.my_org_ids()`, `my_org_ids_as()`, `has_role()` or `my_staff_id()`. These also enforce two-step sign-in, and refuse with the code `DT2SV`. A test fails if a rule on a `public` table does not use them.
 - Views use `security_invoker`, so the reader's own access rules apply: `patient_ledger_v`, `patient_balances_v`, `invoice_balances_v`.
 
 ## 2. Rules the database enforces

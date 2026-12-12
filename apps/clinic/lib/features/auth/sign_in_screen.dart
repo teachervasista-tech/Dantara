@@ -25,6 +25,18 @@ class SupabasePasswordAuth implements PasswordAuth {
   SupabasePasswordAuth(this._auth);
   final GoTrueClient _auth;
 
+  /// A new password that Supabase accepts only after the second sign-in step.
+  /// Kept in memory until then.
+  String? waitingPassword;
+
+  /// Called once the code from the authenticator app was accepted.
+  Future<void> saveWaitingPassword() async {
+    final password = waitingPassword;
+    if (password == null) return;
+    await _auth.updateUser(UserAttributes(password: password));
+    waitingPassword = null;
+  }
+
   @override
   Future<void> signIn(String email, String password) => _auth.signInWithPassword(email: email, password: password);
 
@@ -39,8 +51,21 @@ class SupabasePasswordAuth implements PasswordAuth {
 
   @override
   Future<void> resetPassword(String email, String code, String newPassword) async {
-    await _auth.verifyOTP(email: email, token: code, type: OtpType.recovery);
-    await _auth.updateUser(UserAttributes(password: newPassword));
+    // Set first: the emailed code signs in, and the next screen reads this.
+    waitingPassword = newPassword;
+    try {
+      await _auth.verifyOTP(email: email, token: code, type: OtpType.recovery);
+    } catch (_) {
+      waitingPassword = null;
+      rethrow;
+    }
+    try {
+      await saveWaitingPassword();
+    } on AuthException catch (e) {
+      if (e.code == 'insufficient_aal') return; // The gate asks for the code, then saves it.
+      waitingPassword = null;
+      rethrow;
+    }
   }
 }
 

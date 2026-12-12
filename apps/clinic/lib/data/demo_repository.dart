@@ -1059,6 +1059,29 @@ class DemoRepository implements ClinicRepository {
     return _profile = updated;
   }
 
+  var _twoStepRequired = false;
+  final _twoStep = {'d1'};
+
+  @override
+  Future<bool> twoStepRequired() async => _twoStepRequired;
+
+  @override
+  Future<void> requireTwoStep(bool on) async {
+    if (role != 'owner') throw StateError('Only an owner can change this.');
+    _log(AuditAction.update, 'organizations', 'o1', null, changed: {'two_step_required': (_twoStepRequired, on)});
+    _twoStepRequired = on;
+  }
+
+  @override
+  Future<Set<String>> staffWithTwoStep() async => {..._twoStep};
+
+  @override
+  Future<void> resetTwoStep(String staffId) async {
+    if (role != 'owner') throw StateError('Only an owner can do this.');
+    if (!_twoStep.remove(staffId)) throw StateError('Two-step sign-in is not set up for this person.');
+    _log(AuditAction.update, 'staff_members', staffId, null, changed: {'two_step_sign_in': ('on', 'reset')});
+  }
+
   @override
   Future<ClinicProfile> saveBillingSettings({
     String? gstin,

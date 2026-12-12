@@ -191,6 +191,18 @@ class DelegatingRepository implements ClinicRepository {
   }) => inner.saveClinicDetails(clinicName: clinicName, branchName: branchName, address: address, phone: phone);
 
   @override
+  Future<bool> twoStepRequired() => inner.twoStepRequired();
+
+  @override
+  Future<void> requireTwoStep(bool on) => inner.requireTwoStep(on);
+
+  @override
+  Future<Set<String>> staffWithTwoStep() => inner.staffWithTwoStep();
+
+  @override
+  Future<void> resetTwoStep(String staffId) => inner.resetTwoStep(staffId);
+
+  @override
   Future<ClinicProfile> saveBillingSettings({
     String? gstin,
     required String stateCode,
