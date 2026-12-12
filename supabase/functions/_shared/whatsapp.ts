@@ -1,5 +1,6 @@
 // WhatsApp Cloud API (Meta). Approved templates use positional parameters
 // {{1}}, {{2}}...; our template bodies name them, in the same order of first use.
+import { NoAccountError } from "./accounts.ts";
 import { hmacSha256Hex, timingSafeEqual } from "./crypto.ts";
 import { templateVariables } from "./templates.ts";
 
@@ -15,10 +16,12 @@ export class WhatsAppError extends Error {
 /**
  * Errors that will not go away on retry, so the message fails at once (and
  * falls back to SMS): the number cannot get WhatsApp messages (131026), or is
- * not on a test number's allowed list (131030). Also numbers we cannot dial.
+ * not on a test number's allowed list (131030). Also numbers we cannot dial, and
+ * a clinic that has not added the account.
  */
 export function isPermanentFailure(e: unknown): boolean {
   if (e instanceof WhatsAppError) return e.code === 131026 || e.code === 131030;
+  if (e instanceof NoAccountError) return true;
   return e instanceof Error && e.message.startsWith("Not an Indian mobile number");
 }
 
@@ -71,11 +74,17 @@ export interface InboundUpdate {
   messages: { from: string; text: string }[];
 }
 
-export function parseInbound(payload: any): InboundUpdate {
+/**
+ * Delivery statuses and replies. With [phoneNumberId], only those for that
+ * number: one Meta app may serve several clinics' numbers, and a reply to one
+ * clinic must never act on another clinic's patients.
+ */
+export function parseInbound(payload: any, phoneNumberId?: string): InboundUpdate {
   const out: InboundUpdate = { statuses: [], messages: [] };
   for (const entry of payload?.entry ?? []) {
     for (const change of entry?.changes ?? []) {
       const value = change?.value ?? {};
+      if (phoneNumberId !== undefined && String(value.metadata?.phone_number_id ?? "") !== phoneNumberId) continue;
       for (const s of value.statuses ?? []) {
         out.statuses.push({ providerId: s.id, status: s.status, error: s.errors?.[0]?.title });
       }

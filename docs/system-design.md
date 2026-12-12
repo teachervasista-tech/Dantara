@@ -20,11 +20,11 @@ The data model, rules and workflows behind the apps, for engineers who will chan
 
 ## 1. Data model
 
-There are 37 tables in the `public` schema. Helper functions and one counter table are in `private`, which the Data API does not expose.
+There are 38 tables in the `public` schema. Helper functions and one counter table are in `private`, which the Data API does not expose.
 
 | Area | Tables |
 |---|---|
-| Clinic | `organizations`, `branches`, `chairs`, `staff_members`, `staff_invites`, `procedures` |
+| Clinic | `organizations`, `branches`, `chairs`, `staff_members`, `staff_invites`, `procedures`, `clinic_accounts` |
 | Patients | `patients`, `patient_family_links`, `medical_alerts`, `consents`, `patient_requests` |
 | Schedule | `appointments`, `waitlist`, `recalls` |
 | Clinical | `encounters`, `encounter_addenda`, `tooth_findings`, `prescriptions`, `prescription_items`, `attachments` |
@@ -97,6 +97,8 @@ Operations that touch several tables are database functions, so they either comp
 | `create_organization` | New clinic, branch, chair, catalogue and templates; the caller becomes owner | Any signed-in account |
 | `accept_staff_invites` | Join a clinic that invited this confirmed email | Any signed-in account |
 | `save_clinic_details` | Change the clinic's name, branch, address and phone | Owner; manager except the clinic's name |
+| `save_clinic_account`, `remove_clinic_account` | The clinic's own WhatsApp, SMS or Razorpay account. The keys go to Vault; a key left empty keeps the saved one. | Owner |
+| `clinic_account_keys` | Read one clinic's account and keys | Server functions only |
 | `present_plan` | Store exactly what the patient is shown | Owner, manager, dentist, assistant |
 | `record_plan_decision` | Record the decision, signature and consent | The above and front desk |
 | `issue_invoice` | Number, check and store a bill | All except assistant |
@@ -310,7 +312,7 @@ No load test has been done. From the design:
 
 - The sender handles up to 50 messages a minute, one at a time. A large recall day takes a while to clear.
 - Reports read whole periods into the app, so very long periods will be slow in a busy clinic.
-- One WhatsApp number, one SMS account and one Razorpay account serve the whole installation.
+- Each clinic needs its own WhatsApp number, SMS sender and Razorpay account, entered by its owner. Without one, that service does nothing for the clinic.
 - There is no online booking, no screen for adding a branch, and no screen for the clinic's address and phone ([set these once](setup.md#10-create-the-clinic)).
 - SMS delivery is not tracked: "sent" means MSG91 accepted the message.
 - Hindi appears on patient pages but not yet in messages or the staff app.

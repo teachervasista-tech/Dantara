@@ -5008,6 +5008,210 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The export could not be made. Check the connection and try again.'**
   String get exportFailed;
+
+  /// No description provided for @accountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp, SMS and payment accounts'**
+  String get accountsTitle;
+
+  /// No description provided for @accountsTileHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This clinic\'s own WhatsApp number, SMS sender and Razorpay account'**
+  String get accountsTileHelp;
+
+  /// No description provided for @accountsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages go out from this clinic\'s own WhatsApp number, and online payments go into its own Razorpay account. Keys are stored encrypted and nobody can read them back, not even an owner. To change a key, type the new one.'**
+  String get accountsIntro;
+
+  /// No description provided for @accountsOnlyOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an owner can change these.'**
+  String get accountsOnlyOwner;
+
+  /// No description provided for @whatsappAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get whatsappAccount;
+
+  /// No description provided for @smsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS (MSG91)'**
+  String get smsAccount;
+
+  /// No description provided for @razorpayAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Razorpay online payments'**
+  String get razorpayAccount;
+
+  /// No description provided for @accountSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get accountSetUp;
+
+  /// No description provided for @accountNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get accountNotSetUp;
+
+  /// No description provided for @accountKeysChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys last changed {date}'**
+  String accountKeysChanged(Object date);
+
+  /// No description provided for @whatsappAccountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders, links to patients\' pages and one-time codes. From Meta: WhatsApp → API Setup for the phone number ID and token, and App settings → Basic for the app secret.'**
+  String get whatsappAccountHelp;
+
+  /// No description provided for @smsAccountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used when WhatsApp cannot reach a patient. Optional.'**
+  String get smsAccountHelp;
+
+  /// No description provided for @razorpayAccountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment links for bills, paid into this clinic\'s bank account. From Razorpay: Account & Settings → API keys. Optional.'**
+  String get razorpayAccountHelp;
+
+  /// No description provided for @phoneNumberId.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number ID'**
+  String get phoneNumberId;
+
+  /// No description provided for @codeTemplateName.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time code template name'**
+  String get codeTemplateName;
+
+  /// No description provided for @accessToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token'**
+  String get accessToken;
+
+  /// No description provided for @appSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'App secret'**
+  String get appSecret;
+
+  /// No description provided for @smsAuthKey.
+  ///
+  /// In en, this message translates to:
+  /// **'MSG91 auth key'**
+  String get smsAuthKey;
+
+  /// No description provided for @smsCodeTemplateId.
+  ///
+  /// In en, this message translates to:
+  /// **'MSG91 template ID for one-time codes (optional)'**
+  String get smsCodeTemplateId;
+
+  /// No description provided for @razorpayKeyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Key ID'**
+  String get razorpayKeyId;
+
+  /// No description provided for @razorpayKeySecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Key secret'**
+  String get razorpayKeySecret;
+
+  /// No description provided for @razorpayWebhookSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook secret'**
+  String get razorpayWebhookSecret;
+
+  /// No description provided for @keySavedLeaveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Leave empty to keep it.'**
+  String get keySavedLeaveEmpty;
+
+  /// No description provided for @codeLanguagesApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages Meta has approved the code template in'**
+  String get codeLanguagesApproved;
+
+  /// No description provided for @codeLanguagesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick a language only after Meta approves it. Patients in any other language get the code in English.'**
+  String get codeLanguagesHelp;
+
+  /// No description provided for @webhookAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook address'**
+  String get webhookAddress;
+
+  /// No description provided for @webhookVerifyToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify token'**
+  String get webhookVerifyToken;
+
+  /// No description provided for @whatsappWebhookHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'In Meta, add this address and verify token under WhatsApp → Configuration, and subscribe to messages. Without it, delivery updates and replies such as STOP are not received.'**
+  String get whatsappWebhookHelp;
+
+  /// No description provided for @razorpayWebhookHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'In Razorpay, add a webhook with this address and the webhook secret above, for payment_link.paid, payment_link.expired and payment_link.cancelled. Without it, online payments are not recorded.'**
+  String get razorpayWebhookHelp;
+
+  /// No description provided for @copiedText.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} copied'**
+  String copiedText(Object what);
+
+  /// No description provided for @accountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} saved'**
+  String accountSaved(Object name);
+
+  /// No description provided for @accountRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String accountRemoved(Object name);
+
+  /// No description provided for @removeAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the {name} account?'**
+  String removeAccountTitle(Object name);
+
+  /// No description provided for @removeAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its keys are deleted. Nothing is sent or received through it until it is added again.'**
+  String get removeAccountBody;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

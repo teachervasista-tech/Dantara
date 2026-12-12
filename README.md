@@ -79,19 +79,14 @@ Without `key.properties` the release is signed with the debug key: it installs o
 
 ```sh
 supabase functions deploy payment-link payment-webhook whatsapp-send whatsapp-webhook patient-link
-supabase secrets set \
-  RAZORPAY_KEY_ID=... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=... \
-  WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... WHATSAPP_APP_SECRET=... WHATSAPP_VERIFY_TOKEN=... \
-  WHATSAPP_OTP_TEMPLATE=dantara_otp \
-  WHATSAPP_OTP_LANGUAGES=en,hi \
-  MSG91_AUTH_KEY=... MSG91_OTP_TEMPLATE_ID=... \
-  PATIENT_WEB_URL=https://patients.example.in
+supabase secrets set PATIENT_WEB_URL=https://patients.example.in SCHEDULE_SECRET=...
 ```
 
-- Razorpay dashboard → Webhooks: `https://YOUR-REF.supabase.co/functions/v1/payment-webhook`, events `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled`.
-- Meta app → WhatsApp → Configuration: callback `.../functions/v1/whatsapp-webhook` with `WHATSAPP_VERIFY_TOKEN`; subscribe to `messages`.
-- Templates: get each one in Settings → WhatsApp and SMS messages approved in WhatsApp Business Manager under the same name and wording, plus an Authentication template (`WHATSAPP_OTP_TEMPLATE`) for one-time codes.
-- SMS fallback (optional, MSG91): register the clinic as a sender on a DLT portal (Jio, Vodafone Idea, Airtel or BSNL) with a 6-letter header, then in MSG91 add each SMS wording from Settings → WhatsApp and SMS messages as a DLT template, writing `{{name}}` as `##name##`, and whitelist the patient page's domain. Paste each MSG91 template id into the same screen; a message without one is never sent by SMS. For one-time codes add a template with one variable `##otp##` and set `MSG91_OTP_TEMPLATE_ID`. Without `MSG91_AUTH_KEY` nothing is sent by SMS.
+- **Each clinic's own accounts:** an owner enters the WhatsApp, MSG91 and Razorpay keys in Settings → WhatsApp, SMS and payment accounts. They are kept in Supabase Vault and only the functions read them. The same screen shows the clinic's webhook addresses, `.../functions/v1/whatsapp-webhook/<clinic id>` and `.../functions/v1/payment-webhook/<clinic id>`, and the WhatsApp verify token.
+- Razorpay dashboard → Webhooks: the clinic's address, events `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled`.
+- Meta app → WhatsApp → Configuration: the clinic's address and verify token; subscribe to `messages`.
+- Templates: get each one in Settings → WhatsApp and SMS messages approved in WhatsApp Business Manager under the same name and wording, plus an Authentication template (named in the clinic's WhatsApp account, `dantara_otp` by default) for one-time codes.
+- SMS fallback (optional, MSG91): register the clinic as a sender on a DLT portal (Jio, Vodafone Idea, Airtel or BSNL) with a 6-letter header, then in MSG91 add each SMS wording from Settings → WhatsApp and SMS messages as a DLT template, writing `{{name}}` as `##name##`, and whitelist the patient page's domain. Paste each MSG91 template id into the same screen; a message without one is never sent by SMS. For one-time codes add a template with one variable `##otp##` and enter its id in the clinic's SMS account. Without an SMS account nothing is sent by SMS.
 - Schedules: enable `pg_cron` and `pg_net` before running migrations, and reminders (every 10 min) and recalls (09:00 IST) are scheduled by the migration. Sending runs every minute; make a random secret (`openssl rand -hex 32`), set it as the function secret `SCHEDULE_SECRET`, store it and the URL in Vault, then (older systems: see [switching keys](docs/setup.md#switching-to-the-new-supabase-keys)):
 
 ```sql
@@ -120,7 +115,7 @@ Telugu wording is a draft until a fluent reader at the clinic has checked [docs/
 | Treatment names and after-care | Settings → Procedure catalogue → Telugu for patients → "Checked" |
 | WhatsApp messages | Get the Telugu version approved in WhatsApp Business Manager under the same template name, then Settings → WhatsApp and SMS messages → తెలుగు |
 | SMS | Also register the Telugu wording on DLT and MSG91, and paste its template id there. Telugu fits about 70 characters a part instead of 160, so it costs more. |
-| One-time codes | Get the code template approved in Telugu, then set `WHATSAPP_OTP_LANGUAGES=en,hi,te`. WhatsApp refuses a language it has not approved, which would lock patients out. |
+| One-time codes | Get the code template approved in Telugu, then tick తెలుగు under the code languages in Settings → WhatsApp, SMS and payment accounts. WhatsApp refuses a language it has not approved, which would lock patients out. |
 | Consent | Add `te` to `ConsentTexts.approvedLanguages` (clinic app) and `approvedConsentLanguages` (`_shared/consent.ts`) together, and deploy both. Telugu consent has its own version (`v1-te`, `v2-te`). To change wording after that, add a new version. |
 
 **Staff app.** English or Telugu, chosen on the sign-in screen or in Settings → Language and remembered on each device. English is the default. A fluent reader should check [docs/telugu-staff-review.csv](docs/telugu-staff-review.csv). Medicine names, tooth numbers and names, typed notes, the audit log, CSV exports and printed documents stay in English.

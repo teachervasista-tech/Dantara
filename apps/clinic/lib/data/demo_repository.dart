@@ -1524,6 +1524,52 @@ class DemoRepository implements ClinicRepository {
 
   DateTime get _todayDate => DateTime(_now.year, _now.month, _now.day);
 
+  final _accounts = <AccountProvider, (ClinicAccount, Map<String, String>)>{};
+
+  @override
+  Future<List<ClinicAccount>> clinicAccounts() async {
+    if (role != 'owner' && role != 'manager') return const [];
+    return [for (final p in AccountProvider.values) if (_accounts[p] case (final a, _)) a];
+  }
+
+  @override
+  Future<void> saveClinicAccount(AccountProvider provider, {required Map<String, Object?> settings, required Map<String, String> keys}) async {
+    if (role != 'owner') throw StateError('Only an owner can change the clinic\'s accounts.');
+    final saved = _accounts[provider]?.$2 ?? const <String, String>{};
+    final merged = {
+      for (final k in provider.keyNames)
+        k: (keys[k]?.trim().isNotEmpty ?? false) ? keys[k]!.trim() : (saved[k] ?? ''),
+    };
+    if (merged.values.any((v) => v.isEmpty)) throw StateError('Enter every key the first time.');
+    final kept = Map<String, Object?>.of(settings)..removeWhere((_, v) => v == null || v == '');
+    if (provider == AccountProvider.whatsapp) {
+      kept['otp_languages'] = {'en', ...?(settings['otp_languages'] as List?)?.cast<String>()}.toList()..sort();
+      kept['otp_template'] ??= 'dantara_otp';
+      kept['verify_token'] = _accounts[provider]?.$1.text('verify_token') ?? 'demo0verify0token0000000000000000';
+    }
+    final changed = merged.entries.any((e) => saved[e.key] != e.value);
+    _accounts[provider] = (
+      ClinicAccount(
+        provider: provider,
+        settings: kept,
+        keysChangedAt: changed ? _now : _accounts[provider]!.$1.keysChangedAt,
+        updatedBy: 'd1',
+      ),
+      merged,
+    );
+    _log(AuditAction.update, 'clinic_accounts', provider.key, null);
+  }
+
+  @override
+  Future<void> removeClinicAccount(AccountProvider provider) async {
+    if (role != 'owner') throw StateError('Only an owner can change the clinic\'s accounts.');
+    if (_accounts.remove(provider) != null) _log(AuditAction.delete, 'clinic_accounts', provider.key, null);
+  }
+
+  @override
+  String? webhookAddress(AccountProvider provider) =>
+      provider.webhookAddress(supabaseUrl: 'https://your-project.supabase.co', orgId: 'your-clinic-id');
+
   @override
   Future<List<PatientRequest>> patientRequests({String? patientId}) async {
     if (role != 'owner' && role != 'manager') throw StateError('Only owners and managers can see patients\' requests');

@@ -229,7 +229,7 @@ void main() {
         '/billing/cash-up',
         '/reports',
         '/settings',
-        for (final s in ['clinic', 'procedures', 'billing', 'messages', 'audit', 'staff', 'chairs']) '/settings/$s',
+        for (final s in ['clinic', 'procedures', 'billing', 'messages', 'audit', 'staff', 'chairs', 'accounts', 'requests']) '/settings/$s',
       ]) {
         router.go(path);
         await tester.pumpAndSettle();

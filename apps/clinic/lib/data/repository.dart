@@ -270,6 +270,21 @@ abstract interface class ClinicRepository {
   /// Saves GSTIN, state and invoice prefix for the branch (owner/manager).
   Future<ClinicProfile> saveBillingSettings({String? gstin, required String stateCode, required String invoicePrefix});
 
+  // The clinic's own WhatsApp, SMS and Razorpay accounts
+
+  /// Which accounts are set up, with their settings; never the keys (owners and managers).
+  Future<List<ClinicAccount>> clinicAccounts();
+
+  /// Owners only. A key left empty keeps the saved one; the first save needs them all.
+  /// Throws [StateError] with the database's reason when something is wrong.
+  Future<void> saveClinicAccount(AccountProvider provider, {required Map<String, Object?> settings, required Map<String, String> keys});
+
+  /// Owners only. Deletes the keys as well.
+  Future<void> removeClinicAccount(AccountProvider provider);
+
+  /// The address the service sends its updates to, or null if it sends none.
+  String? webhookAddress(AccountProvider provider);
+
   // Payments
 
   /// Payments for a patient, or everything received at the branch on [day].

@@ -8,11 +8,12 @@
 //   | decide_plan {version, selection, accepted, signed_name, consent_version?}
 //   | pay {invoice?}
 // Every successful action answers with the page (PatientLinkView JSON) or {url} for pay.
+import { findAccount, NoAccountError } from "../_shared/accounts.ts";
 import { linkForInvoice, outstanding, type InvoiceRow } from "../_shared/billing.ts";
 import { consentSha256, shownConsentVersion } from "../_shared/consent.ts";
 import { randomOtp, randomToken, sha256Hex } from "../_shared/crypto.ts";
 import { serviceClient, must } from "../_shared/db.ts";
-import { dbErrorMessage, env, fail, json, optionalEnv, preflight, statusForDbError } from "../_shared/http.ts";
+import { dbErrorMessage, fail, json, preflight, statusForDbError } from "../_shared/http.ts";
 import { buildLinkView, needsOtp, type BranchRow, type DocumentRows, type LinkRows, type Purpose } from "../_shared/link_view.ts";
 import { looksLikeToken } from "../_shared/links.ts";
 import { otpMessage, sendWhatsApp } from "../_shared/meta.ts";
@@ -57,16 +58,24 @@ Deno.serve(async (req) => {
         if (error) throw error;
         const started = data as CodeStart;
         if (started !== "ok") return fail(codeStartMessages[started], 429);
-        // The patient asked for the code, so it may go by SMS when WhatsApp cannot take it.
-        const smsTemplate = optionalEnv("MSG91_OTP_TEMPLATE_ID");
-        try {
-          await sendWhatsApp(otpMessage(toWhatsAppNumber(p.phone), code, p.preferred_language));
-          return json({ sent: true, channel: "whatsapp" });
-        } catch (e) {
-          if (!smsTemplate) throw e;
-          console.warn("patient-link otp: WhatsApp failed, sending SMS", (e as Error).message);
+        // From the clinic's own accounts. The patient asked for the code, so it
+        // may go by SMS when WhatsApp cannot take it.
+        const [whatsapp, sms] = await Promise.all([findAccount(db, t.org_id, "whatsapp"), findAccount(db, t.org_id, "sms")]);
+        const smsReady = sms?.otpTemplateId ? sms : null;
+        if (!whatsapp && !smsReady) throw new NoAccountError("whatsapp");
+        if (whatsapp) {
+          try {
+            await sendWhatsApp(whatsapp, otpMessage(toWhatsAppNumber(p.phone), code, p.preferred_language, whatsapp));
+            return json({ sent: true, channel: "whatsapp" });
+          } catch (e) {
+            if (!smsReady) throw e;
+            console.warn("patient-link otp: WhatsApp failed, sending SMS", (e as Error).message);
+          }
         }
-        await sendSms(smsRequest({ templateId: smsTemplate, to: p.phone, body: "{{otp}}", vars: { otp: code } }), env("MSG91_AUTH_KEY"));
+        await sendSms(
+          smsRequest({ templateId: smsReady!.otpTemplateId!, to: p.phone, body: "{{otp}}", vars: { otp: code } }),
+          smsReady!.authKey,
+        );
         return json({ sent: true, channel: "sms" });
       }
 
@@ -118,8 +127,13 @@ Deno.serve(async (req) => {
         const invoices = await openInvoices(db, t.patient_id);
         const target = invoices.find((i) => (body.invoice ? i.number === body.invoice : i.outstanding_paise > 0));
         if (!target || target.outstanding_paise < 100) return fail("Nothing is due", 409);
-        const link = await linkForInvoice(db, target, target.outstanding_paise, now);
-        return json({ url: link.url, amount_paise: link.amountPaise });
+        try {
+          const link = await linkForInvoice(db, target, target.outstanding_paise, now);
+          return json({ url: link.url, amount_paise: link.amountPaise });
+        } catch (e) {
+          if (e instanceof NoAccountError) return fail("Online payment is not available. Please pay at the clinic.", 409);
+          throw e;
+        }
       }
 
       default:

@@ -102,6 +102,15 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/messages'),
           ),
+          if (me?.role == 'owner' || me?.role == 'manager')
+            ListTile(
+              key: const Key('open-accounts'),
+              leading: const Icon(Icons.key_outlined),
+              title: Text(tr.accountsTitle),
+              subtitle: Text(tr.accountsTileHelp),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/settings/accounts'),
+            ),
           ListTile(
             leading: const Icon(Icons.receipt_outlined),
             title: Text(tr.invoiceSeriesAndGstin),

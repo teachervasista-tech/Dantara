@@ -250,6 +250,8 @@ void main() {
     const tooMany = 'Too many codes or tries today. Please try again tomorrow, or call the clinic.'; // as in otp.ts
     expect(const S(Lang.te).error(tooMany), contains('రేపు'));
     expect(const S(Lang.hi).error(tooMany), contains('कल'));
+    // The clinic has not added its Razorpay account.
+    expect(const S(Lang.te).error('Online payment is not available. Please pay at the clinic.'), contains('క్లినిక్‌లో'));
     const again = 'Please enter a new code to continue.'; // as in patient-link/index.ts
     expect(const S(Lang.te).error(again), contains('కోడ్'));
     expect(const S(Lang.hi).error(again), contains('कोड'));

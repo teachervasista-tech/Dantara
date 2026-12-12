@@ -12,6 +12,7 @@ import 'features/plans/present_plan_screen.dart';
 import 'features/reports/reports_screen.dart';
 import 'features/schedule/schedule_screen.dart';
 import 'features/patients/patient_requests.dart';
+import 'features/settings/accounts_screen.dart';
 import 'features/settings/audit_log_screen.dart';
 import 'features/settings/billing_settings_screen.dart';
 import 'features/settings/chairs_hours_screen.dart';
@@ -107,6 +108,7 @@ GoRouter buildRouter() => GoRouter(
                 GoRoute(path: 'messages', builder: (_, _) => const MessageTemplatesScreen()),
                 GoRoute(path: 'audit', builder: (_, _) => const AuditLogScreen()),
                 GoRoute(path: 'requests', builder: (_, _) => const PatientRequestsScreen()),
+                GoRoute(path: 'accounts', builder: (_, _) => const AccountsScreen()),
                 GoRoute(path: 'staff', builder: (_, _) => const StaffScreen()),
                 GoRoute(path: 'chairs', builder: (_, _) => const ChairsHoursScreen()),
               ],

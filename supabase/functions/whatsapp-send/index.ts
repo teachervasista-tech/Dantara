@@ -3,6 +3,7 @@
 // consent, create the patient link if the template carries one, fill in the
 // template, send. A WhatsApp message that fails for good is queued again as an
 // SMS by the database (see the sms_fallback migration).
+import { accountCache } from "../_shared/accounts.ts";
 import { serviceClient, must } from "../_shared/db.ts";
 import { env, fail, json } from "../_shared/http.ts";
 import { isServerCall } from "../_shared/keys.ts";
@@ -17,6 +18,7 @@ const BATCH = 50;
 const MAX_ATTEMPTS = 3;
 
 type Db = ReturnType<typeof serviceClient>;
+type Accounts = ReturnType<typeof accountCache>;
 
 Deno.serve(async (req) => {
   if (!isServerCall(req.headers)) return fail("Not allowed", 403);
@@ -26,6 +28,8 @@ Deno.serve(async (req) => {
     .order("send_after").limit(BATCH);
   if (error) return fail(error.message, 500);
 
+  // Each message goes out from its own clinic's account.
+  const accounts = accountCache(db);
   const results: Record<string, number> = { sent: 0, failed: 0, skipped: 0, retry: 0 };
   for (const msg of queue ?? []) {
     // Claim the row so two runs never send it twice.
@@ -34,7 +38,7 @@ Deno.serve(async (req) => {
       .eq("id", msg.id).eq("status", "queued").eq("attempts", msg.attempts).select("id").maybeSingle();
     if (!claimed) continue;
     try {
-      results[await sendOne(db, msg)]++;
+      results[await sendOne(db, accounts, msg)]++;
     } catch (e) {
       const attempts = msg.attempts + 1;
       const final = attempts >= MAX_ATTEMPTS || isPermanentFailure(e);
@@ -50,7 +54,7 @@ Deno.serve(async (req) => {
   return json(results);
 });
 
-async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
+async function sendOne(db: Db, accounts: Accounts, msg: any): Promise<"sent" | "skipped"> {
   const patient = must(await db.from("patients")
     .select("id, org_id, full_name, phone, preferred_language, home_branch_id").eq("id", msg.patient_id).single(), "Patient");
 
@@ -133,10 +137,11 @@ async function sendOne(db: Db, msg: any): Promise<"sent" | "skipped"> {
   if (sms) {
     if (!template.sms_template_id || !template.sms_body) throw new Error(`The ${msg.template_key} message has no SMS template`);
     wording = template.sms_body;
-    sent = await sendSms(smsRequest({ templateId: template.sms_template_id, to: msg.to_phone, body: wording, vars }), env("MSG91_AUTH_KEY"));
+    const account = await accounts(msg.org_id, "sms");
+    sent = await sendSms(smsRequest({ templateId: template.sms_template_id, to: msg.to_phone, body: wording, vars }), account.authKey);
   } else {
     wording = template.body_preview;
-    sent = await sendWhatsApp(templateMessage({
+    sent = await sendWhatsApp(await accounts(msg.org_id, "whatsapp"), templateMessage({
       to: msg.to_phone, templateName: template.wa_template_name, language: template.language, body: wording, vars,
     }));
   }

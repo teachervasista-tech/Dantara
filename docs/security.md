@@ -79,6 +79,7 @@ These are the database's rules, not only the app's menus.
 | Clinic address and phone, prices, chairs, hours, templates | Edit | Edit | Read | Read | Read | Read |
 | Clinic name | Edit | Read | Read | Read | Read | Read |
 | Require or reset two-step sign-in | Yes | – | – | – | – | – |
+| WhatsApp, SMS and Razorpay accounts | Edit | See which are set up | – | – | – | – |
 | Record a patient's request | Yes | Yes | Yes | Yes | Yes | Yes |
 | See and close patients' requests | Yes | Yes | – | – | – | – |
 | Export a patient's data | Yes | – | – | – | – | – |
@@ -110,7 +111,7 @@ The [pgTAP tests](../supabase/tests/database) cover these rules and run on every
 | Bills, payments, refunds | Financial | Database. **Card and UPI details stay with Razorpay** and never reach Dantara. |
 | Message history | Personal | Database, with links hidden in the text |
 | Audit log | Contains copies of the above | Database, owners only |
-| Secrets for outside services | Critical | Supabase function secrets and Vault only |
+| Secrets for outside services | Critical | Supabase function secrets, and Vault for each clinic's WhatsApp, SMS and Razorpay keys |
 
 ## Encryption
 
@@ -160,12 +161,14 @@ Appointment and payment links do not need a code. Anyone holding one can see the
 | Service | Receives | How its calls are checked |
 |---|---|---|
 | Supabase | Everything stored | – |
-| Meta (WhatsApp) | Phone number and message text. This can include name, clinic, time, treatment and amount. | Signed with the app secret |
+| Meta (WhatsApp) | Phone number and message text. This can include name, clinic, time, treatment and amount. | Signed with the clinic's app secret, at an address that names the clinic |
 | MSG91 (SMS) | The same, for SMS | Receives only; does not call Dantara |
-| Razorpay | Patient name, phone, invoice number and amount | Signed with the webhook secret |
+| Razorpay | Patient name, phone, invoice number and amount | Signed with the clinic's webhook secret, at an address that names the clinic |
 | Web hosting | App files and visitor IP addresses. No patient records. | – |
 
 Each one processes patient data for the clinic, except usually the web host. Sign a data processing agreement with each, and name them in the privacy notice.
+
+**Each clinic uses its own accounts.** Messages go out from the clinic's own WhatsApp number and SMS sender, and online payments go into its own Razorpay account. An update from Meta or Razorpay arrives at an address that names one clinic and must be signed with that clinic's key. It can then only change that clinic's messages, payments and opt-outs, and only for its own WhatsApp number. A clinic that has not added an account sends nothing through that service.
 
 ## Web app protection
 
@@ -228,7 +231,7 @@ Entries are written by the app, so someone who reads a file through the API dire
 | Supabase publishable key | In the apps. It is public by design and gives no access without a sign-in. |
 | Supabase secret key | Functions receive it automatically. It opens everything. **Never in an app, a website or Git.** |
 | Schedule secret | Edge Function secrets and Supabase Vault. It can only start the sending of queued messages. |
-| WhatsApp, Razorpay and MSG91 keys | Edge Function secrets |
+| WhatsApp, Razorpay and MSG91 keys | Each clinic's own, in Supabase Vault, encrypted. Only an owner enters or changes them, in the app. Nobody can read them back through the app or the API, not even an owner; only the server functions can. The audit log records each change, without the keys. |
 | Android signing key | Offline, with a backup. It is ignored by Git. |
 
 Change a secret at once if it may have leaked, and whenever someone who knew it leaves. [How to rotate them](setup.md#rotating-secrets).

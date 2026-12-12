@@ -2768,4 +2768,116 @@ class L10nEn extends L10n {
 
   @override
   String get exportFailed => 'The export could not be made. Check the connection and try again.';
+
+  @override
+  String get accountsTitle => 'WhatsApp, SMS and payment accounts';
+
+  @override
+  String get accountsTileHelp => 'This clinic\'s own WhatsApp number, SMS sender and Razorpay account';
+
+  @override
+  String get accountsIntro => 'Messages go out from this clinic\'s own WhatsApp number, and online payments go into its own Razorpay account. Keys are stored encrypted and nobody can read them back, not even an owner. To change a key, type the new one.';
+
+  @override
+  String get accountsOnlyOwner => 'Only an owner can change these.';
+
+  @override
+  String get whatsappAccount => 'WhatsApp';
+
+  @override
+  String get smsAccount => 'SMS (MSG91)';
+
+  @override
+  String get razorpayAccount => 'Razorpay online payments';
+
+  @override
+  String get accountSetUp => 'Set up';
+
+  @override
+  String get accountNotSetUp => 'Not set up';
+
+  @override
+  String accountKeysChanged(Object date) {
+    return 'Keys last changed $date';
+  }
+
+  @override
+  String get whatsappAccountHelp => 'Reminders, links to patients\' pages and one-time codes. From Meta: WhatsApp → API Setup for the phone number ID and token, and App settings → Basic for the app secret.';
+
+  @override
+  String get smsAccountHelp => 'Used when WhatsApp cannot reach a patient. Optional.';
+
+  @override
+  String get razorpayAccountHelp => 'Payment links for bills, paid into this clinic\'s bank account. From Razorpay: Account & Settings → API keys. Optional.';
+
+  @override
+  String get phoneNumberId => 'Phone number ID';
+
+  @override
+  String get codeTemplateName => 'One-time code template name';
+
+  @override
+  String get accessToken => 'Access token';
+
+  @override
+  String get appSecret => 'App secret';
+
+  @override
+  String get smsAuthKey => 'MSG91 auth key';
+
+  @override
+  String get smsCodeTemplateId => 'MSG91 template ID for one-time codes (optional)';
+
+  @override
+  String get razorpayKeyId => 'Key ID';
+
+  @override
+  String get razorpayKeySecret => 'Key secret';
+
+  @override
+  String get razorpayWebhookSecret => 'Webhook secret';
+
+  @override
+  String get keySavedLeaveEmpty => 'Saved. Leave empty to keep it.';
+
+  @override
+  String get codeLanguagesApproved => 'Languages Meta has approved the code template in';
+
+  @override
+  String get codeLanguagesHelp => 'Tick a language only after Meta approves it. Patients in any other language get the code in English.';
+
+  @override
+  String get webhookAddress => 'Webhook address';
+
+  @override
+  String get webhookVerifyToken => 'Verify token';
+
+  @override
+  String get whatsappWebhookHelp => 'In Meta, add this address and verify token under WhatsApp → Configuration, and subscribe to messages. Without it, delivery updates and replies such as STOP are not received.';
+
+  @override
+  String get razorpayWebhookHelp => 'In Razorpay, add a webhook with this address and the webhook secret above, for payment_link.paid, payment_link.expired and payment_link.cancelled. Without it, online payments are not recorded.';
+
+  @override
+  String copiedText(Object what) {
+    return '$what copied';
+  }
+
+  @override
+  String accountSaved(Object name) {
+    return '$name saved';
+  }
+
+  @override
+  String accountRemoved(Object name) {
+    return '$name removed';
+  }
+
+  @override
+  String removeAccountTitle(Object name) {
+    return 'Remove the $name account?';
+  }
+
+  @override
+  String get removeAccountBody => 'Its keys are deleted. Nothing is sent or received through it until it is added again.';
 }

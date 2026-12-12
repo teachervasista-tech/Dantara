@@ -1,23 +1,29 @@
-// Razorpay webhook (payment_link.paid / .expired / .cancelled). Configure it in
-// the Razorpay dashboard with RAZORPAY_WEBHOOK_SECRET. No JWT: the signature
-// is the authentication.
+// Razorpay webhook (payment_link.paid / .expired / .cancelled). Each clinic adds
+// it in its own Razorpay dashboard at .../payment-webhook/<clinic id>, with the
+// webhook secret it also saves in Settings → Accounts. No JWT: the signature is
+// the authentication.
+import { clinicFromUrl, findAccount } from "../_shared/accounts.ts";
 import { serviceClient } from "../_shared/db.ts";
-import { env, fail, json } from "../_shared/http.ts";
+import { fail, json } from "../_shared/http.ts";
 import { formatInr } from "../_shared/format.ts";
 import { parseWebhook, verifyWebhookSignature } from "../_shared/razorpay.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return fail("POST only", 405);
+  const clinic = clinicFromUrl(req.url);
+  if (!clinic) return fail("Use the webhook address shown in Settings → Accounts", 404);
+  const db = serviceClient();
+  const razorpay = await findAccount(db, clinic, "razorpay");
   const raw = await req.text();
-  if (!(await verifyWebhookSignature(raw, req.headers.get("x-razorpay-signature"), env("RAZORPAY_WEBHOOK_SECRET")))) {
+  if (!razorpay || !(await verifyWebhookSignature(raw, req.headers.get("x-razorpay-signature"), razorpay.webhookSecret))) {
     return fail("Bad signature", 401);
   }
   const event = parseWebhook(JSON.parse(raw));
   if (event.kind === "ignored") return json({ ok: true, ignored: event.event });
 
-  const db = serviceClient();
+  // Only this clinic's payments: its key signed the event.
   const { data: payment } = await db.from("payments")
-    .select("id, patient_id, status, amount_paise").eq("gateway_ref", event.paymentLinkId).maybeSingle();
+    .select("id, patient_id, status, amount_paise").eq("org_id", clinic).eq("gateway_ref", event.paymentLinkId).maybeSingle();
   if (!payment) return json({ ok: true, unknown_link: event.paymentLinkId }); // not ours; don't make Razorpay retry
   if (payment.status !== "pending") return json({ ok: true, already: payment.status }); // retries are normal
 

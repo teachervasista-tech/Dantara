@@ -136,55 +136,43 @@ In **Email templates → Reset password**, put `{{ .Token }}` in the message. Th
 
 ## 5. Set up the outside services
 
-Keep every key from this step in a password manager until step 6.
+Keep every key from this step in a password manager. The clinic's owner enters them in the app in step 11. Each clinic has its own accounts: a second clinic never uses the first one's number or Razorpay account.
 
 ### WhatsApp (Meta)
 
 1. In Meta Business, verify the business, create an app with **WhatsApp**, and add the clinic's phone number.
 2. Create a **system user** with a permanent access token for WhatsApp messaging. The temporary token on the first screen expires within a day.
-3. Note the **phone number ID** and the **app secret**.
-4. Make up a long random **verify token**. You will enter the same value in Meta and in step 6.
-5. Submit the message templates for approval, each with the same name and wording as in the app under **Settings → WhatsApp and SMS messages**. The app writes `{{name}}`; WhatsApp numbers them `{{1}}`, `{{2}}` in order of first appearance.
-6. Submit one **Authentication** template named `dantara_otp`, with a copy-code button, for one-time codes.
+3. Note the **phone number ID** and the **app secret**. Dantara makes the webhook's verify token for you in step 11.
+4. Submit the message templates for approval, each with the same name and wording as in the app under **Settings → WhatsApp and SMS messages**. The app writes `{{name}}`; WhatsApp numbers them `{{1}}`, `{{2}}` in order of first appearance.
+5. Submit one **Authentication** template named `dantara_otp`, with a copy-code button, for one-time codes. Another name works too; enter it in step 11.
 
 Template names and wording can be changed per clinic. To see them before the clinic exists, read [the default messages](../supabase/migrations/20261208000003_org_defaults.sql).
 
 ### Razorpay (optional)
 
 1. Complete the account checks and create **live** API keys. Use test keys on a test system.
-2. Make up a long random **webhook secret**.
+2. Make up a long random **webhook secret**. You will enter it at Razorpay and in the app in step 11.
 
 ### SMS through MSG91 (optional)
 
 1. Register the clinic on a DLT portal with a 6-letter sender name, and register each message there.
 2. Add the same messages in MSG91, writing `{{name}}` as `##name##`, and whitelist the patient website's address.
-3. For one-time codes, add a template with the single variable `##otp##`.
+3. For one-time codes, add a template with the single variable `##otp##`, and note its template ID and your **auth key**.
 4. Later, paste each MSG91 template ID into **Settings → WhatsApp and SMS messages**. A message without an ID is never sent by SMS.
 
 ## 6. Deploy the functions
 
-Set the secrets, leaving out services you do not use:
+Set the two secrets:
 
 ```sh
 supabase secrets set \
   PATIENT_WEB_URL=https://patients.example.in \
-  SCHEDULE_SECRET=... \
-  WHATSAPP_TOKEN=... \
-  WHATSAPP_PHONE_NUMBER_ID=... \
-  WHATSAPP_APP_SECRET=... \
-  WHATSAPP_VERIFY_TOKEN=... \
-  WHATSAPP_OTP_TEMPLATE=dantara_otp \
-  WHATSAPP_OTP_LANGUAGES=en \
-  RAZORPAY_KEY_ID=... \
-  RAZORPAY_KEY_SECRET=... \
-  RAZORPAY_WEBHOOK_SECRET=... \
-  MSG91_AUTH_KEY=... \
-  MSG91_OTP_TEMPLATE_ID=...
+  SCHEDULE_SECRET=...
 ```
 
 `SCHEDULE_SECRET` is a password you make up for step 8. It needs at least 32 characters. Create one with `openssl rand -hex 32` and keep it in your password manager.
 
-> In `WHATSAPP_OTP_LANGUAGES`, list only languages in which Meta has **approved** the code template (`en`, `hi`, `te`). WhatsApp refuses any other, and those patients could not open their page.
+The WhatsApp, SMS and Razorpay keys are **not** set here. Each clinic's owner enters them in the app (step 11), and they are kept encrypted in Supabase Vault, which every Supabase project has.
 
 Commands with secrets stay in your shell history. To avoid that, put them in a file outside the project and use `supabase secrets set --env-file PATH`.
 
@@ -194,12 +182,7 @@ supabase functions deploy payment-link payment-webhook whatsapp-send whatsapp-we
 
 `supabase/config.toml` already says which functions check their callers themselves. Do not change those settings.
 
-Then connect the two services that call back:
-
-| Where | Address | Also set |
-|---|---|---|
-| Meta app → WhatsApp → Configuration | `https://YOUR-REF.supabase.co/functions/v1/whatsapp-webhook` | Your verify token; subscribe to `messages` |
-| Razorpay → Webhooks | `https://YOUR-REF.supabase.co/functions/v1/payment-webhook` | Your webhook secret; events `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled` |
+Meta and Razorpay are connected in step 11: each clinic has its own webhook address, which ends with the clinic's ID.
 
 ## 7. Publish the websites
 
@@ -299,6 +282,7 @@ In the app, under **Settings**:
 | Invoice series and GSTIN | Correct the state, add the GSTIN if registered, check the first invoice number |
 | Chairs and opening hours | Add chairs, sessions, slot length and closed days |
 | Procedure catalogue | Set **your own prices**; the built-in ones are examples. Have a CA confirm the GST setting of every item. |
+| WhatsApp, SMS and payment accounts | Enter the keys from step 5. Then copy the **webhook address** shown under WhatsApp, with the **verify token**, into Meta → WhatsApp → Configuration, and subscribe to `messages`. Copy the address shown under Razorpay into Razorpay → Webhooks, with your webhook secret and the events `payment_link.paid`, `payment_link.expired` and `payment_link.cancelled`. Tick a language for codes only once Meta has approved the code template in it. Only an owner can do this. |
 | WhatsApp and SMS messages | Switch off any message not yet approved. Add MSG91 template IDs if you use SMS. |
 | Two-step sign-in | Set it up for yourself with **two phones**, then switch on **Require it for all staff**. [How it works](security.md#two-step-sign-in) |
 | Staff and roles | Invite each person with their own email. Add dentists' registration numbers, which print on prescriptions. Only an owner can invite owners, dentists and assistants. |
@@ -405,10 +389,10 @@ For a system that still uses the older `anon` and `service_role` keys. Supabase 
 
 | Secret | Steps |
 |---|---|
-| WhatsApp token, MSG91 key | Create the new one, `supabase secrets set`, test, delete the old one |
-| WhatsApp app secret | Reset it at Meta and set it at once. Incoming updates fail in between. |
-| Razorpay key | Generate a new one at Razorpay, set both values, test a link |
-| Razorpay webhook secret | Change it at Razorpay and in the secrets together |
+| WhatsApp token, MSG91 key | Create the new one, enter it in **Settings → WhatsApp, SMS and payment accounts**, test, delete the old one |
+| WhatsApp app secret | Reset it at Meta and enter it in the app at once. Incoming updates fail in between. |
+| Razorpay key | Generate a new one at Razorpay, enter the key ID and key secret together, test a link |
+| Razorpay webhook secret | Change it at Razorpay and in the app together |
 | Secret key | Create a new one in Supabase. Check one patient link and one payment link, then delete the old key. |
 | Schedule secret | Set the new `SCHEDULE_SECRET`. Put the same value in Vault: find the ID with `select id, name from vault.secrets;`, then `select vault.update_secret('ID', 'NEW-SECRET');`. Messages wait in between. Check step 8's status query. |
 | Staff password | "Forgot password?" in the app |
@@ -439,8 +423,10 @@ The owner signs in with the password and sets up two-step sign-in again at once.
 | Messages are "skipped" | No consent, or the patient replied STOP | This is correct. Ask the patient. |
 | Messages "failed" | Template not approved, or its wording differs | Compare the name, wording and language at Meta |
 | Patient link shows "not found" | The host does not serve `index.html` for every path | Step 7 |
-| Patient receives no code | Code template not approved in that language | Correct `WHATSAPP_OTP_LANGUAGES` |
-| Paid online but still shown as due | Webhook failing | Check Razorpay's webhook log. 401: wrong secret. 500: run `supabase db push`, then resend the event. |
+| Patient receives no code | No WhatsApp account, or the code template is not approved in that language | **Settings → WhatsApp, SMS and payment accounts**: check the account and untick that language |
+| Messages "failed" with "has not added its whatsapp account" | The clinic has not entered its WhatsApp keys | Step 11 |
+| "This clinic has not added its Razorpay account" | No Razorpay keys entered | Step 11 |
+| Paid online but still shown as due | Webhook failing | Check Razorpay's webhook log. 404: the address lacks the clinic's ID; copy it again from the app. 401: the webhook secret differs from the one in the app. 500: run `supabase db push`, then resend the event. |
 | A blank page after publishing | The host blocks needed files or changes the headers | Compare with `_headers` |
 | Windows build fails on `atlstr.h` | C++ ATL is missing | Add it in the Visual Studio Installer |
 
@@ -461,17 +447,21 @@ Logs: Supabase dashboard → **Edge Functions → Logs**, **Database → Logs** 
 |---|---|---|
 | `PATIENT_WEB_URL` | Every message with a link | Those messages fail |
 | `SCHEDULE_SECRET` | Sending queued messages (step 8) | Messages stay "queued" |
-| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Sending WhatsApp messages | Sending fails |
-| `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Delivery status, STOP, replies | Updates are refused, **including STOP** |
-| `WHATSAPP_OTP_TEMPLATE` | One-time codes | Uses `dantara_otp` |
-| `WHATSAPP_OTP_LANGUAGES` | One-time codes | Uses `en,hi` |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Payment links | Links cannot be created |
-| `RAZORPAY_WEBHOOK_SECRET` | Recording online payments | Payments are not recorded |
-| `MSG91_AUTH_KEY` | SMS | No SMS |
-| `MSG91_OTP_TEMPLATE_ID` | Codes by SMS | Codes go by WhatsApp only |
+
+**Each clinic's accounts** (in the app: **Settings → WhatsApp, SMS and payment accounts**, owners only)
+
+| Account | Needed for | If missing |
+|---|---|---|
+| WhatsApp: phone number ID, access token, app secret | Messages, codes, delivery status, STOP and replies | WhatsApp messages fail and go by SMS if it is set up; updates are refused, **including STOP** |
+| WhatsApp: code template name and approved languages | One-time codes | Uses `dantara_otp`, in English |
+| SMS: MSG91 auth key | SMS | No SMS |
+| SMS: template ID for codes | Codes by SMS | Codes go by WhatsApp only |
+| Razorpay: key ID, key secret, webhook secret | Payment links, recording payments | Links cannot be made; patients are asked to pay at the clinic |
+
+The old function secrets `WHATSAPP_…`, `RAZORPAY_…` and `MSG91_…` are no longer read. Delete them with `supabase secrets unset` once each clinic has entered its accounts.
 
 Supabase supplies `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS` to the functions, and the older `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` while they exist. Do not set them.
 
-**Vault entries:** `project_url`, `schedule_secret` (older systems: `service_role_key`)
+**Vault entries:** `project_url`, `schedule_secret` (older systems: `service_role_key`), and one `clinic_account_…` per clinic and account, written by the app. Do not edit those by hand.
 
 **Supabase references:** [table access change](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) · [API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys) · [email sending](https://supabase.com/docs/guides/auth/auth-smtp) · [backups](https://supabase.com/docs/guides/platform/backups) · [scheduling](https://supabase.com/docs/guides/functions/schedule-functions)

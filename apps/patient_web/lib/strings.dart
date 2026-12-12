@@ -203,6 +203,8 @@ class S {
         'the patient must sign to accept the plan' => _t('To approve, type your full name.',
             'मंज़ूरी के लिए अपना पूरा नाम लिखें।', 'ఆమోదించడానికి మీ పూర్తి పేరు టైప్ చేయండి.'),
         'nothing is due' => _t('Nothing is due.', 'कुछ भी बकाया नहीं है।', 'చెల్లించాల్సింది ఏమీ లేదు.'),
+        'online payment is not available. please pay at the clinic' => _t('Online payment is not available. Please pay at the clinic.',
+            'ऑनलाइन भुगतान उपलब्ध नहीं है। कृपया क्लिनिक पर भुगतान करें।', 'ఆన్‌లైన్ పేమెంట్ అందుబాటులో లేదు. దయచేసి క్లినిక్‌లో చెల్లించండి.'),
         _ => message,
       };
 

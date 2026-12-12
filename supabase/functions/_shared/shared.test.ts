@@ -17,7 +17,8 @@ import { otpHash } from "./otp.ts";
 import { approvedConsentLanguages, consentSha256, consentText, consentTranslations, shownConsentVersion } from "./consent.ts";
 import { addressLine, buildLinkView, needsOtp, type BranchRow } from "./link_view.ts";
 import { checkedTranslation, linkPurposeFor, messageVars } from "./message_vars.ts";
-import { otpLanguage } from "./meta.ts";
+import { otpLanguage, otpMessage } from "./meta.ts";
+import { clinicFromUrl, NoAccountError, razorpayAccount, smsAccount, whatsAppAccount } from "./accounts.ts";
 import { linkExpiry, linkUrl, looksLikeToken, newLinkToken } from "./links.ts";
 import { dbErrorMessage, statusForDbError } from "./http.ts";
 import { isServerCall, publishableKey, secretKey } from "./keys.ts";
@@ -127,6 +128,7 @@ test("WhatsApp webhooks: signature, statuses, replies", async () => {
     entry: [{
       changes: [{
         value: {
+          metadata: { phone_number_id: "1111" },
           statuses: [{ id: "wamid.1", status: "delivered" }, { id: "wamid.2", status: "failed", errors: [{ title: "Re-engagement" }] }],
           messages: [{ from: "919876543210", text: { body: " STOP " } }, { from: "919876543210", button: { text: "1" } }],
         },
@@ -147,6 +149,44 @@ test("WhatsApp webhooks: signature, statuses, replies", async () => {
   assert.ok(!isStop("stop please"));
   assert.equal(statusFor("read"), "read");
   assert.equal(statusFor("deleted"), null);
+
+  // One Meta app may serve several clinics: only this clinic's number counts.
+  assert.equal(parseInbound(JSON.parse(raw), "1111").messages.length, 2);
+  assert.deepEqual(parseInbound(JSON.parse(raw), "2222"), { statuses: [], messages: [] });
+});
+
+test("each clinic's own accounts", () => {
+  const wa = whatsAppAccount({
+    settings: { phone_number_id: "1111", verify_token: "v", otp_languages: ["en", "te"] },
+    keys: { token: "EAA", app_secret: "s" },
+  });
+  assert.deepEqual(wa, {
+    phoneNumberId: "1111", token: "EAA", appSecret: "s", verifyToken: "v", otpTemplate: "dantara_otp", otpLanguages: ["en", "te"],
+  });
+  assert.equal(whatsAppAccount({ settings: { phone_number_id: "1111" }, keys: { token: "EAA" } }), null, "no app secret");
+  assert.equal(whatsAppAccount(null), null);
+  assert.deepEqual(smsAccount({ settings: {}, keys: { auth_key: "k" } }), { authKey: "k" });
+  assert.deepEqual(smsAccount({ settings: { otp_template_id: "t1" }, keys: { auth_key: "k" } }), { authKey: "k", otpTemplateId: "t1" });
+  assert.equal(smsAccount({ settings: { otp_template_id: "t1" }, keys: {} }), null);
+  assert.deepEqual(
+    razorpayAccount({ settings: { key_id: "rzp_test_1" }, keys: { key_secret: "a", webhook_secret: "b" } }),
+    { keyId: "rzp_test_1", keySecret: "a", webhookSecret: "b" },
+  );
+  assert.equal(razorpayAccount({ settings: { key_id: "rzp_test_1" }, keys: { key_secret: "a" } }), null, "no webhook secret");
+
+  const code = otpMessage("919876543210", "123456", "te", wa!) as any;
+  assert.equal(code.template.name, "dantara_otp");
+  assert.equal(code.template.language.code, "te");
+  assert.equal((otpMessage("919876543210", "123456", "hi", wa!) as any).template.language.code, "en", "Hindi not approved here");
+
+  const id = "0b9c2a52-6f0e-4d8e-9a43-3c1d7e0f5a11";
+  assert.equal(clinicFromUrl(`https://x.supabase.co/functions/v1/payment-webhook/${id}`), id);
+  assert.equal(clinicFromUrl(`https://x.supabase.co/functions/v1/whatsapp-webhook/${id.toUpperCase()}/?hub.mode=subscribe`), id);
+  assert.equal(clinicFromUrl("https://x.supabase.co/functions/v1/payment-webhook"), null);
+  assert.equal(clinicFromUrl("https://x.supabase.co/functions/v1/payment-webhook/not-a-clinic"), null);
+
+  // A clinic without the account: the WhatsApp message falls back to SMS at once.
+  assert.ok(isPermanentFailure(new NoAccountError("whatsapp")));
 });
 
 test("Razorpay payment links and webhooks", async () => {
@@ -229,8 +269,8 @@ test("message language: the patient's when it is on, otherwise English", () => {
   assert.equal(whatsAppLanguage("xx"), "en");
   // A code in a language WhatsApp has not approved would lock the patient out.
   assert.equal(otpLanguage("te"), "en");
-  assert.equal(otpLanguage("hi"), "hi");
-  assert.equal(otpLanguage("te", "en, hi, te"), "te");
+  assert.equal(otpLanguage("hi", ["en", "hi"]), "hi");
+  assert.equal(otpLanguage("te", ["en", "hi", "te"]), "te");
 });
 
 test("treatment names in messages: only checked translations", () => {

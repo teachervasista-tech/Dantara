@@ -93,5 +93,6 @@ const auditTableLabels = {
   'organizations': 'Clinic',
   'message_templates': 'Message wording',
   'patient_requests': 'Patient request',
+  'clinic_accounts': 'Account keys',
   'reports': 'Report',
 };
