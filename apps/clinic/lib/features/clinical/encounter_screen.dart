@@ -207,6 +207,7 @@ class _EncounterScreenState extends ConsumerState<EncounterScreen> {
   Future<void> _print(Patient patient, Prescription rx) => previewDocument(
     context,
     name: 'Prescription ${patient.fullName}',
+    loggedAs: ('prescriptions', rx.id),
     load: () async => buildPrescriptionPdf(
       clinic: await ref.read(clinicProfileProvider.future),
       patient: patient,

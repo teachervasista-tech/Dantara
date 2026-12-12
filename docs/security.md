@@ -187,9 +187,20 @@ The headers are in each app's `web/_headers` file. Cloudflare Pages and Netlify 
 
 - Logs creation and changes, with old and new values, for patients, alerts, consents, appointments, clinical records, plans, bills, payments, refunds, cash-up, staff, invitations, chairs, prices, message wording and clinic settings.
 - Logs each opening of a patient's page while online.
+- Logs who opened a file in the viewer (X-ray, photo, scan, document), and who printed or saved a copy of a file, bill, receipt, prescription or plan.
+- Logs who copied a report out of the app, with its period.
 - Only owners can read it, and nobody can edit or delete entries through the app or API.
+- The database writes an entry only for someone allowed to read that record, so staff cannot add entries about records they cannot see or about another clinic.
 
-It does **not** log: opening a single file, exports, prints, or reading offline copies.
+It does **not** log:
+
+- small previews in the list of files
+- whether a page actually reached the printer: it logs that the print window was opened
+- what happens to a saved copy or a copied report afterwards
+- reading offline copies
+- a use that happened while the connection was down. The work goes ahead, but the entry is lost.
+
+Entries are written by the app, so someone who reads a file through the API directly, without the app, leaves no entry. The file can still be read only under the access rules above.
 
 ## Secrets
 
@@ -239,7 +250,6 @@ delete from auth.sessions where user_id = (select id from auth.users where email
 |---|---|---|
 | No automatic deletion or retention period | Data is kept until someone removes it | A written retention policy |
 | No patient data export or erasure screen | Requests need an administrator | A manual procedure, with a record of each request |
-| File views and exports are not logged | Copying by staff is harder to trace | Limit clinical roles |
 | Browser sign-in is not encrypted | Risk on shared computers | Sign out; prefer the Windows or Android app |
 | Branches are not separated | Staff can read data from every branch of their clinic | Tell staff; use separate clinics if separation is required |
 | No automatic alerts for failures or unusual access | Problems are found by people | A weekly look at the logs |

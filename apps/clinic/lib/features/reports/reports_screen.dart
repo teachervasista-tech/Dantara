@@ -65,8 +65,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ? null
               : () async {
                   final messenger = ScaffoldMessenger.of(context);
+                  final repo = ref.read(repositoryProvider);
                   await Clipboard.setData(ClipboardData(text: report.value!.toCsv()));
                   messenger.showSnackBar(SnackBar(content: Text(tr.reportCopiedAsCsvPasteIt)));
+                  // Written to the audit log; it never stops the copy.
+                  try {
+                    await repo.logReportExport(period).timeout(const Duration(seconds: 8));
+                  } catch (e) {
+                    debugPrint('Could not record the report export: $e');
+                  }
                 },
         ),
         IconButton(

@@ -55,6 +55,20 @@ class _AttachmentViewerState extends ConsumerState<AttachmentViewer> {
   /// Images this device cannot decode, so the tools make no sense for them.
   final _undecodable = <String>{};
 
+  /// Files already written to the audit log as opened in this viewer.
+  final _logged = <String>{};
+
+  void _logOpened(int index) {
+    final a = widget.files[index];
+    if (_logged.add(a.id)) logUse(ref, AuditAction.view, ('attachments', a.id));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _logOpened(widget.initial);
+  }
+
   Attachment get _file => widget.files[_index];
 
   ZoomController _zoom(int index) => _zooms.putIfAbsent(index, () {
@@ -84,6 +98,7 @@ class _AttachmentViewerState extends ConsumerState<AttachmentViewer> {
 
   void _onPage(int index) {
     final left = _index;
+    _logOpened(index);
     setState(() {
       _index = index;
       _look = ImageLook.original;
@@ -163,13 +178,13 @@ class _AttachmentViewerState extends ConsumerState<AttachmentViewer> {
                       IconButton(
                         key: const Key('viewer-print'),
                         tooltip: tr.print,
-                        onPressed: bytes == null ? null : () => printFile(context, ref, bytes, a.fileName),
+                        onPressed: bytes == null ? null : () => printFile(context, ref, bytes, a.fileName, loggedAs: ('attachments', a.id)),
                         icon: const Icon(Icons.print_outlined),
                       ),
                     IconButton(
                       key: const Key('viewer-download'),
                       tooltip: tr.download,
-                      onPressed: bytes == null ? null : () => saveFile(context, ref, bytes, a.fileName, a.mimeType),
+                      onPressed: bytes == null ? null : () => saveFile(context, ref, bytes, a.fileName, a.mimeType, loggedAs: ('attachments', a.id)),
                       icon: const Icon(Icons.download_outlined),
                     ),
                     const SizedBox(width: 8),
@@ -383,7 +398,7 @@ class _CannotShow extends ConsumerWidget {
     message: file.isImage ? tr.thisDeviceCannotReadTheImage : tr.downloadItAndOpenItIn,
     action: FilledButton.icon(
       key: const Key('cannot-show-download'),
-      onPressed: () => saveFile(context, ref, bytes, file.fileName, file.mimeType),
+      onPressed: () => saveFile(context, ref, bytes, file.fileName, file.mimeType, loggedAs: ('attachments', file.id)),
       icon: const Icon(Icons.download_outlined),
       label: Text(tr.download),
     ),
@@ -407,6 +422,14 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
   final _after = ZoomController();
   var _look = ImageLook.original;
   var _linked = true;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final a in _ordered) {
+      logUse(ref, AuditAction.view, ('attachments', a.id));
+    }
+  }
 
   @override
   void dispose() {
