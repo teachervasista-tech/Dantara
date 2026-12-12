@@ -109,6 +109,15 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/billing'),
           ),
+          if (me?.role == 'owner' || me?.role == 'manager')
+            ListTile(
+              key: const Key('open-requests'),
+              leading: const Icon(Icons.pending_actions_outlined),
+              title: Text(tr.patientRequests),
+              subtitle: Text(tr.patientRequestsHelp),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/settings/requests'),
+            ),
           if (me?.role == 'owner')
             ListTile(
               key: const Key('open-audit'),

@@ -114,6 +114,12 @@ const coreTextsTe = {
   'Only an owner can see this.': 'దీన్ని ఓనర్ మాత్రమే చూడగలరు.',
   'Only an owner can do this.': 'దీన్ని ఓనర్ మాత్రమే చేయగలరు.',
   'Set up two-step sign-in for yourself first.': 'ముందు మీ కోసం రెండు దశల సైన్-ఇన్ సెట్ చేసుకోండి.',
+  // Patients' requests and export
+  'The date received must be within the last 30 days.': 'అందిన తేదీ గత 30 రోజుల్లోపు ఉండాలి.',
+  'This request is already closed.': 'ఈ రిక్వెస్ట్ ఇప్పటికే మూసివేశారు.',
+  'Say what was done.': 'ఏమి చేశారో రాయండి.',
+  "Only owners and managers can see patients' requests": 'పేషెంట్ల రిక్వెస్ట్‌లను ఓనర్లు, మేనేజర్లు మాత్రమే చూడగలరు',
+  "Only an owner can export a patient's data.": 'పేషెంట్ డేటాను ఓనర్ మాత్రమే ఎక్స్‌పోర్ట్ చేయగలరు.',
   'Another owner has to do this for you.': 'మీ కోసం దీన్ని వేరే ఓనర్ చేయాలి.',
   'Two-step sign-in is not set up for this person.': 'వీరు రెండు దశల సైన్-ఇన్ సెట్ చేసుకోలేదు.',
   'This person also works at another clinic. Ask the Dantara administrator to do this.':

@@ -1637,5 +1637,106 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "moreActions": "More",
+  "recordARequest": "Record a request",
+  "recordARequestHelp": "When a patient asks for a copy of their records, a correction, deletion of their data, or makes a complaint, record it here so it is answered in time.",
+  "requestKindCopy": "A copy of their records",
+  "requestKindCorrection": "A correction",
+  "requestKindWithdrawConsent": "Withdrawal of consent",
+  "requestKindDeletion": "Deletion of their data",
+  "requestKindComplaint": "A complaint",
+  "requestKindOther": "Something else",
+  "whatDidTheyAskFor": "What did they ask for?",
+  "requestDetails": "Details (optional)",
+  "receivedOn": "Received on {date}",
+  "@receivedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeDate": "Change date",
+  "requestDueBy": "To be answered by {date}",
+  "@requestDueBy": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "requestRecorded": "Request recorded. To be answered by {date}.",
+  "@requestRecorded": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "patientRequests": "Patients' requests",
+  "patientRequestsHelp": "Requests for records, corrections and deletion, and complaints, with the date each is due",
+  "noRequestsYet": "No requests recorded. Record one from the patient's page, under More.",
+  "dueOn": "Due {date}",
+  "@dueOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "requestDueToday": "Due today",
+  "overdueSince": "Overdue since {date}",
+  "@overdueSince": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "requestDone": "Done",
+  "requestRefused": "Refused",
+  "requestReceivedBy": "Received {date} · recorded by {name}",
+  "@requestReceivedBy": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "requestClosedBy": "{status} on {date} by {name}",
+  "@requestClosedBy": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      },
+      "date": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "closeRequest": "Close request",
+  "whatWasDone": "What was done, or why it was refused",
+  "sayWhatWasDone": "Say what was done.",
+  "deletionNotYetHelp": "Dantara does not delete records yet. Medical and tax records usually have to be kept for some years: agree the period with your lawyer, then ask the Dantara administrator. Until then, tell the patient what will be kept and why.",
+  "copyRequestHelp": "Use Export patient's data on the patient's page to make the copy.",
+  "exportPatientData": "Export patient's data",
+  "exportPatientDataTitle": "Export {name}'s data?",
+  "@exportPatientDataTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportPatientDataBody": "This makes one ZIP file with everything the clinic holds about this patient: details, visit notes, prescriptions, plans, bills, X-rays and other files. Give it only to the patient, or to someone they have authorised in writing. The export is recorded in the audit log.",
+  "export": "Export",
+  "preparingExport": "Preparing the export…",
+  "exportFailed": "The export could not be made. Check the connection and try again."
 }

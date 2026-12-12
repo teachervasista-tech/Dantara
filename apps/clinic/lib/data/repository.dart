@@ -341,6 +341,28 @@ abstract interface class ClinicRepository {
   /// Writes to the audit log that this branch's report for [period] was copied out.
   Future<void> logReportExport(ReportPeriod period);
 
+  // Patients' requests about their data
+
+  /// The clinic's register, most urgent first (owners and managers; others
+  /// get [StateError]). [patientId] limits it to one patient.
+  Future<List<PatientRequest>> patientRequests({String? patientId});
+
+  /// Records a request, received today unless [receivedOn] says otherwise
+  /// (up to 30 days ago). Anyone on the staff may.
+  Future<void> recordPatientRequest({
+    required String patientId,
+    required PatientRequestKind kind,
+    String? details,
+    DateTime? receivedOn,
+  });
+
+  /// Closes a request as done or refused, saying what was done (owners and managers).
+  Future<void> closePatientRequest(String id, {required bool done, required String outcome});
+
+  /// Everything held about the patient, table by table, as the database
+  /// stores it (owners only). The export is written to the audit log.
+  Future<Map<String, Object?>> exportPatient(String patientId);
+
   // Settings: staff, chairs and opening hours (owners and managers change them)
 
   /// Everyone on the clinic's staff, switched-off members included.

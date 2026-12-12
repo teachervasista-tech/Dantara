@@ -20,12 +20,12 @@ The data model, rules and workflows behind the apps, for engineers who will chan
 
 ## 1. Data model
 
-There are 36 tables in the `public` schema. Helper functions and one counter table are in `private`, which the Data API does not expose.
+There are 37 tables in the `public` schema. Helper functions and one counter table are in `private`, which the Data API does not expose.
 
 | Area | Tables |
 |---|---|
 | Clinic | `organizations`, `branches`, `chairs`, `staff_members`, `staff_invites`, `procedures` |
-| Patients | `patients`, `patient_family_links`, `medical_alerts`, `consents` |
+| Patients | `patients`, `patient_family_links`, `medical_alerts`, `consents`, `patient_requests` |
 | Schedule | `appointments`, `waitlist`, `recalls` |
 | Clinical | `encounters`, `encounter_addenda`, `tooth_findings`, `prescriptions`, `prescription_items`, `attachments` |
 | Plans | `treatment_plans`, `plan_items`, `treatment_plan_versions`, `plan_acceptances` |
@@ -104,6 +104,9 @@ Operations that touch several tables are database functions, so they either comp
 | `close_cash_up` | Close a day's takings | Owner, manager, front desk, accountant |
 | `queue_message` | Queue a message to a patient. The database fills in the link, names and times; the caller cannot supply them. | All staff |
 | `log_patient_access` | Record that a patient page was opened | All staff |
+| `record_patient_request` | Record a patient's request about their data; the database sets the due date | All staff |
+| `close_patient_request` | Close a request once, as done or refused, saying what was done | Owner, manager |
+| `export_patient` | Everything held about one patient, found through the tables' links to the patient, and written to the audit log. Link tokens and the audit log are left out. | Owner |
 | `log_file_use` | Record that a file was opened, printed or saved, a bill, receipt, prescription or plan was printed or saved, or a report was exported | Whoever may read that record |
 | `decide_plan_via_link`, `appointment_action_via_link`, `enqueue_message_service` | Patient-link and webhook actions | Server functions only |
 | `start_link_code`, `check_link_code`, `link_unlocked` | Count and check one-time codes, with daily limits per link, and remember which browser entered one | Server functions only |
