@@ -1686,6 +1686,25 @@ class SupabaseRepository implements ClinicRepository {
     ];
   }
 
+  @override
+  Future<void> logFileUse(AuditAction action, String table, String rowId) async {
+    await db.rpc('log_file_use', params: {'p_action': action.name, 'p_table': table, 'p_row': rowId});
+  }
+
+  @override
+  Future<void> logReportExport(ReportPeriod period) async {
+    await db.rpc(
+      'log_file_use',
+      params: {
+        'p_action': 'export',
+        'p_table': 'reports',
+        'p_row': ctx.branchId,
+        'p_from': isoDate(period.from),
+        'p_to': isoDate(period.to),
+      },
+    );
+  }
+
   // ------------------------------------------------- staff, chairs and hours
 
   StaffMember _staffMember(Map<String, dynamic> r) => StaffMember(

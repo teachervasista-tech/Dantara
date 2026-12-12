@@ -287,6 +287,12 @@ class DelegatingRepository implements ClinicRepository {
       inner.auditLog(tableName: tableName, patientId: patientId, before: before, limit: limit);
 
   @override
+  Future<void> logFileUse(AuditAction action, String table, String rowId) => inner.logFileUse(action, table, rowId);
+
+  @override
+  Future<void> logReportExport(ReportPeriod period) => inner.logReportExport(period);
+
+  @override
   Future<List<StaffMember>> staff() => inner.staff();
 
   @override

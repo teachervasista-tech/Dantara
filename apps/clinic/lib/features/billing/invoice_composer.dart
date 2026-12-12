@@ -16,6 +16,7 @@ import '../plans/plan_dialogs.dart';
 Future<void> previewInvoice(BuildContext context, WidgetRef ref, Invoice invoice) => previewDocument(
   context,
   name: '${invoice.number} ${invoice.patientName}',
+  loggedAs: ('invoices', invoice.id),
   load: () async => buildInvoicePdf(
     clinic: await ref.read(clinicProfileProvider.future),
     invoice: invoice,

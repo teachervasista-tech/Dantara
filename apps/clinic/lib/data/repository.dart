@@ -333,6 +333,14 @@ abstract interface class ClinicRepository {
   /// [before] pages back through older entries.
   Future<List<AuditEntry>> auditLog({String? tableName, String? patientId, DateTime? before, int limit = 100});
 
+  /// Writes to the audit log that a file was opened ([AuditAction.view]),
+  /// printed or saved, or a document printed or saved. [table] is `attachments`,
+  /// `invoices`, `payments` (a receipt), `prescriptions` or `treatment_plans`.
+  Future<void> logFileUse(AuditAction action, String table, String rowId);
+
+  /// Writes to the audit log that this branch's report for [period] was copied out.
+  Future<void> logReportExport(ReportPeriod period);
+
   // Settings: staff, chairs and opening hours (owners and managers change them)
 
   /// Everyone on the clinic's staff, switched-off members included.

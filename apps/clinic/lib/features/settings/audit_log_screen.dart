@@ -168,6 +168,9 @@ class _AuditTile extends StatelessWidget {
       AuditAction.update => Icons.edit_outlined,
       AuditAction.delete => Icons.delete_outline,
       AuditAction.view => Icons.visibility_outlined,
+      AuditAction.print => Icons.print_outlined,
+      AuditAction.save => Icons.download_outlined,
+      AuditAction.export => Icons.table_view_outlined,
     });
     if (details == null) return ListTile(leading: icon, title: Text(e.summary), subtitle: Text(subtitle));
     return ExpansionTile(

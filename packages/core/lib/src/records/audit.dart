@@ -1,6 +1,9 @@
 import 'package:meta/meta.dart';
 
-enum AuditAction { insert, update, delete, view }
+/// What happened. [view], [print], [save] and [export] are uses of a record,
+/// not changes: opening a file, opening the print window, saving a copy to a
+/// device, copying a report out of the app.
+enum AuditAction { insert, update, delete, view, print, save, export }
 
 /// One row of the append-only audit log.
 @immutable
@@ -37,9 +40,15 @@ class AuditEntry {
 
   /// "Payment recorded", "Appointment changed: status booked → confirmed"…
   String get summary {
-    final thing = auditTableLabels[tableName] ?? tableName.replaceAll('_', ' ');
+    // A payment printed or saved is its receipt.
+    final thing = tableName == 'payments' && (action == AuditAction.print || action == AuditAction.save)
+        ? 'Receipt'
+        : auditTableLabels[tableName] ?? tableName.replaceAll('_', ' ');
     return switch (action) {
-      AuditAction.view => 'Opened $thing record',
+      AuditAction.view => tableName == 'patients' ? 'Opened $thing record' : '$thing opened',
+      AuditAction.print => '$thing printed',
+      AuditAction.save => '$thing saved as a copy',
+      AuditAction.export => '$thing exported',
       AuditAction.insert => '$thing added',
       AuditAction.delete => '$thing deleted',
       AuditAction.update => changed.isEmpty
@@ -83,4 +92,5 @@ const auditTableLabels = {
   'branches': 'Clinic settings',
   'organizations': 'Clinic',
   'message_templates': 'Message wording',
+  'reports': 'Report',
 };

@@ -1502,6 +1502,22 @@ class DemoRepository implements ClinicRepository {
         .toList();
   }
 
+  @override
+  Future<void> logFileUse(AuditAction action, String table, String rowId) async {
+    final patientId = switch (table) {
+      'attachments' => _attachments[rowId]?.patientId,
+      'invoices' => _invoices[rowId]?.patientId,
+      'payments' => _payments[rowId]?.patientId,
+      'prescriptions' => _prescriptions[rowId]?.patientId,
+      'treatment_plans' => _planPatient[rowId],
+      _ => throw ArgumentError('$table is not a file or document'),
+    };
+    _log(action, table, rowId, patientId);
+  }
+
+  @override
+  Future<void> logReportExport(ReportPeriod period) async => _log(AuditAction.export, 'reports', 'b1', null);
+
   // ------------------------------------------------- staff, chairs and hours
 
   @override

@@ -37,7 +37,8 @@ class UploadRepo extends DemoRepository {
 }
 
 class ClinicUnderTest {
-  final repo = UploadRepo();
+  ClinicUnderTest([UploadRepo? repo]) : repo = repo ?? UploadRepo();
+  final UploadRepo repo;
   final toPick = <PickedFile>[];
   final printed = <String>[];
   final saved = <(String, String)>[];
@@ -50,13 +51,14 @@ Future<ClinicUnderTest> pump(
   OpenPdf openPdf = openFakePdf,
   MakeThumbnail thumbnail = fakeThumbnail,
   String role = 'owner',
+  UploadRepo? repo,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
-  final app = ClinicUnderTest()..repo.asRole = role;
+  final app = ClinicUnderTest(repo)..repo.asRole = role;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [

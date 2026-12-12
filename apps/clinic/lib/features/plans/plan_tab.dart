@@ -144,6 +144,7 @@ class _PlanSection extends ConsumerWidget {
   Future<void> _print(BuildContext context, WidgetRef ref) => previewDocument(
     context,
     name: 'Treatment plan ${patient.fullName}',
+    loggedAs: ('treatment_plans', plan.id),
     load: () async {
       final repo = ref.read(repositoryProvider);
       final decision = plan.isEditable ? null : await repo.planDecision(plan.id);

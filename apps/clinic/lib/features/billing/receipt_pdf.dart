@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dantara_core/dantara_core.dart';
@@ -99,6 +100,7 @@ Future<Uint8List> buildReceiptPdf({
 /// Prints the receipt straight away: staff ticked "Print receipt".
 Future<void> printReceipt(WidgetRef ref, Payment payment) async {
   final (bytes, patientName) = await _receipt(ref, payment);
+  unawaited(logUse(ref, AuditAction.print, ('payments', payment.id)));
   await ref.read(printPdfProvider)(bytes, 'Receipt $patientName');
 }
 
@@ -109,6 +111,7 @@ Future<void> previewReceipt(BuildContext context, WidgetRef ref, Payment payment
   await previewDocument(
     context,
     name: 'Receipt ${patient.fullName}',
+    loggedAs: ('payments', payment.id),
     load: () async => (await _receipt(ref, payment)).$1,
   );
 }
