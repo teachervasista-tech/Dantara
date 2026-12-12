@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dantara_core/dantara_core.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'offline/codec.dart';
 import 'repository.dart';
 import 'telugu_drafts.dart';
 
@@ -41,6 +42,7 @@ class DemoRepository implements ClinicRepository {
   final _messages = <MessageLogEntry>[];
   final _messageVars = <String, Map<String, String>>{}; // message id -> values
   final _audit = <AuditEntry>[];
+  final _requests = <PatientRequest>[];
 
   /// The demo user's role; only owners may read the audit log.
   var role = 'owner';
@@ -1517,6 +1519,97 @@ class DemoRepository implements ClinicRepository {
 
   @override
   Future<void> logReportExport(ReportPeriod period) async => _log(AuditAction.export, 'reports', 'b1', null);
+
+  // ------------------------------------------------------- patient requests
+
+  DateTime get _todayDate => DateTime(_now.year, _now.month, _now.day);
+
+  @override
+  Future<List<PatientRequest>> patientRequests({String? patientId}) async {
+    if (role != 'owner' && role != 'manager') throw StateError('Only owners and managers can see patients\' requests');
+    return _requests.where((r) => patientId == null || r.patientId == patientId).toList()
+      ..sort(PatientRequest.byUrgency);
+  }
+
+  @override
+  Future<void> recordPatientRequest({
+    required String patientId,
+    required PatientRequestKind kind,
+    String? details,
+    DateTime? receivedOn,
+  }) async {
+    final received = receivedOn == null ? _todayDate : DateTime(receivedOn.year, receivedOn.month, receivedOn.day);
+    if (received.isAfter(_todayDate) || _todayDate.difference(received).inDays > 30) {
+      throw StateError('The date received must be within the last 30 days.');
+    }
+    final id = _id('req');
+    _requests.add(
+      PatientRequest(
+        id: id,
+        patientId: patientId,
+        patientName: _patients[patientId]?.fullName,
+        kind: kind,
+        details: details?.trim().isEmpty ?? true ? null : details!.trim(),
+        receivedOn: received,
+        dueOn: received.add(Duration(days: kind.daysAllowed)),
+        recordedBy: _staff['d1']!.name,
+      ),
+    );
+    _log(AuditAction.insert, 'patient_requests', id, patientId);
+  }
+
+  @override
+  Future<void> closePatientRequest(String id, {required bool done, required String outcome}) async {
+    if (role != 'owner' && role != 'manager') throw StateError('not allowed');
+    final i = _requests.indexWhere((r) => r.id == id);
+    final r = _requests[i];
+    if (!r.isOpen) throw StateError('This request is already closed.');
+    if (outcome.trim().isEmpty) throw StateError('Say what was done.');
+    _requests[i] = PatientRequest(
+      id: r.id,
+      patientId: r.patientId,
+      patientName: r.patientName,
+      kind: r.kind,
+      details: r.details,
+      receivedOn: r.receivedOn,
+      dueOn: r.dueOn,
+      status: done ? PatientRequestStatus.done : PatientRequestStatus.refused,
+      outcome: outcome.trim(),
+      recordedBy: r.recordedBy,
+      closedBy: _staff['d1']!.name,
+      closedAt: _now,
+    );
+    _log(AuditAction.update, 'patient_requests', id, r.patientId, changed: {'status': ('open', _requests[i].status.name)});
+  }
+
+  /// A smaller export than the real one: the demo keeps fewer records.
+  @override
+  Future<Map<String, Object?>> exportPatient(String patientId) async {
+    if (role != 'owner') throw StateError('Only an owner can export a patient\'s data.');
+    final patient = await getPatient(patientId);
+    _log(AuditAction.export, 'patients', patientId, patientId);
+    return {
+      'exported_at': _now.toUtc().toIso8601String(),
+      'clinic': _profile.clinicName,
+      'staff': [
+        for (final s in _staff.values) {'id': s.id, 'name': s.name, 'role': s.role},
+      ],
+      'tables': {
+        'patients': [patientToJson(patient)],
+        'appointments': [
+          for (final a in _appointments.values)
+            if (a.patientId == patientId) appointmentToJson(a),
+        ],
+        'encounters': [for (final e in await encounters(patientId)) encounterToJson(e)],
+        'treatment_plans': [for (final p in await plans(patientId)) p.toJson()],
+        'patient_requests': [
+          for (final r in _requests)
+            if (r.patientId == patientId)
+              {'kind': r.kind.key, 'received_on': isoDate(r.receivedOn), 'status': r.status.name, 'outcome': r.outcome},
+        ],
+      },
+    };
+  }
 
   // ------------------------------------------------- staff, chairs and hours
 

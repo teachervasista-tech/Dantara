@@ -2644,4 +2644,128 @@ class L10nTe extends L10n {
   String twoStepResetDone(Object name) {
     return '$name ఇప్పుడు పాస్‌వర్డ్‌తో సైన్ ఇన్ చేసి, మళ్ళీ సెట్ చేసుకోవచ్చు.';
   }
+
+  @override
+  String get moreActions => 'మరిన్ని';
+
+  @override
+  String get recordARequest => 'రిక్వెస్ట్ నమోదు చేయండి';
+
+  @override
+  String get recordARequestHelp => 'పేషెంట్ వారి రికార్డుల కాపీ, సవరణ, డేటా తొలగింపు అడిగినా లేదా ఫిర్యాదు చేసినా, సమయానికి జవాబు ఇవ్వడానికి ఇక్కడ నమోదు చేయండి.';
+
+  @override
+  String get requestKindCopy => 'వారి రికార్డుల కాపీ';
+
+  @override
+  String get requestKindCorrection => 'సవరణ';
+
+  @override
+  String get requestKindWithdrawConsent => 'సమ్మతి ఉపసంహరణ';
+
+  @override
+  String get requestKindDeletion => 'వారి డేటా తొలగింపు';
+
+  @override
+  String get requestKindComplaint => 'ఫిర్యాదు';
+
+  @override
+  String get requestKindOther => 'ఇంకేదైనా';
+
+  @override
+  String get whatDidTheyAskFor => 'వారు ఏమి అడిగారు?';
+
+  @override
+  String get requestDetails => 'వివరాలు (ఐచ్ఛికం)';
+
+  @override
+  String receivedOn(Object date) {
+    return '$dateన అందింది';
+  }
+
+  @override
+  String get changeDate => 'తేదీ మార్చండి';
+
+  @override
+  String requestDueBy(Object date) {
+    return '$date లోపు జవాబు ఇవ్వాలి';
+  }
+
+  @override
+  String requestRecorded(Object date) {
+    return 'రిక్వెస్ట్ నమోదైంది. $date లోపు జవాబు ఇవ్వాలి.';
+  }
+
+  @override
+  String get patientRequests => 'పేషెంట్ల రిక్వెస్ట్‌లు';
+
+  @override
+  String get patientRequestsHelp => 'రికార్డులు, సవరణలు, తొలగింపు రిక్వెస్ట్‌లు, ఫిర్యాదులు — ప్రతిదాని గడువు తేదీతో';
+
+  @override
+  String get noRequestsYet => 'ఏ రిక్వెస్ట్‌లూ నమోదు కాలేదు. పేషెంట్ పేజీలో \'మరిన్ని\' నుండి నమోదు చేయండి.';
+
+  @override
+  String dueOn(Object date) {
+    return 'గడువు $date';
+  }
+
+  @override
+  String get requestDueToday => 'ఈ రోజే గడువు';
+
+  @override
+  String overdueSince(Object date) {
+    return '$date నుండి గడువు దాటింది';
+  }
+
+  @override
+  String get requestDone => 'పూర్తయింది';
+
+  @override
+  String get requestRefused => 'తిరస్కరించారు';
+
+  @override
+  String requestReceivedBy(Object date, Object name) {
+    return '$dateన అందింది · నమోదు చేసినవారు $name';
+  }
+
+  @override
+  String requestClosedBy(Object status, Object date, Object name) {
+    return '$dateన $name — $status';
+  }
+
+  @override
+  String get closeRequest => 'రిక్వెస్ట్ మూసివేయండి';
+
+  @override
+  String get whatWasDone => 'ఏమి చేశారు, లేదా ఎందుకు తిరస్కరించారు';
+
+  @override
+  String get sayWhatWasDone => 'ఏమి చేశారో రాయండి.';
+
+  @override
+  String get deletionNotYetHelp => 'Dantara ఇంకా రికార్డులను తొలగించదు. మెడికల్, టాక్స్ రికార్డులను సాధారణంగా కొన్ని సంవత్సరాలు ఉంచాలి: ఎంతకాలమో మీ లాయర్‌తో నిర్ణయించి, Dantara అడ్మినిస్ట్రేటర్‌ను అడగండి. అప్పటి వరకు ఏమి ఉంచుతాం, ఎందుకు అని పేషెంట్‌కు చెప్పండి.';
+
+  @override
+  String get copyRequestHelp => 'కాపీ తయారు చేయడానికి పేషెంట్ పేజీలో \'పేషెంట్ డేటా ఎక్స్‌పోర్ట్\' వాడండి.';
+
+  @override
+  String get exportPatientData => 'పేషెంట్ డేటా ఎక్స్‌పోర్ట్';
+
+  @override
+  String exportPatientDataTitle(Object name) {
+    return '$name డేటా ఎక్స్‌పోర్ట్ చేయాలా?';
+  }
+
+  @override
+  String get exportPatientDataBody => 'ఈ పేషెంట్ గురించి క్లినిక్ దగ్గర ఉన్న అన్నీ — వివరాలు, విజిట్ నోట్స్, ప్రిస్క్రిప్షన్లు, ప్లాన్లు, బిల్లులు, X-rayలు, ఇతర ఫైళ్లు — ఒకే ZIP ఫైల్‌గా తయారవుతాయి. పేషెంట్‌కు గానీ, వారు రాతపూర్వకంగా అనుమతించిన వారికి గానీ మాత్రమే ఇవ్వండి. ఈ ఎక్స్‌పోర్ట్ ఆడిట్ లాగ్‌లో నమోదవుతుంది.';
+
+  @override
+  String get export => 'ఎక్స్‌పోర్ట్';
+
+  @override
+  String get preparingExport => 'ఎక్స్‌పోర్ట్ తయారవుతోంది…';
+
+  @override
+  String get exportFailed => 'ఎక్స్‌పోర్ట్ తయారు కాలేదు. కనెక్షన్ చూసి మళ్ళీ ప్రయత్నించండి.';
 }

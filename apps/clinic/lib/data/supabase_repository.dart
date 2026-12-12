@@ -1705,6 +1705,74 @@ class SupabaseRepository implements ClinicRepository {
     );
   }
 
+  // ------------------------------------------------------- patient requests
+
+  @override
+  Future<List<PatientRequest>> patientRequests({String? patientId}) async {
+    if (ctx.role != 'owner' && ctx.role != 'manager') {
+      throw StateError('Only owners and managers can see patients\' requests');
+    }
+    var q = db
+        .from('patient_requests')
+        .select(
+          '*, patients(full_name), '
+          'recorded:staff_members!patient_requests_recorded_by_fkey(display_name), '
+          'closed:staff_members!patient_requests_closed_by_fkey(display_name)',
+        )
+        .eq('org_id', ctx.orgId);
+    if (patientId != null) q = q.eq('patient_id', patientId);
+    final rows = await q.order('received_on', ascending: false).limit(500);
+    return [
+      for (final r in rows)
+        PatientRequest(
+          id: r['id'] as String,
+          patientId: r['patient_id'] as String,
+          patientName: (r['patients'] as Map?)?['full_name'] as String?,
+          kind: PatientRequestKind.fromKey(r['kind'] as String),
+          details: r['details'] as String?,
+          receivedOn: DateTime.parse(r['received_on'] as String),
+          dueOn: DateTime.parse(r['due_on'] as String),
+          status: PatientRequestStatus.values.byName(r['status'] as String),
+          outcome: r['outcome'] as String?,
+          recordedBy: (r['recorded'] as Map?)?['display_name'] as String?,
+          closedBy: (r['closed'] as Map?)?['display_name'] as String?,
+          closedAt: r['closed_at'] == null ? null : DateTime.parse(r['closed_at'] as String).toLocal(),
+        ),
+    ]..sort(PatientRequest.byUrgency);
+  }
+
+  @override
+  Future<void> recordPatientRequest({
+    required String patientId,
+    required PatientRequestKind kind,
+    String? details,
+    DateTime? receivedOn,
+  }) => _dbRules(() async {
+    await db.rpc(
+      'record_patient_request',
+      params: {
+        'p_patient': patientId,
+        'p_kind': kind.key,
+        'p_details': details,
+        'p_received_on': receivedOn == null ? null : isoDate(receivedOn),
+      },
+    );
+  });
+
+  @override
+  Future<void> closePatientRequest(String id, {required bool done, required String outcome}) => _dbRules(() async {
+    await db.rpc(
+      'close_patient_request',
+      params: {'p_request': id, 'p_status': done ? 'done' : 'refused', 'p_outcome': outcome},
+    );
+  });
+
+  @override
+  Future<Map<String, Object?>> exportPatient(String patientId) => _dbRules(() async {
+    final data = await db.rpc('export_patient', params: {'p_patient': patientId});
+    return (data as Map).cast<String, Object?>();
+  });
+
   // ------------------------------------------------- staff, chairs and hours
 
   StaffMember _staffMember(Map<String, dynamic> r) => StaffMember(

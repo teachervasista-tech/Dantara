@@ -79,6 +79,9 @@ These are the database's rules, not only the app's menus.
 | Clinic address and phone, prices, chairs, hours, templates | Edit | Edit | Read | Read | Read | Read |
 | Clinic name | Edit | Read | Read | Read | Read | Read |
 | Require or reset two-step sign-in | Yes | – | – | – | – | – |
+| Record a patient's request | Yes | Yes | Yes | Yes | Yes | Yes |
+| See and close patients' requests | Yes | Yes | – | – | – | – |
+| Export a patient's data | Yes | – | – | – | – | – |
 | Staff and roles | Edit | Edit, but cannot give a clinical role | Read | Read | Read | Read |
 | Audit log | Read | – | – | – | – | – |
 
@@ -183,11 +186,27 @@ The headers are in each app's `web/_headers` file. Cloudflare Pages and Netlify 
 - Messages need consent when queued and again when sent. STOP ends them.
 - Withdrawing consent for health data also stops messages and shows a warning on the record. It does **not** delete or lock the record, because medical and tax records usually have to be kept. Ask a lawyer how long.
 
+## Patients' requests and data export
+
+- **Recording a request:** any staff member records it from the patient's page, under **More → Record a request**. This covers a request for a copy of records, a correction, withdrawal of consent, deletion of data, a complaint, or anything else. The date received can be up to 30 days back.
+- **Due dates:** the database sets the due date. A copy of medical records is due in 72 hours, as the 2002 medical ethics regulations require. Everything else is due in 90 days, the longest the DPDP Rules allow for a grievance. **Have your lawyer confirm both.** The clinic can answer sooner.
+- **The register:** owners and managers see all requests in **Settings → Patients' requests**, most urgent first, with overdue ones in red. They close each one once, as done or refused, saying what was done. Requests, and their closing, are in the audit log.
+- **Exporting a patient's data:** an owner uses **More → Export patient's data** on the patient's page. It makes one ZIP file containing:
+  - a readable summary with details, alerts and visit notes
+  - the prescriptions, bills and decided plans as the clinic prints them
+  - the X-rays and other files
+  - `data.json`, with every record the database holds about the patient
+
+  The database decides what goes into `data.json`, from every table linked to the patient, so tables added later are included automatically. Link tokens, links in messages and the audit log are left out. The export is written to the audit log.
+- Give the file only to the patient, or to someone they have authorised in writing. It contains health information.
+- **Deletion is not done by the app.** A deletion request is recorded and answered, but the records stay until the clinic has agreed, with its lawyer, how long they must be kept.
+
 ## Audit log
 
 - Logs creation and changes, with old and new values, for patients, alerts, consents, appointments, clinical records, plans, bills, payments, refunds, cash-up, staff, invitations, chairs, prices, message wording and clinic settings.
 - Logs each opening of a patient's page while online.
 - Logs who opened a file in the viewer (X-ray, photo, scan, document), and who printed or saved a copy of a file, bill, receipt, prescription or plan.
+- Logs each export of a patient's data.
 - Logs who copied a report out of the app, with its period.
 - Only owners can read it, and nobody can edit or delete entries through the app or API.
 - The database writes an entry only for someone allowed to read that record, so staff cannot add entries about records they cannot see or about another clinic.
@@ -249,7 +268,7 @@ delete from auth.sessions where user_id = (select id from auth.users where email
 | Gap | Effect | Until it is built |
 |---|---|---|
 | No automatic deletion or retention period | Data is kept until someone removes it | A written retention policy |
-| No patient data export or erasure screen | Requests need an administrator | A manual procedure, with a record of each request |
+| No deletion of a patient's data | Deletion requests are recorded, but an administrator has to carry them out | Agree a retention period with a lawyer |
 | Browser sign-in is not encrypted | Risk on shared computers | Sign out; prefer the Windows or Android app |
 | Branches are not separated | Staff can read data from every branch of their clinic | Tell staff; use separate clinics if separation is required |
 | No automatic alerts for failures or unusual access | Problems are found by people | A weekly look at the logs |

@@ -4792,6 +4792,222 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{name} can now sign in with the password and set it up again.'**
   String twoStepResetDone(Object name);
+
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreActions;
+
+  /// No description provided for @recordARequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a request'**
+  String get recordARequest;
+
+  /// No description provided for @recordARequestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When a patient asks for a copy of their records, a correction, deletion of their data, or makes a complaint, record it here so it is answered in time.'**
+  String get recordARequestHelp;
+
+  /// No description provided for @requestKindCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of their records'**
+  String get requestKindCopy;
+
+  /// No description provided for @requestKindCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'A correction'**
+  String get requestKindCorrection;
+
+  /// No description provided for @requestKindWithdrawConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal of consent'**
+  String get requestKindWithdrawConsent;
+
+  /// No description provided for @requestKindDeletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion of their data'**
+  String get requestKindDeletion;
+
+  /// No description provided for @requestKindComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'A complaint'**
+  String get requestKindComplaint;
+
+  /// No description provided for @requestKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get requestKindOther;
+
+  /// No description provided for @whatDidTheyAskFor.
+  ///
+  /// In en, this message translates to:
+  /// **'What did they ask for?'**
+  String get whatDidTheyAskFor;
+
+  /// No description provided for @requestDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get requestDetails;
+
+  /// No description provided for @receivedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Received on {date}'**
+  String receivedOn(Object date);
+
+  /// No description provided for @changeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change date'**
+  String get changeDate;
+
+  /// No description provided for @requestDueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'To be answered by {date}'**
+  String requestDueBy(Object date);
+
+  /// No description provided for @requestRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Request recorded. To be answered by {date}.'**
+  String requestRecorded(Object date);
+
+  /// No description provided for @patientRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients\' requests'**
+  String get patientRequests;
+
+  /// No description provided for @patientRequestsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests for records, corrections and deletion, and complaints, with the date each is due'**
+  String get patientRequestsHelp;
+
+  /// No description provided for @noRequestsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests recorded. Record one from the patient\'s page, under More.'**
+  String get noRequestsYet;
+
+  /// No description provided for @dueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String dueOn(Object date);
+
+  /// No description provided for @requestDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get requestDueToday;
+
+  /// No description provided for @overdueSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue since {date}'**
+  String overdueSince(Object date);
+
+  /// No description provided for @requestDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get requestDone;
+
+  /// No description provided for @requestRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused'**
+  String get requestRefused;
+
+  /// No description provided for @requestReceivedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {date} · recorded by {name}'**
+  String requestReceivedBy(Object date, Object name);
+
+  /// No description provided for @requestClosedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{status} on {date} by {name}'**
+  String requestClosedBy(Object status, Object date, Object name);
+
+  /// No description provided for @closeRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Close request'**
+  String get closeRequest;
+
+  /// No description provided for @whatWasDone.
+  ///
+  /// In en, this message translates to:
+  /// **'What was done, or why it was refused'**
+  String get whatWasDone;
+
+  /// No description provided for @sayWhatWasDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what was done.'**
+  String get sayWhatWasDone;
+
+  /// No description provided for @deletionNotYetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Dantara does not delete records yet. Medical and tax records usually have to be kept for some years: agree the period with your lawyer, then ask the Dantara administrator. Until then, tell the patient what will be kept and why.'**
+  String get deletionNotYetHelp;
+
+  /// No description provided for @copyRequestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Export patient\'s data on the patient\'s page to make the copy.'**
+  String get copyRequestHelp;
+
+  /// No description provided for @exportPatientData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export patient\'s data'**
+  String get exportPatientData;
+
+  /// No description provided for @exportPatientDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export {name}\'s data?'**
+  String exportPatientDataTitle(Object name);
+
+  /// No description provided for @exportPatientDataBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This makes one ZIP file with everything the clinic holds about this patient: details, visit notes, prescriptions, plans, bills, X-rays and other files. Give it only to the patient, or to someone they have authorised in writing. The export is recorded in the audit log.'**
+  String get exportPatientDataBody;
+
+  /// No description provided for @export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get export;
+
+  /// No description provided for @preparingExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the export…'**
+  String get preparingExport;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The export could not be made. Check the connection and try again.'**
+  String get exportFailed;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

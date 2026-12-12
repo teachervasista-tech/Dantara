@@ -2644,4 +2644,128 @@ class L10nEn extends L10n {
   String twoStepResetDone(Object name) {
     return '$name can now sign in with the password and set it up again.';
   }
+
+  @override
+  String get moreActions => 'More';
+
+  @override
+  String get recordARequest => 'Record a request';
+
+  @override
+  String get recordARequestHelp => 'When a patient asks for a copy of their records, a correction, deletion of their data, or makes a complaint, record it here so it is answered in time.';
+
+  @override
+  String get requestKindCopy => 'A copy of their records';
+
+  @override
+  String get requestKindCorrection => 'A correction';
+
+  @override
+  String get requestKindWithdrawConsent => 'Withdrawal of consent';
+
+  @override
+  String get requestKindDeletion => 'Deletion of their data';
+
+  @override
+  String get requestKindComplaint => 'A complaint';
+
+  @override
+  String get requestKindOther => 'Something else';
+
+  @override
+  String get whatDidTheyAskFor => 'What did they ask for?';
+
+  @override
+  String get requestDetails => 'Details (optional)';
+
+  @override
+  String receivedOn(Object date) {
+    return 'Received on $date';
+  }
+
+  @override
+  String get changeDate => 'Change date';
+
+  @override
+  String requestDueBy(Object date) {
+    return 'To be answered by $date';
+  }
+
+  @override
+  String requestRecorded(Object date) {
+    return 'Request recorded. To be answered by $date.';
+  }
+
+  @override
+  String get patientRequests => 'Patients\' requests';
+
+  @override
+  String get patientRequestsHelp => 'Requests for records, corrections and deletion, and complaints, with the date each is due';
+
+  @override
+  String get noRequestsYet => 'No requests recorded. Record one from the patient\'s page, under More.';
+
+  @override
+  String dueOn(Object date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get requestDueToday => 'Due today';
+
+  @override
+  String overdueSince(Object date) {
+    return 'Overdue since $date';
+  }
+
+  @override
+  String get requestDone => 'Done';
+
+  @override
+  String get requestRefused => 'Refused';
+
+  @override
+  String requestReceivedBy(Object date, Object name) {
+    return 'Received $date · recorded by $name';
+  }
+
+  @override
+  String requestClosedBy(Object status, Object date, Object name) {
+    return '$status on $date by $name';
+  }
+
+  @override
+  String get closeRequest => 'Close request';
+
+  @override
+  String get whatWasDone => 'What was done, or why it was refused';
+
+  @override
+  String get sayWhatWasDone => 'Say what was done.';
+
+  @override
+  String get deletionNotYetHelp => 'Dantara does not delete records yet. Medical and tax records usually have to be kept for some years: agree the period with your lawyer, then ask the Dantara administrator. Until then, tell the patient what will be kept and why.';
+
+  @override
+  String get copyRequestHelp => 'Use Export patient\'s data on the patient\'s page to make the copy.';
+
+  @override
+  String get exportPatientData => 'Export patient\'s data';
+
+  @override
+  String exportPatientDataTitle(Object name) {
+    return 'Export $name\'s data?';
+  }
+
+  @override
+  String get exportPatientDataBody => 'This makes one ZIP file with everything the clinic holds about this patient: details, visit notes, prescriptions, plans, bills, X-rays and other files. Give it only to the patient, or to someone they have authorised in writing. The export is recorded in the audit log.';
+
+  @override
+  String get export => 'Export';
+
+  @override
+  String get preparingExport => 'Preparing the export…';
+
+  @override
+  String get exportFailed => 'The export could not be made. Check the connection and try again.';
 }

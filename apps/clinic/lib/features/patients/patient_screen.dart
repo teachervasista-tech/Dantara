@@ -15,7 +15,9 @@ import '../schedule/booking_sheet.dart';
 import 'chart_tab.dart';
 import 'medical_alerts.dart';
 import 'patient_consent.dart';
+import 'patient_export.dart';
 import 'patient_language.dart';
+import 'patient_requests.dart';
 
 enum PatientTab {
   chart,
@@ -124,7 +126,30 @@ class _PatientScreenState extends ConsumerState<PatientScreen> with TickerProvid
                     icon: const Icon(Icons.event_outlined),
                     label: Text(tr.bookVisit),
                   ),
-          const SizedBox(width: 12),
+          if (patient.value case final p?)
+            PopupMenuButton<String>(
+              key: const Key('patient-more'),
+              tooltip: tr.moreActions,
+              onSelected: (action) => switch (action) {
+                'request' => recordPatientRequest(context, ref, p),
+                _ => exportPatientData(context, ref, p),
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  key: const Key('patient-record-request'),
+                  value: 'request',
+                  child: ListTile(leading: const Icon(Icons.pending_actions_outlined), title: Text(tr.recordARequest)),
+                ),
+                if (ref.read(meProvider).value?.role == 'owner')
+                  PopupMenuItem(
+                    key: const Key('patient-export'),
+                    value: 'export',
+                    child: ListTile(leading: const Icon(Icons.archive_outlined), title: Text(tr.exportPatientData)),
+                  ),
+              ],
+            )
+          else
+            const SizedBox(width: 12),
         ],
       ),
       body: asyncView(
