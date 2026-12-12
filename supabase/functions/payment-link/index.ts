@@ -2,9 +2,10 @@
 //   POST { invoice_id, amount_paise?, send_whatsapp? }  creates a Razorpay link for
 //        what is due (or part of it) and optionally queues it on WhatsApp;
 //   POST { action: "cancel", payment_id }                cancels an unpaid link.
+import { account, NoAccountError } from "../_shared/accounts.ts";
 import { linkForInvoice, outstanding, type InvoiceRow } from "../_shared/billing.ts";
 import { serviceClient, userClient } from "../_shared/db.ts";
-import { dbErrorMessage, env, fail, json, preflight, statusForDbError } from "../_shared/http.ts";
+import { dbErrorMessage, fail, json, preflight, statusForDbError } from "../_shared/http.ts";
 import { formatInr } from "../_shared/format.ts";
 import { cancelPaymentLink } from "../_shared/razorpay.ts";
 
@@ -54,19 +55,24 @@ Deno.serve(async (req) => {
     }
     return json({ payment_id: link.paymentId, url: link.url, amount_paise: amount, message_status: messageStatus });
   } catch (e) {
+    if (e instanceof NoAccountError) return fail(noRazorpay, 409);
     console.error("payment-link", e);
     return fail("Could not create the payment link. Check the Razorpay keys and try again.", 502);
   }
 });
 
+const noRazorpay = "This clinic has not added its Razorpay account. An owner can add it in Settings → Accounts.";
+
 async function cancel(asStaff: ReturnType<typeof userClient>, paymentId: unknown): Promise<Response> {
   if (typeof paymentId !== "string") return fail("payment_id is required");
-  const { data: p } = await asStaff.from("payments").select("id, status, gateway_ref").eq("id", paymentId).maybeSingle();
+  const { data: p } = await asStaff.from("payments").select("id, org_id, status, gateway_ref").eq("id", paymentId).maybeSingle();
   if (!p) return fail("Payment not found", 404);
   if (p.status !== "pending" || !p.gateway_ref) return fail("Only an unpaid link can be cancelled", 409);
   try {
-    await cancelPaymentLink(p.gateway_ref, env("RAZORPAY_KEY_ID"), env("RAZORPAY_KEY_SECRET"));
+    const razorpay = await account(serviceClient(), p.org_id, "razorpay");
+    await cancelPaymentLink(p.gateway_ref, razorpay.keyId, razorpay.keySecret);
   } catch (e) {
+    if (e instanceof NoAccountError) return fail(noRazorpay, 409);
     console.error("payment-link cancel", e);
     return fail("Razorpay did not cancel the link; it may have just been paid. Refresh in a minute.", 409);
   }

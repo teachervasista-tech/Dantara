@@ -5,6 +5,7 @@ import 'package:dantara_core/dantara_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../config.dart';
 import 'consent_texts.dart';
 import 'repository.dart';
 
@@ -1772,6 +1773,45 @@ class SupabaseRepository implements ClinicRepository {
     final data = await db.rpc('export_patient', params: {'p_patient': patientId});
     return (data as Map).cast<String, Object?>();
   });
+
+  // ------------------------------------------------- the clinic's own accounts
+
+  @override
+  Future<List<ClinicAccount>> clinicAccounts() async {
+    final rows = await db.from('clinic_accounts').select('provider, settings, keys_changed_at, updated_by').eq('org_id', ctx.orgId);
+    return [
+      for (final r in rows)
+        ClinicAccount(
+          provider: AccountProvider.fromKey(r['provider'] as String),
+          settings: (r['settings'] as Map).cast<String, Object?>(),
+          keysChangedAt: DateTime.parse(r['keys_changed_at'] as String),
+          updatedBy: r['updated_by'] as String?,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> saveClinicAccount(AccountProvider provider, {required Map<String, Object?> settings, required Map<String, String> keys}) =>
+      _dbRules(() async {
+        try {
+          await db.rpc(
+            'save_clinic_account',
+            params: {'p_branch': ctx.branchId, 'p_provider': provider.key, 'p_settings': settings, 'p_keys': keys},
+          );
+        } on PostgrestException catch (e) {
+          if (e.code == '22023') throw StateError(e.message);
+          rethrow;
+        }
+      });
+
+  @override
+  Future<void> removeClinicAccount(AccountProvider provider) => _dbRules(() async {
+    await db.rpc('remove_clinic_account', params: {'p_branch': ctx.branchId, 'p_provider': provider.key});
+  });
+
+  @override
+  String? webhookAddress(AccountProvider provider) =>
+      provider.webhookAddress(supabaseUrl: AppConfig.supabaseUrl, orgId: ctx.orgId);
 
   // ------------------------------------------------- staff, chairs and hours
 

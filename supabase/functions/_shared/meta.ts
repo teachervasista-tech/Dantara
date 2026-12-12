@@ -1,13 +1,14 @@
 // Sending through the WhatsApp Cloud API (Deno).
-import { env } from "./http.ts";
+import type { WhatsAppAccount } from "./accounts.ts";
 import { WhatsAppError, whatsAppLanguage } from "./whatsapp.ts";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 
-export async function sendWhatsApp(payload: Record<string, unknown>): Promise<{ id: string }> {
-  const res = await fetch(`${GRAPH}/${env("WHATSAPP_PHONE_NUMBER_ID")}/messages`, {
+/** Sends from the clinic's own number. */
+export async function sendWhatsApp(account: WhatsAppAccount, payload: Record<string, unknown>): Promise<{ id: string }> {
+  const res = await fetch(`${GRAPH}/${encodeURIComponent(account.phoneNumberId)}/messages`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${env("WHATSAPP_TOKEN")}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${account.token}` },
     body: JSON.stringify(payload),
   });
   const json = await res.json().catch(() => ({}));
@@ -16,25 +17,29 @@ export async function sendWhatsApp(payload: Record<string, unknown>): Promise<{ 
 }
 
 /**
- * Languages the one-time code template is approved in, from
- * WHATSAPP_OTP_LANGUAGES. WhatsApp refuses a language it has not approved, which
- * would lock the patient out, so add "te" only after approval.
+ * The language of the one-time code: the patient's, if the clinic has ticked it
+ * as approved for its code template. WhatsApp refuses a language it has not
+ * approved, which would lock the patient out, so anything else gets English.
  */
-export function otpLanguage(language: string, approved = (globalThis as any).Deno?.env.get("WHATSAPP_OTP_LANGUAGES") ?? "en,hi"): string {
+export function otpLanguage(language: string, approved: string[] = ["en"]): string {
   const code = whatsAppLanguage(language);
-  return approved.split(",").map((l: string) => l.trim()).includes(code) ? code : "en";
+  return approved.includes(code) ? code : "en";
 }
 
 /** Authentication template with a one-time code (body {{1}} and copy-code button). */
-export function otpMessage(to: string, code: string, language: string): Record<string, unknown> {
-  const name = (globalThis as any).Deno?.env.get("WHATSAPP_OTP_TEMPLATE") ?? "dantara_otp";
+export function otpMessage(
+  to: string,
+  code: string,
+  language: string,
+  account: Pick<WhatsAppAccount, "otpTemplate" | "otpLanguages">,
+): Record<string, unknown> {
   return {
     messaging_product: "whatsapp",
     to,
     type: "template",
     template: {
-      name,
-      language: { code: otpLanguage(language) },
+      name: account.otpTemplate,
+      language: { code: otpLanguage(language, account.otpLanguages) },
       components: [
         { type: "body", parameters: [{ type: "text", text: code }] },
         { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },

@@ -293,6 +293,19 @@ class DelegatingRepository implements ClinicRepository {
   Future<void> logReportExport(ReportPeriod period) => inner.logReportExport(period);
 
   @override
+  Future<List<ClinicAccount>> clinicAccounts() => inner.clinicAccounts();
+
+  @override
+  Future<void> saveClinicAccount(AccountProvider provider, {required Map<String, Object?> settings, required Map<String, String> keys}) =>
+      inner.saveClinicAccount(provider, settings: settings, keys: keys);
+
+  @override
+  Future<void> removeClinicAccount(AccountProvider provider) => inner.removeClinicAccount(provider);
+
+  @override
+  String? webhookAddress(AccountProvider provider) => inner.webhookAddress(provider);
+
+  @override
   Future<List<PatientRequest>> patientRequests({String? patientId}) => inner.patientRequests(patientId: patientId);
 
   @override

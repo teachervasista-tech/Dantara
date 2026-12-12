@@ -1,7 +1,7 @@
 // Invoice balances and Razorpay links, shared by payment-link and patient-link.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { account } from "./accounts.ts";
 import { createPaymentLink, paymentLinkRequest } from "./razorpay.ts";
-import { env } from "./http.ts";
 
 export interface InvoiceRow {
   id: string;
@@ -35,7 +35,8 @@ export async function outstanding(db: SupabaseClient, invoices: InvoiceRow[]): P
 
 /**
  * Creates (or reuses) a Razorpay link for what is due on [invoice] and records
- * it as a pending payment. [db] must be the service client.
+ * it as a pending payment, paid into the clinic's own Razorpay account. [db]
+ * must be the service client. Throws NoAccountError if the clinic has none.
  */
 export async function linkForInvoice(
   db: SupabaseClient,
@@ -49,6 +50,7 @@ export async function linkForInvoice(
     .order("received_at", { ascending: false }).limit(1).maybeSingle();
   if (open?.payment_url) return { paymentId: open.id, url: open.payment_url, amountPaise };
 
+  const razorpay = await account(db, invoice.org_id, "razorpay");
   const [{ data: patient, error: pe }, { data: branch, error: be }] = await Promise.all([
     db.from("patients").select("full_name, phone").eq("id", invoice.patient_id).single(),
     db.from("branches").select("name").eq("id", invoice.branch_id).single(),
@@ -65,8 +67,8 @@ export async function linkForInvoice(
       clinicName: branch.name,
       expireBy: new Date(now.getTime() + 15 * 86_400_000),
     }),
-    env("RAZORPAY_KEY_ID"),
-    env("RAZORPAY_KEY_SECRET"),
+    razorpay.keyId,
+    razorpay.keySecret,
   );
 
   const { data: row, error } = await db.from("payments").insert({

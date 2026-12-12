@@ -1,33 +1,44 @@
 // WhatsApp Cloud API webhook: delivery statuses, STOP (opt-out) and "1"
-// (confirm the next appointment). GET is Meta's subscription check.
+// (confirm the next appointment). GET is Meta's subscription check. Each clinic
+// gives its Meta app the address .../whatsapp-webhook/<clinic id> shown in
+// Settings → Accounts, and everything here stays within that clinic.
+import { clinicFromUrl, findAccount } from "../_shared/accounts.ts";
+import { timingSafeEqual } from "../_shared/crypto.ts";
 import { serviceClient } from "../_shared/db.ts";
-import { env, fail, json } from "../_shared/http.ts";
+import { fail, json } from "../_shared/http.ts";
 import { isConfirm, isStop, parseInbound, statusFor, verifyMetaSignature } from "../_shared/whatsapp.ts";
 
 const rank: Record<string, number> = { queued: 0, sent: 1, delivered: 2, read: 3, failed: 4 };
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
+  if (req.method !== "GET" && req.method !== "POST") return fail("GET or POST only", 405);
+  const clinic = clinicFromUrl(req.url);
+  if (!clinic) return fail("Use the webhook address shown in Settings → Accounts", 404);
+  const db = serviceClient();
+  const whatsapp = await findAccount(db, clinic, "whatsapp");
+  if (!whatsapp) return fail("Not allowed", 403);
+
   if (req.method === "GET") {
-    if (url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === env("WHATSAPP_VERIFY_TOKEN")) {
+    if (url.searchParams.get("hub.mode") === "subscribe" &&
+        timingSafeEqual(url.searchParams.get("hub.verify_token") ?? "", whatsapp.verifyToken)) {
       return new Response(url.searchParams.get("hub.challenge") ?? "", { status: 200 });
     }
     return fail("Not allowed", 403);
   }
-  if (req.method !== "POST") return fail("GET or POST only", 405);
 
   const raw = await req.text();
-  if (!(await verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"), env("WHATSAPP_APP_SECRET")))) {
+  if (!(await verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"), whatsapp.appSecret))) {
     return fail("Bad signature", 401);
   }
-  const update = parseInbound(JSON.parse(raw));
-  const db = serviceClient();
+  const update = parseInbound(JSON.parse(raw), whatsapp.phoneNumberId);
   const now = new Date().toISOString();
 
   for (const s of update.statuses) {
     const status = statusFor(s.status);
     if (!status) continue;
-    const { data: row } = await db.from("message_log").select("id, status").eq("provider_message_id", s.providerId).maybeSingle();
+    const { data: row } = await db.from("message_log").select("id, status")
+      .eq("org_id", clinic).eq("provider_message_id", s.providerId).maybeSingle();
     // Statuses can arrive out of order; never go back (read → delivered).
     if (!row || (rank[status] ?? 0) <= (rank[row.status] ?? 0)) continue;
     await db.from("message_log").update({ status, error: s.error ?? null, updated_at: now }).eq("id", row.id);
@@ -35,7 +46,8 @@ Deno.serve(async (req) => {
 
   for (const m of update.messages) {
     const last10 = m.from.replace(/\D/g, "").slice(-10);
-    const { data: patients } = await db.from("patients").select("id, org_id, phone").like("phone", `%${last10}`).is("deleted_at", null);
+    const { data: patients } = await db.from("patients").select("id, org_id, phone")
+      .eq("org_id", clinic).like("phone", `%${last10}`).is("deleted_at", null);
     if (!patients?.length) continue;
 
     if (isStop(m.text)) {

@@ -2768,4 +2768,116 @@ class L10nTe extends L10n {
 
   @override
   String get exportFailed => 'ఎక్స్‌పోర్ట్ తయారు కాలేదు. కనెక్షన్ చూసి మళ్ళీ ప్రయత్నించండి.';
+
+  @override
+  String get accountsTitle => 'WhatsApp, SMS, పేమెంట్ అకౌంట్లు';
+
+  @override
+  String get accountsTileHelp => 'ఈ క్లినిక్ సొంత WhatsApp నంబర్, SMS సెండర్, Razorpay అకౌంట్';
+
+  @override
+  String get accountsIntro => 'మెసేజ్‌లు ఈ క్లినిక్ సొంత WhatsApp నంబర్ నుండి వెళ్తాయి, ఆన్‌లైన్ పేమెంట్లు దీని సొంత Razorpay అకౌంట్‌లోకి వస్తాయి. కీలు ఎన్‌క్రిప్ట్ చేసి దాచబడతాయి; ఓనర్‌తో సహా ఎవరూ వాటిని మళ్ళీ చూడలేరు. కీ మార్చడానికి కొత్తది టైప్ చేయండి.';
+
+  @override
+  String get accountsOnlyOwner => 'వీటిని ఓనర్ మాత్రమే మార్చగలరు.';
+
+  @override
+  String get whatsappAccount => 'WhatsApp అకౌంట్';
+
+  @override
+  String get smsAccount => 'SMS అకౌంట్ (MSG91)';
+
+  @override
+  String get razorpayAccount => 'Razorpay ఆన్‌లైన్ పేమెంట్లు';
+
+  @override
+  String get accountSetUp => 'సెటప్ అయింది';
+
+  @override
+  String get accountNotSetUp => 'సెటప్ కాలేదు';
+
+  @override
+  String accountKeysChanged(Object date) {
+    return 'కీలు చివరిగా మార్చింది $date';
+  }
+
+  @override
+  String get whatsappAccountHelp => 'రిమైండర్లు, పేషెంట్ పేజీ లింకులు, వన్-టైమ్ కోడ్‌లు. Meta లో: ఫోన్ నంబర్ ID, టోకెన్ కోసం WhatsApp → API Setup; యాప్ సీక్రెట్ కోసం App settings → Basic.';
+
+  @override
+  String get smsAccountHelp => 'WhatsApp పేషెంట్‌ను చేరలేనప్పుడు వాడతారు. ఐచ్ఛికం.';
+
+  @override
+  String get razorpayAccountHelp => 'బిల్లులకు పేమెంట్ లింకులు, ఈ క్లినిక్ బ్యాంక్ అకౌంట్‌లోకి. Razorpay లో: Account & Settings → API keys. ఐచ్ఛికం.';
+
+  @override
+  String get phoneNumberId => 'ఫోన్ నంబర్ ID';
+
+  @override
+  String get codeTemplateName => 'వన్-టైమ్ కోడ్ టెంప్లేట్ పేరు';
+
+  @override
+  String get accessToken => 'యాక్సెస్ టోకెన్';
+
+  @override
+  String get appSecret => 'యాప్ సీక్రెట్';
+
+  @override
+  String get smsAuthKey => 'MSG91 ఆథ్ కీ (auth key)';
+
+  @override
+  String get smsCodeTemplateId => 'వన్-టైమ్ కోడ్‌లకు MSG91 టెంప్లేట్ ID (ఐచ్ఛికం)';
+
+  @override
+  String get razorpayKeyId => 'కీ ID (Key ID)';
+
+  @override
+  String get razorpayKeySecret => 'కీ సీక్రెట్ (Key secret)';
+
+  @override
+  String get razorpayWebhookSecret => 'వెబ్‌హుక్ సీక్రెట్ (Webhook secret)';
+
+  @override
+  String get keySavedLeaveEmpty => 'సేవ్ అయింది. అదే ఉంచాలంటే ఖాళీగా వదిలేయండి.';
+
+  @override
+  String get codeLanguagesApproved => 'కోడ్ టెంప్లేట్‌ను Meta ఆమోదించిన భాషలు';
+
+  @override
+  String get codeLanguagesHelp => 'Meta ఆమోదించిన తర్వాతే భాషను ఎంచుకోండి. మిగతా భాషల పేషెంట్లకు కోడ్ ఇంగ్లీష్‌లో వెళ్తుంది.';
+
+  @override
+  String get webhookAddress => 'వెబ్‌హుక్ అడ్రస్';
+
+  @override
+  String get webhookVerifyToken => 'వెరిఫై టోకెన్';
+
+  @override
+  String get whatsappWebhookHelp => 'Meta లో WhatsApp → Configuration లో ఈ అడ్రస్, వెరిఫై టోకెన్ జోడించి, messages కు సబ్‌స్క్రైబ్ చేయండి. ఇది లేకపోతే డెలివరీ అప్‌డేట్లు, STOP లాంటి జవాబులు అందవు.';
+
+  @override
+  String get razorpayWebhookHelp => 'Razorpay లో ఈ అడ్రస్, పైన ఉన్న webhook secret తో వెబ్‌హుక్ జోడించండి: payment_link.paid, payment_link.expired, payment_link.cancelled. ఇది లేకపోతే ఆన్‌లైన్ పేమెంట్లు నమోదు కావు.';
+
+  @override
+  String copiedText(Object what) {
+    return '$what కాపీ అయింది';
+  }
+
+  @override
+  String accountSaved(Object name) {
+    return '$name సేవ్ అయింది';
+  }
+
+  @override
+  String accountRemoved(Object name) {
+    return '$name తీసేశారు';
+  }
+
+  @override
+  String removeAccountTitle(Object name) {
+    return '$name అకౌంట్ తీసేయాలా?';
+  }
+
+  @override
+  String get removeAccountBody => 'దీని కీలు తొలగించబడతాయి. మళ్ళీ జోడించే వరకు దీని ద్వారా ఏమీ పంపబడదు, అందదు.';
 }

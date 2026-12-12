@@ -1738,5 +1738,74 @@
   "exportPatientDataBody": "This makes one ZIP file with everything the clinic holds about this patient: details, visit notes, prescriptions, plans, bills, X-rays and other files. Give it only to the patient, or to someone they have authorised in writing. The export is recorded in the audit log.",
   "export": "Export",
   "preparingExport": "Preparing the export…",
-  "exportFailed": "The export could not be made. Check the connection and try again."
+  "exportFailed": "The export could not be made. Check the connection and try again.",
+  "accountsTitle": "WhatsApp, SMS and payment accounts",
+  "accountsTileHelp": "This clinic's own WhatsApp number, SMS sender and Razorpay account",
+  "accountsIntro": "Messages go out from this clinic's own WhatsApp number, and online payments go into its own Razorpay account. Keys are stored encrypted and nobody can read them back, not even an owner. To change a key, type the new one.",
+  "accountsOnlyOwner": "Only an owner can change these.",
+  "whatsappAccount": "WhatsApp",
+  "smsAccount": "SMS (MSG91)",
+  "razorpayAccount": "Razorpay online payments",
+  "accountSetUp": "Set up",
+  "accountNotSetUp": "Not set up",
+  "accountKeysChanged": "Keys last changed {date}",
+  "@accountKeysChanged": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "whatsappAccountHelp": "Reminders, links to patients' pages and one-time codes. From Meta: WhatsApp → API Setup for the phone number ID and token, and App settings → Basic for the app secret.",
+  "smsAccountHelp": "Used when WhatsApp cannot reach a patient. Optional.",
+  "razorpayAccountHelp": "Payment links for bills, paid into this clinic's bank account. From Razorpay: Account & Settings → API keys. Optional.",
+  "phoneNumberId": "Phone number ID",
+  "codeTemplateName": "One-time code template name",
+  "accessToken": "Access token",
+  "appSecret": "App secret",
+  "smsAuthKey": "MSG91 auth key",
+  "smsCodeTemplateId": "MSG91 template ID for one-time codes (optional)",
+  "razorpayKeyId": "Key ID",
+  "razorpayKeySecret": "Key secret",
+  "razorpayWebhookSecret": "Webhook secret",
+  "keySavedLeaveEmpty": "Saved. Leave empty to keep it.",
+  "codeLanguagesApproved": "Languages Meta has approved the code template in",
+  "codeLanguagesHelp": "Tick a language only after Meta approves it. Patients in any other language get the code in English.",
+  "webhookAddress": "Webhook address",
+  "webhookVerifyToken": "Verify token",
+  "whatsappWebhookHelp": "In Meta, add this address and verify token under WhatsApp → Configuration, and subscribe to messages. Without it, delivery updates and replies such as STOP are not received.",
+  "razorpayWebhookHelp": "In Razorpay, add a webhook with this address and the webhook secret above, for payment_link.paid, payment_link.expired and payment_link.cancelled. Without it, online payments are not recorded.",
+  "copiedText": "{what} copied",
+  "@copiedText": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "accountSaved": "{name} saved",
+  "@accountSaved": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "accountRemoved": "{name} removed",
+  "@accountRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeAccountTitle": "Remove the {name} account?",
+  "@removeAccountTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeAccountBody": "Its keys are deleted. Nothing is sent or received through it until it is added again."
 }
