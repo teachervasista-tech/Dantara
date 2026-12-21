@@ -1318,15 +1318,15 @@ class DemoRepository implements ClinicRepository {
 
   // ---------------------------------------------------------------- messaging
 
-  /// The wording seeded for every new clinic (see 20261208000003_org_defaults.sql;
+  /// The wording seeded for every new clinic (see 20270427000001_confirmation_wording.sql;
   /// the suggested SMS wording is in 20270202000001_sms_fallback.sql). No SMS
   /// template ids: each clinic registers its own on DLT.
   static const defaultTemplates = [
     MessageTemplate(
       kind: MessageKind.appointmentConfirmation,
-      waTemplateName: 'appt_confirm_v1',
+      waTemplateName: 'appt_confirm_v2',
       smsBody: 'Hi {{name}}, your appointment at {{clinic}} is on {{datetime}}. Confirm or change: {{link}}',
-      body: 'Hi {{name}}, your appointment at {{clinic}} is booked for {{datetime}}. Reply 1 to confirm, 2 to reschedule.',
+      body: 'Hi {{name}}, your appointment at {{clinic}} is booked for {{datetime}}. Reply 1 to confirm, or call {{phone}} to change it.',
     ),
     MessageTemplate(
       kind: MessageKind.appointmentReminder,

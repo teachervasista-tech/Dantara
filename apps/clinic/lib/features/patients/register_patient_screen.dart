@@ -127,15 +127,22 @@ class _RegisterPatientScreenState extends ConsumerState<RegisterPatientScreen> {
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: SegmentedButton<Gender>(
-                        emptySelectionAllowed: true,
-                        segments: [
-                          ButtonSegment(value: Gender.female, label: Text(tr.female)),
-                          ButtonSegment(value: Gender.male, label: Text(tr.male)),
-                          ButtonSegment(value: Gender.other, label: Text(tr.otherLabel)),
+                      // Chips, not a SegmentedButton: its equal widths split "Female" when text is enlarged.
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final (gender, label) in [
+                            (Gender.female, tr.female),
+                            (Gender.male, tr.male),
+                            (Gender.other, tr.otherLabel),
+                          ])
+                            ChoiceChip(
+                              label: Text(label),
+                              selected: _gender == gender,
+                              onSelected: (on) => setState(() => _gender = on ? gender : null),
+                            ),
                         ],
-                        selected: {?_gender},
-                        onSelectionChanged: (s) => setState(() => _gender = s.firstOrNull),
                       ),
                     ),
                   ],

@@ -8,6 +8,7 @@ import 'package:dantara_clinic/l10n/l10n.dart';
 import 'package:dantara_core/dantara_core.dart';
 import 'package:dantara_ui/pdf.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +30,22 @@ Future<void> loadFonts() async {
     }
     await loader.load();
   }
+}
+
+/// Button labels with a word broken across two lines.
+List<String> splitLabels() {
+  final buttons = find.byWidgetPredicate((w) => w is SegmentedButton || w is ButtonStyleButton || w is RawChip);
+  return [
+    for (final e in find.descendant(of: buttons, matching: find.byType(RichText)).evaluate())
+      if (e.renderObject case final RenderParagraph p)
+        for (final word in RegExp(r'\S+').allMatches(p.text.toPlainText()))
+          if (p.getBoxesForSelection(TextSelection(baseOffset: word.start, extentOffset: word.end)) case [
+            final first,
+            ...,
+            final last,
+          ] when last.top >= first.bottom)
+            p.text.toPlainText(),
+  ];
 }
 
 Future<void> useTelugu() async {
@@ -237,6 +254,51 @@ void main() {
         expect(find.textContaining(telugu), findsWidgets, reason: path);
       }
     });
+  }
+
+  for (final language in AppLanguage.values) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('no word is split on the tooth buttons of a phone: ${language.name}, text x$scale', (tester) async {
+        await tester.runAsync(loadFonts);
+        await setAppLanguage(language);
+        addTearDown(() => setAppLanguage(AppLanguage.en));
+        final repo = await pump(tester, phone, textScale: scale);
+        final id = (await repo.searchPatients('Asha')).first.id;
+        GoRouter.of(tester.element(find.byType(Scaffold).last)).go('/patients/$id?tab=chart');
+        await tester.pumpAndSettle();
+        final tooth = find.byKey(const ValueKey('tooth-16'));
+        await tester.ensureVisible(tooth);
+        await tap(tester, tooth);
+        expect(find.text(tr.planTreatment), findsOneWidget);
+        expect(splitLabels(), isEmpty);
+      });
+    }
+  }
+
+  for (final language in AppLanguage.values) {
+    for (final scale in [1.0, 1.3]) {
+      for (final (screen, path, last) in [
+        ('registration', '/patients/new', () => find.text(tr.otherLabel)),
+        ('opening hours', '/settings/chairs', () => find.byKey(const Key('slot-minutes'))),
+      ]) {
+        testWidgets('no word is split on the $screen buttons of a phone: ${language.name}, text x$scale', (
+          tester,
+        ) async {
+          await tester.runAsync(loadFonts);
+          await setAppLanguage(language);
+          addTearDown(() => setAppLanguage(AppLanguage.en));
+          await pump(tester, phone, textScale: scale);
+          GoRouter.of(tester.element(find.byType(Scaffold).last)).go(path);
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(last(), 200, scrollable: find.byType(Scrollable).last);
+          expect(splitLabels(), isEmpty);
+          for (final e in find.descendant(of: find.byType(ChoiceChip), matching: find.byType(RichText)).evaluate()) {
+            final label = e.renderObject! as RenderParagraph;
+            expect(label.size.height, lessThan(32 * scale), reason: '${label.text.toPlainText()} is on one line');
+          }
+        });
+      }
+    }
   }
 
   test('documents are the same in both languages', () async {

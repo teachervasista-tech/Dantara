@@ -100,9 +100,12 @@ test("message values", () => {
     link: "https://p.example.in/p/x",
     reason: "6-month check-up",
   });
-  assert.equal(linkPurposeFor("plan_share"), "plan");
-  assert.equal(linkPurposeFor("appointment_reminder"), "appointment");
-  assert.equal(linkPurposeFor("recall"), null);
+  assert.equal(linkPurposeFor("plan_share", "See your plan: {{link}}"), "plan");
+  assert.equal(linkPurposeFor("appointment_reminder", "Confirm or change: {{ link }}"), "appointment");
+  assert.equal(linkPurposeFor("recall", "Call {{phone}}"), null);
+  // No link in the wording: sent without a patient website.
+  assert.equal(linkPurposeFor("appointment_confirmation", "Booked for {{datetime}}. Reply 1 to confirm."), null);
+  assert.equal(linkPurposeFor("appointment_reminder", "Visit on {{datetime}}. Reply 1 to confirm."), null);
 });
 
 test("WhatsApp template message uses positional parameters", () => {

@@ -121,8 +121,8 @@ const teluguTemplates = [
     kind: MessageKind.appointmentConfirmation,
     language: 'te',
     active: false,
-    waTemplateName: 'appt_confirm_v1',
-    body: 'నమస్తే {{name}}, {{clinic}}లో మీ అపాయింట్‌మెంట్ {{datetime}}కి బుక్ అయింది. కన్ఫర్మ్ చేయడానికి 1, సమయం మార్చడానికి 2 అని రిప్లై ఇవ్వండి.',
+    waTemplateName: 'appt_confirm_v2',
+    body: 'నమస్తే {{name}}, {{clinic}}లో మీ అపాయింట్‌మెంట్ {{datetime}}కి బుక్ అయింది. కన్ఫర్మ్ చేయడానికి 1 అని రిప్లై ఇవ్వండి. సమయం మార్చడానికి {{phone}}కు కాల్ చేయండి.',
     smsBody:
         'నమస్తే {{name}}, {{clinic}}లో మీ అపాయింట్‌మెంట్: {{datetime}}. కన్ఫర్మ్ చేయడానికి లేదా మార్చడానికి: {{link}}',
   ),

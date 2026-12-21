@@ -76,9 +76,10 @@ void main() {
       for (final MapEntry(key: code, value: text) in teluguAftercare.entries) {
         expect(sql, contains("when '$code' then e'${text.replaceAll('\n', r'\n')}'"));
       }
+      final messages = File('../../supabase/migrations/20270427000001_confirmation_wording.sql').readAsStringSync();
       for (final t in teluguTemplates) {
-        expect(sql, contains("'${t.body}'"));
-        expect(sql, contains("'${t.smsBody}'"));
+        expect(messages, contains("'${t.body}'"));
+        expect(messages, contains("'${t.smsBody}'"));
       }
     });
 
