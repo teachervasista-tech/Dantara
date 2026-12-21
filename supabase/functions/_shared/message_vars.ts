@@ -1,5 +1,6 @@
 // Values for template placeholders, gathered by whatsapp-send.
 import { firstName, formatInr, formatIst } from "./format.ts";
+import { templateVariables } from "./templates.ts";
 
 /** A treatment's name and after-care in other languages, as stored on procedures. */
 export type Translations = Record<string, { name?: string; aftercare?: string; checked?: boolean }> | null | undefined;
@@ -51,8 +52,15 @@ export function messageVars(c: MessageContext): Record<string, string> {
   return all;
 }
 
-/** Which link a message carries, by template. */
-export function linkPurposeFor(templateKey: string): "appointment" | "plan" | "payment" | "documents" | null {
+/**
+ * Which link a message carries, by template. Null when its wording has no
+ * {{link}}: such a message needs no patient website.
+ */
+export function linkPurposeFor(
+  templateKey: string,
+  wording: string,
+): "appointment" | "plan" | "payment" | "documents" | null {
+  if (!templateVariables(wording).includes("link")) return null;
   switch (templateKey) {
     case "appointment_confirmation":
     case "appointment_reminder":

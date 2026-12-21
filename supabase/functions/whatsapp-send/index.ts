@@ -107,8 +107,8 @@ async function sendOne(db: Db, accounts: Accounts, msg: any): Promise<"sent" | "
   ctx.clinicName = branch.name;
   ctx.clinicPhone = branch.phone ?? "";
 
-  // A link to the patient page, unless the message already carries one (Razorpay).
-  const purpose = linkPurposeFor(msg.template_key);
+  // A link to the patient page, if the wording has one and the message does not already carry it (Razorpay).
+  const purpose = linkPurposeFor(msg.template_key, (sms ? template.sms_body : template.body_preview) ?? "");
   if (purpose && !msg.vars?.link) {
     const entityId = purpose === "payment" || purpose === "documents" ? patient.id : msg.related_id;
     if (entityId) {
