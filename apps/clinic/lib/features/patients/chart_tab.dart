@@ -266,14 +266,22 @@ class _FindingSheetState extends ConsumerState<_FindingSheet> {
               ),
             ],
             const SizedBox(height: 16),
-            SegmentedButton<FindingStatus>(
-              segments: [
-                ButtonSegment(value: FindingStatus.existing, label: Text(tr.found)),
-                ButtonSegment(value: FindingStatus.planned, label: Text(tr.planTreatment)),
-                ButtonSegment(value: FindingStatus.completed, label: Text(tr.doneToday)),
+            // Chips, not a SegmentedButton: its equal widths split long words on a phone.
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final (status, label) in [
+                  (FindingStatus.existing, tr.found),
+                  (FindingStatus.planned, tr.planTreatment),
+                  (FindingStatus.completed, tr.doneToday),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _status == status,
+                    onSelected: (_) => setState(() => _status = status),
+                  ),
               ],
-              selected: {_status},
-              onSelectionChanged: (s) => setState(() => _status = s.first),
             ),
             if (_status == FindingStatus.planned) ...[
               const SizedBox(height: 12),

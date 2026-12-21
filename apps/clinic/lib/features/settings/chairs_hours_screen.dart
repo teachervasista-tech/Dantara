@@ -291,11 +291,18 @@ class _HoursSectionState extends ConsumerState<_HoursSection> {
         const SizedBox(height: 16),
         Text(tr.bookingSlots, style: text.labelLarge),
         const SizedBox(height: 4),
-        SegmentedButton<int>(
+        Wrap(
           key: const Key('slot-minutes'),
-          segments: [for (final m in ClinicHours.slotChoices) ButtonSegment(value: m, label: Text(tr.minutesCount(m)))],
-          selected: {_draft.slotMinutes},
-          onSelectionChanged: edit ? (v) => _set(_draft.copyWith(slotMinutes: v.single)) : null,
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final m in ClinicHours.slotChoices)
+              ChoiceChip(
+                label: Text(tr.minutesCount(m)),
+                selected: _draft.slotMinutes == m,
+                onSelected: edit ? (_) => _set(_draft.copyWith(slotMinutes: m)) : null,
+              ),
+          ],
         ),
         if (problems.isNotEmpty)
           Padding(
