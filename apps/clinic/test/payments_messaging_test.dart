@@ -247,7 +247,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('edit-template-appointment_reminder')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Confirm or change: {{link}}'), findsOneWidget, reason: 'suggested DLT wording');
+    expect(find.textContaining('To change or cancel, call {{phone}}.'), findsOneWidget, reason: 'suggested DLT wording');
     expect(find.textContaining('1 SMS before placeholders'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('template-sms-id')), 'not valid!');

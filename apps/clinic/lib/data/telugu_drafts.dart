@@ -124,7 +124,7 @@ const teluguTemplates = [
     waTemplateName: 'appt_confirm_v2',
     body: 'నమస్తే {{name}}, {{clinic}}లో మీ అపాయింట్‌మెంట్ {{datetime}}కి బుక్ అయింది. కన్ఫర్మ్ చేయడానికి 1 అని రిప్లై ఇవ్వండి. సమయం మార్చడానికి {{phone}}కు కాల్ చేయండి.',
     smsBody:
-        'నమస్తే {{name}}, {{clinic}}లో మీ అపాయింట్‌మెంట్: {{datetime}}. కన్ఫర్మ్ చేయడానికి లేదా మార్చడానికి: {{link}}',
+        'నమస్తే {{name}}, {{clinic}}లో మీ అపాయింట్‌మెంట్: {{datetime}}. సమయం మార్చడానికి లేదా రద్దు చేయడానికి {{phone}}కు కాల్ చేయండి.',
   ),
   MessageTemplate(
     kind: MessageKind.appointmentReminder,
@@ -132,7 +132,7 @@ const teluguTemplates = [
     active: false,
     waTemplateName: 'appt_reminder_v1',
     body: 'గుర్తు చేస్తున్నాము: {{name}}, {{clinic}}లో మీ డెంటల్ అపాయింట్‌మెంట్ {{datetime}}కి ఉంది. కన్ఫర్మ్ చేయడానికి 1 అని రిప్లై ఇవ్వండి.',
-    smsBody: 'గుర్తు చేస్తున్నాము: {{name}}, {{clinic}}లో మీ డెంటల్ అపాయింట్‌మెంట్: {{datetime}}. కన్ఫర్మ్ చేయడానికి లేదా మార్చడానికి: {{link}}',
+    smsBody: 'గుర్తు చేస్తున్నాము: {{name}}, {{clinic}}లో మీ డెంటల్ అపాయింట్‌మెంట్: {{datetime}}. సమయం మార్చడానికి లేదా రద్దు చేయడానికి {{phone}}కు కాల్ చేయండి.',
   ),
   MessageTemplate(
     kind: MessageKind.planShare,
