@@ -76,9 +76,12 @@ void main() {
       for (final MapEntry(key: code, value: text) in teluguAftercare.entries) {
         expect(sql, contains("when '$code' then e'${text.replaceAll('\n', r'\n')}'"));
       }
-      final messages = File('../../supabase/migrations/20270427000001_confirmation_wording.sql').readAsStringSync();
+      final messages = File('../../supabase/migrations/20270504000001_sms_wording.sql').readAsStringSync();
       for (final t in teluguTemplates) {
         expect(messages, contains("'${t.body}'"));
+        expect(messages, contains("'${t.smsBody}'"));
+      }
+      for (final t in DemoRepository.defaultTemplates) {
         expect(messages, contains("'${t.smsBody}'"));
       }
     });
@@ -94,6 +97,12 @@ void main() {
         expect(t.waTemplateName, en.waTemplateName);
         expect(t.active, isFalse);
         expect(templateProblem(t), isNull);
+        if (t.kind == MessageKind.appointmentConfirmation || t.kind == MessageKind.appointmentReminder) {
+          for (final sms in [t.smsBody!, en.smsBody!]) {
+            expect(templateVariables(sms), isNot(contains('link')), reason: 'sent without a patient website');
+            expect(templateVariables(sms), contains('phone'));
+          }
+        }
       }
     });
 
