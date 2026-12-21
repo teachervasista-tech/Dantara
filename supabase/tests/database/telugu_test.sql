@@ -2,7 +2,7 @@
 -- fallback, and the patient's language does not change who may be messaged.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f1', 'owner-f@test.local');
 create temp table ctx (k text primary key, v uuid);
@@ -44,6 +44,12 @@ select is((select count(*)::int from public.message_templates t join public.mess
                   is distinct from
                   (select array_agg(distinct m[1] order by m[1]) from regexp_matches(e.body_preview, '\{\{(\w+)\}\}', 'g') m)), 0,
   'with the same placeholders as the English');
+
+select is((select count(*)::int from public.message_templates where key = 'appointment_confirmation'
+            and wa_template_name = 'appt_confirm_v2' and body_preview like '%{{phone}}%'), 2,
+  'the confirmation gives a number to call, in both languages');
+select is((select count(*)::int from public.message_templates where body_preview ~ '\m2\M'), 0,
+  'no message asks for a reply of 2, which nothing acts on');
 
 update public.message_templates set active = true where key = 'recall' and language = 'te';
 select ok((select active from public.message_templates where key = 'recall' and language = 'te'), 'Telugu can be switched on');
