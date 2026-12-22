@@ -20,6 +20,7 @@ List<String> texts(S s) => [
   s.yourBills, s.amountDue('X1'), s.nothingDue, s.pay('X1'), s.paid, s.payNote,
   s.yourDocuments, s.noDocuments, s.afterCare('X1'), s.afterCareNote, s.prescriptions, s.bills, s.prescribedBy('X1'),
   s.download, s.downloaded, s.pdfFailed,
+  s.homeTitle, s.homeIntro, s.homeLinkTitle, s.homeLinkText, s.homeFooter,
 ];
 
 void main() {

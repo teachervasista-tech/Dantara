@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'documents_view.dart';
+import 'language_menu.dart';
 import 'save_file.dart' as files;
 import 'strings.dart';
 
@@ -100,28 +101,8 @@ class _PatientLinkScreenState extends State<PatientLinkScreen> {
           maxLines: 2,
         ),
         actions: [
-          _AppearanceMenu(s: s),
-          PopupMenuButton<Lang>(
-            key: const Key('lang'),
-            tooltip: s.language,
-            initialValue: _lang,
-            onSelected: (l) => setState(() => _chosen = l),
-            itemBuilder: (_) => [
-              for (final l in Lang.values) PopupMenuItem(key: ValueKey('lang-${l.name}'), value: l, child: Text(l.label)),
-            ],
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.translate, size: 20),
-                  const SizedBox(width: 6),
-                  Text(_lang.label, style: Theme.of(context).textTheme.labelLarge),
-                  const Icon(Icons.arrow_drop_down),
-                ]),
-              ),
-            ),
-          ),
+          AppearanceMenu(s: s),
+          LanguageMenu(lang: _lang, onSelected: (l) => setState(() => _chosen = l)),
           const SizedBox(width: 8),
         ],
       ),
@@ -257,8 +238,8 @@ class TreatmentNames {
 }
 
 /// Light, dark, or the same as the device; remembered in this browser.
-class _AppearanceMenu extends StatelessWidget {
-  const _AppearanceMenu({required this.s});
+class AppearanceMenu extends StatelessWidget {
+  const AppearanceMenu({super.key, required this.s});
   final S s;
 
   @override

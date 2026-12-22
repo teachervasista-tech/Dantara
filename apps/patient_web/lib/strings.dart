@@ -23,6 +23,22 @@ class S {
   String get appearanceDevice => _t('Same as device', 'डिवाइस जैसा', 'డివైస్ లాగా');
   String get appearanceLight => _t('Light', 'लाइट', 'లైట్');
   String get appearanceDark => _t('Dark', 'डार्क', 'డార్క్');
+  // The home page, for anyone who opens the site without a link.
+  String get homeTitle => _t('Your dental clinic, on your phone', 'आपका डेंटल क्लिनिक, आपके फ़ोन पर', 'మీ డెంటల్ క్లినిక్, మీ ఫోన్‌లో');
+  String get homeIntro => _t(
+      'Clinics that use Dantara send their patients links to see appointments, treatment plans, bills, prescriptions and after-care advice.',
+      'Dantara इस्तेमाल करने वाले क्लिनिक अपने मरीज़ों को लिंक भेजते हैं, जिनमें अपॉइंटमेंट, इलाज की योजना, बिल, प्रिस्क्रिप्शन और इलाज के बाद की सलाह देखी जा सकती है।',
+      'Dantara వాడే క్లినిక్‌లు తమ పేషెంట్లకు లింక్‌లు పంపుతాయి. వాటిలో అపాయింట్‌మెంట్లు, చికిత్స ప్లాన్, బిల్లులు, ప్రిస్క్రిప్షన్లు, చికిత్స తర్వాత జాగ్రత్తలు చూడవచ్చు.');
+  String get homeLinkTitle => _t('Got a message from your clinic?', 'क्या आपके क्लिनिक से संदेश आया है?', 'మీ క్లినిక్ నుంచి మెసేజ్ వచ్చిందా?');
+  String get homeLinkText => _t(
+      'Open the link in the WhatsApp or SMS message. Each link is only for you, and private details need a code sent to your phone.',
+      'WhatsApp या SMS संदेश में दिया गया लिंक खोलें। हर लिंक सिर्फ़ आपके लिए है, और निजी जानकारी देखने के लिए आपके फ़ोन पर भेजा गया कोड चाहिए।',
+      'WhatsApp లేదా SMS మెసేజ్‌లోని లింక్‌ను తెరవండి. ప్రతి లింక్ మీ కోసం మాత్రమే. వ్యక్తిగత వివరాలు చూడటానికి మీ ఫోన్‌కు వచ్చే కోడ్ అవసరం.');
+  String get homeFooter => _t(
+      'Dantara is software for dental clinics, made by Vasista Technologies.',
+      'Dantara डेंटल क्लिनिक के लिए सॉफ़्टवेयर है, जिसे Vasista Technologies ने बनाया है।',
+      'Dantara డెంటల్ క్లినిక్‌ల కోసం సాఫ్ట్‌వేర్. దీన్ని Vasista Technologies తయారు చేసింది.');
+
   String get noToken => _t('Please open the link your clinic sent you on WhatsApp.',
       'कृपया वह लिंक खोलें जो आपके क्लिनिक ने WhatsApp पर भेजा है।',
         'దయచేసి మీ క్లినిక్ WhatsAppలో పంపిన లింక్‌ను తెరవండి.');
