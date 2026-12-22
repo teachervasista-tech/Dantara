@@ -146,7 +146,9 @@
   "thereIsAlreadyAnAccountFor": "There is already an account for this email. Sign in, or use \"Forgot password?\".",
   "thatCodeIsWrongOrHas": "That code is wrong or has expired. Ask for a new one.",
   "tooManyAttemptsWaitAFew": "Too many attempts. Wait a few minutes and try again.",
-  "accountCreatedOpenTheConfirmationLink": "Account created. Open the confirmation link we emailed to {email}, then sign in here.",
+  "yourAccessHasBeenSwitchedOff": "Your access has been switched off",
+  "theClinicSwitchedOffYourAccess": "Your clinic has switched off your access to Dantara. Ask the clinic's owner if this is a mistake.",
+  "accountCreatedOpenTheConfirmationLink": "We emailed a confirmation link to {email} if it has no account yet. Open it, then sign in here. Already have an account? Sign in, or use \"Forgot password?\".",
   "@accountCreatedOpenTheConfirmationLink": {
     "placeholders": {
       "email": {

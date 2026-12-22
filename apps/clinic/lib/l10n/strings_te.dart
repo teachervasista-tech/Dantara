@@ -196,8 +196,14 @@ class L10nTe extends L10n {
   String get tooManyAttemptsWaitAFew => 'చాలాసార్లు ప్రయత్నించారు. కొన్ని నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి.';
 
   @override
+  String get yourAccessHasBeenSwitchedOff => 'మీ యాక్సెస్‌ను ఆఫ్ చేశారు';
+
+  @override
+  String get theClinicSwitchedOffYourAccess => 'మీ క్లినిక్ Dantaraలో మీ యాక్సెస్‌ను ఆఫ్ చేసింది. ఇది పొరపాటు అనుకుంటే, క్లినిక్ ఓనర్‌ను అడగండి.';
+
+  @override
   String accountCreatedOpenTheConfirmationLink(Object email) {
-    return 'అకౌంట్ క్రియేట్ అయింది. మేము $emailకు పంపిన కన్ఫర్మేషన్ లింక్‌ను తెరిచి, తర్వాత ఇక్కడ సైన్ ఇన్ చేయండి.';
+    return '$emailకు ఇంకా అకౌంట్ లేకపోతే, దానికి కన్ఫర్మేషన్ లింక్ పంపాము. ఆ లింక్‌ను తెరిచి, తర్వాత ఇక్కడ సైన్ ఇన్ చేయండి. ఇప్పటికే అకౌంట్ ఉంటే, సైన్ ఇన్ చేయండి, లేదా \"పాస్‌వర్డ్ మర్చిపోయారా?\" వాడండి.';
   }
 
   @override

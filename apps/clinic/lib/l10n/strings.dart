@@ -293,10 +293,22 @@ abstract class L10n {
   /// **'Too many attempts. Wait a few minutes and try again.'**
   String get tooManyAttemptsWaitAFew;
 
+  /// No description provided for @yourAccessHasBeenSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access has been switched off'**
+  String get yourAccessHasBeenSwitchedOff;
+
+  /// No description provided for @theClinicSwitchedOffYourAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clinic has switched off your access to Dantara. Ask the clinic\'s owner if this is a mistake.'**
+  String get theClinicSwitchedOffYourAccess;
+
   /// No description provided for @accountCreatedOpenTheConfirmationLink.
   ///
   /// In en, this message translates to:
-  /// **'Account created. Open the confirmation link we emailed to {email}, then sign in here.'**
+  /// **'We emailed a confirmation link to {email} if it has no account yet. Open it, then sign in here. Already have an account? Sign in, or use \"Forgot password?\".'**
   String accountCreatedOpenTheConfirmationLink(Object email);
 
   /// No description provided for @ifHasAnAccountAReset.

@@ -31,7 +31,7 @@ class _AuthGateState extends State<AuthGate> {
   late final StreamSubscription<AuthState> _sub;
   late final _passwords = SupabasePasswordAuth(_db.auth);
   late final _twoStep = SupabaseTwoStepAuth(_db.auth);
-  Future<(SignInStep, StaffContext?)>? _signedIn;
+  Future<(SignInStep, StaffContext?, bool)>? _signedIn;
 
   /// Whose app is open; null before that.
   String? _openFor;
@@ -96,9 +96,23 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<SignInStep> _step() async => SignInStep.values.byName(await _db.rpc<String>('sign_in_step'));
 
-  Future<(SignInStep, StaffContext?)> _load() async {
+  /// The second step still needed, the clinic to open, and whether a missing
+  /// clinic means the person was switched off (rather than new).
+  Future<(SignInStep, StaffContext?, bool)> _load() async {
     final step = await _step();
-    return (step, step == SignInStep.ready ? await StaffContext.load(_db) : null);
+    if (step != SignInStep.ready) return (step, null, false);
+    final ctx = await StaffContext.load(_db);
+    return (step, ctx, ctx == null && await _switchedOff());
+  }
+
+  Future<bool> _switchedOff() async {
+    try {
+      return await _db.rpc<bool>('my_staff_access_switched_off');
+    } on PostgrestException catch (e) {
+      // A database without the function yet: treat the person as new.
+      if (e.code == 'PGRST202') return false;
+      rethrow;
+    }
   }
 
   Future<void> _enterCode(String code) async {
@@ -170,8 +184,9 @@ class _AuthGateState extends State<AuthGate> {
             ),
           );
         }
-        final (step, ctx) = snap.data!;
+        final (step, ctx, switchedOff) = snap.data!;
         if (step != SignInStep.ready) return _stepScreen(step);
+        if (switchedOff) return _SwitchedOffScreen(onSignOut: signOut);
         if (ctx == null) return _OnboardingScreen(onDone: () => setState(_reload), onSignOut: signOut);
         final repo = _repositoryFor(ctx);
         _openFor = _db.auth.currentUser?.id;
@@ -200,6 +215,23 @@ class _SignOutButton extends StatelessWidget {
     tooltip: tr.signOut,
     icon: const Icon(Icons.logout),
     onPressed: onSignOut,
+  );
+}
+
+/// Shown instead of clinic set-up to someone whose clinic switched them off.
+class _SwitchedOffScreen extends StatelessWidget {
+  const _SwitchedOffScreen({required this.onSignOut});
+  final VoidCallback onSignOut;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(actions: [_SignOutButton(onSignOut: onSignOut)]),
+    body: EmptyState(
+      key: const Key('switched-off'),
+      icon: Icons.person_off_outlined,
+      title: tr.yourAccessHasBeenSwitchedOff,
+      message: tr.theClinicSwitchedOffYourAccess,
+      action: FilledButton(onPressed: onSignOut, child: Text(tr.signOut)),
+    ),
   );
 }
 

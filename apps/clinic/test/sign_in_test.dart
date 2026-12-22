@@ -102,7 +102,7 @@ void main() {
     await submit(tester, 'Create account');
     await tester.pumpAndSettle();
     expect(auth.calls, ['create new@clinic.in long-enough']);
-    expect(find.textContaining('Open the confirmation link we emailed to new@clinic.in'), findsOneWidget);
+    expect(find.textContaining('We emailed a confirmation link to new@clinic.in if it has no account yet'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
   });
 
