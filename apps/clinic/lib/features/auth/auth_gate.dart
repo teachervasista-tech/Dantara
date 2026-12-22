@@ -151,6 +151,8 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_db.auth.currentSession == null) return SignInScreen(auth: _passwords);
+    // Nothing is kept on the device before the clinic opens, so nothing can be lost.
+    void signOut() => confirmSignOut(context, null, _db.auth.signOut);
     return FutureBuilder(
       future: _signedIn,
       builder: (context, snap) {
@@ -159,6 +161,7 @@ class _AuthGateState extends State<AuthGate> {
         }
         if (snap.hasError) {
           return Scaffold(
+            appBar: AppBar(actions: [_SignOutButton(onSignOut: signOut)]),
             body: ErrorState(
               title: tr.couldNotLoad,
               retryLabel: tr.tryAgain,
@@ -169,7 +172,7 @@ class _AuthGateState extends State<AuthGate> {
         }
         final (step, ctx) = snap.data!;
         if (step != SignInStep.ready) return _stepScreen(step);
-        if (ctx == null) return _OnboardingScreen(onDone: () => setState(_reload));
+        if (ctx == null) return _OnboardingScreen(onDone: () => setState(_reload), onSignOut: signOut);
         final repo = _repositoryFor(ctx);
         _openFor = _db.auth.currentUser?.id;
         return CoverWhile(
@@ -187,10 +190,24 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
+/// Sign-out for the screens shown before the clinic opens.
+class _SignOutButton extends StatelessWidget {
+  const _SignOutButton({required this.onSignOut});
+  final VoidCallback onSignOut;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const Key('gate-sign-out'),
+    tooltip: tr.signOut,
+    icon: const Icon(Icons.logout),
+    onPressed: onSignOut,
+  );
+}
+
 /// First sign-in with no clinic yet: create the organization, first branch and chair.
 class _OnboardingScreen extends StatefulWidget {
-  const _OnboardingScreen({required this.onDone});
+  const _OnboardingScreen({required this.onDone, required this.onSignOut});
   final VoidCallback onDone;
+  final VoidCallback onSignOut;
   @override
   State<_OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -219,7 +236,7 @@ class _OnboardingScreenState extends State<_OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr.setUpYourClinic)),
+    appBar: AppBar(title: Text(tr.setUpYourClinic), actions: [_SignOutButton(onSignOut: widget.onSignOut)]),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
