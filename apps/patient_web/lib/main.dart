@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'demo_api.dart';
+import 'home_screen.dart';
 import 'link_screen.dart';
 
 export 'link_screen.dart' show PatientLinkScreen;
@@ -56,7 +57,11 @@ class PatientWebApp extends StatelessWidget {
       );
 
   Route<void> _page(RouteSettings settings) => MaterialPageRoute(
-        builder: (_) => PatientLinkScreen(token: tokenFrom(settings.name), api: api, openUrl: openUrl),
+        builder: (_) => switch (tokenFrom(settings.name)) {
+          final token? => PatientLinkScreen(token: token, api: api, openUrl: openUrl),
+          // The bare address, e.g. from a staff confirmation email: say what the site is.
+          null => const HomeScreen(),
+        },
         settings: settings,
       );
 }
