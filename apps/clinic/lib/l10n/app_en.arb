@@ -1350,15 +1350,6 @@
   "gstRegistrationStateAndInvoiceNumbering": "GST registration, state and invoice numbering",
   "whoChangedOrOpenedWhatAnd": "Who changed or opened what, and when",
   "signOut": "Sign out",
-  "removesClinicDataSavedOnThis": "Removes clinic data saved on this device",
-  "nameRemovesClinicData": "{name} · removes clinic data saved on this device",
-  "@nameRemovesClinicData": {
-    "placeholders": {
-      "name": {
-        "type": "Object"
-      }
-    }
-  },
   "signOutQuestion": "Sign out?",
   "patientDataSavedOnThisDevice": "Patient data saved on this device for offline use will be removed.",
   "staySignedIn": "Stay signed in",

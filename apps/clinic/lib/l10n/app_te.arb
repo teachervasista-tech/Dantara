@@ -630,8 +630,6 @@
   "gstRegistrationStateAndInvoiceNumbering": "GST రిజిస్ట్రేషన్, రాష్ట్రం, ఇన్‌వాయిస్ నంబర్లు",
   "whoChangedOrOpenedWhatAnd": "ఎవరు, ఎప్పుడు, ఏమి మార్చారు లేదా తెరిచారు",
   "signOut": "సైన్ అవుట్",
-  "removesClinicDataSavedOnThis": "ఈ డివైస్‌లో సేవ్ అయిన క్లినిక్ డేటాను తీసేస్తుంది",
-  "nameRemovesClinicData": "{name} · ఈ డివైస్‌లో సేవ్ అయిన క్లినిక్ డేటాను తీసేస్తుంది",
   "signOutQuestion": "సైన్ అవుట్ చేయాలా?",
   "patientDataSavedOnThisDevice": "ఆఫ్‌లైన్ కోసం ఈ డివైస్‌లో సేవ్ చేసిన పేషెంట్ డేటా తొలగించబడుతుంది.",
   "staySignedIn": "సైన్ ఇన్‌లోనే ఉండండి",

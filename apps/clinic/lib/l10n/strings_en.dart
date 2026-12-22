@@ -2145,14 +2145,6 @@ class L10nEn extends L10n {
   String get signOut => 'Sign out';
 
   @override
-  String get removesClinicDataSavedOnThis => 'Removes clinic data saved on this device';
-
-  @override
-  String nameRemovesClinicData(Object name) {
-    return '$name · removes clinic data saved on this device';
-  }
-
-  @override
   String get signOutQuestion => 'Sign out?';
 
   @override

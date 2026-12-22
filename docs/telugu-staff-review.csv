@@ -702,8 +702,6 @@
 701,Settings,"Templates, SMS fallback, reminders and what was sent","టెంప్లేట్లు, SMS ప్రత్యామ్నాయం, రిమైండర్లు, పంపిన మెసేజ్‌లు",,
 702,Settings,"GST registration, state and invoice numbering","GST రిజిస్ట్రేషన్, రాష్ట్రం, ఇన్‌వాయిస్ నంబర్లు",,
 703,Settings,"Who changed or opened what, and when","ఎవరు, ఎప్పుడు, ఏమి మార్చారు లేదా తెరిచారు",,
-704,Settings,Removes clinic data saved on this device,ఈ డివైస్‌లో సేవ్ అయిన క్లినిక్ డేటాను తీసేస్తుంది,,
-705,Settings,{name} · removes clinic data saved on this device,{name} · ఈ డివైస్‌లో సేవ్ అయిన క్లినిక్ డేటాను తీసేస్తుంది,,
 706,Settings,Invitation ready,ఆహ్వానం సిద్ధంగా ఉంది,,
 707,Settings,Ask {name} to install Dantara or open it in a browser and sign in with {email}. They join as {roleLabel} the first time they sign in. The invitation lasts until {format}.,"Dantaraను ఇన్‌స్టాల్ చేసి లేదా బ్రౌజర్‌లో తెరిచి, {email}తో సైన్ ఇన్ చేయమని {name}కు చెప్పండి. మొదటిసారి సైన్ ఇన్ చేసినప్పుడు వారు {roleLabel}గా చేరతారు. ఈ ఆహ్వానం {format} వరకు పనిచేస్తుంది.",,
 708,Settings,OK,సరే,,

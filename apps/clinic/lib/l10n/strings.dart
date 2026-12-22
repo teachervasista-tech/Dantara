@@ -3875,18 +3875,6 @@ abstract class L10n {
   /// **'Sign out'**
   String get signOut;
 
-  /// No description provided for @removesClinicDataSavedOnThis.
-  ///
-  /// In en, this message translates to:
-  /// **'Removes clinic data saved on this device'**
-  String get removesClinicDataSavedOnThis;
-
-  /// No description provided for @nameRemovesClinicData.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} · removes clinic data saved on this device'**
-  String nameRemovesClinicData(Object name);
-
   /// No description provided for @signOutQuestion.
   ///
   /// In en, this message translates to:

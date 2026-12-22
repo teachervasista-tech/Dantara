@@ -2145,14 +2145,6 @@ class L10nTe extends L10n {
   String get signOut => 'సైన్ అవుట్';
 
   @override
-  String get removesClinicDataSavedOnThis => 'ఈ డివైస్‌లో సేవ్ అయిన క్లినిక్ డేటాను తీసేస్తుంది';
-
-  @override
-  String nameRemovesClinicData(Object name) {
-    return '$name · ఈ డివైస్‌లో సేవ్ అయిన క్లినిక్ డేటాను తీసేస్తుంది';
-  }
-
-  @override
   String get signOutQuestion => 'సైన్ అవుట్ చేయాలా?';
 
   @override
