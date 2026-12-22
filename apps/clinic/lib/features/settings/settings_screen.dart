@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
-import '../auth/sign_out.dart';
 import '../common/appearance_picker.dart';
 import '../common/language_picker.dart';
 
@@ -136,16 +135,6 @@ class SettingsScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go('/settings/audit'),
             ),
-          if (ref.watch(signOutProvider) case final signOut?) ...[
-            const Divider(),
-            ListTile(
-              key: const Key('sign-out'),
-              leading: const Icon(Icons.logout),
-              title: Text(tr.signOut),
-              subtitle: Text(me == null ? tr.removesClinicDataSavedOnThis : tr.nameRemovesClinicData(me.name)),
-              onTap: () => confirmSignOut(context, ref.read(repositoryProvider), signOut),
-            ),
-          ],
         ],
       ),
     );

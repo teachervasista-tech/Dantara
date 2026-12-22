@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../config.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
+import '../auth/sign_out.dart';
 import '../patients/patient_picker.dart';
 import '../patients/patient_screen.dart';
 import 'sync_banner.dart';
@@ -50,15 +51,18 @@ Future<void> showFindPatient(BuildContext context) async {
 }
 
 /// Bottom navigation on phones; navigation rail on tablets and the web console.
-class AdaptiveShell extends StatefulWidget {
+class AdaptiveShell extends ConsumerStatefulWidget {
   const AdaptiveShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  State<AdaptiveShell> createState() => _AdaptiveShellState();
+  ConsumerState<AdaptiveShell> createState() => _AdaptiveShellState();
 }
 
-class _AdaptiveShellState extends State<AdaptiveShell> {
+/// What "More" returns for sign-out, after the destinations' indexes.
+const _signOutChoice = -1;
+
+class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   StatefulNavigationShell get shell => widget.shell;
 
   @override
@@ -86,6 +90,8 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
   void _go(int i) => shell.goBranch(i, initialLocation: i == shell.currentIndex);
 
   Future<void> _more() async {
+    final signOut = ref.read(signOutProvider);
+    final me = ref.read(meProvider).value;
     final i = await showModalBottomSheet<int>(
       context: context,
       useRootNavigator: true,
@@ -102,12 +108,27 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                 selected: shell.currentIndex == i,
                 onTap: () => Navigator.pop(ctx, i),
               ),
+            if (signOut != null) ...[
+              const Divider(),
+              ListTile(
+                key: const Key('sign-out'),
+                leading: const Icon(Icons.logout),
+                title: Text(tr.signOut),
+                subtitle: me == null ? null : Text('${me.name}, ${trRole(me.role)}'),
+                onTap: () => Navigator.pop(ctx, _signOutChoice),
+              ),
+            ],
             const SizedBox(height: 8),
           ],
         ),
       ),
     );
-    if (i != null && mounted) _go(i);
+    if (i == null || !mounted) return;
+    if (i == _signOutChoice) {
+      _signOut(context, ref, signOut!);
+    } else {
+      _go(i);
+    }
   }
 
   @override
@@ -262,7 +283,12 @@ class _RailHeader extends StatelessWidget {
   }
 }
 
-/// Who is signed in, so staff sharing a front-desk computer can check.
+/// Asks first, warning about changes not yet sent, then signs out.
+void _signOut(BuildContext context, WidgetRef ref, Future<void> Function() signOut) =>
+    confirmSignOut(context, ref.read(repositoryProvider), signOut);
+
+/// Who is signed in, so staff sharing a front-desk computer can check, with a
+/// menu to sign out.
 class _SignedInAs extends ConsumerWidget {
   const _SignedInAs({required this.extended});
   final bool extended;
@@ -274,32 +300,61 @@ class _SignedInAs extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final role = trRole(me.role);
     final avatar = PersonAvatar(me.name);
-    if (!extended) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Tooltip(message: '${me.name}, $role', child: avatar),
-      );
-    }
-    return SizedBox(
-      width: _railWidth,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            avatar,
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(me.name, style: text.titleSmall, overflow: TextOverflow.ellipsis),
-                  Text(role, style: text.bodySmall),
-                ],
-              ),
+    final who = extended
+        ? Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                avatar,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(me.name, style: text.titleSmall, overflow: TextOverflow.ellipsis),
+                      Text(role, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.unfold_more, size: 20),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          )
+        : Padding(padding: const EdgeInsets.all(8), child: avatar);
+    final signOut = ref.watch(signOutProvider);
+    final Widget child = signOut == null
+        ? Tooltip(message: '${me.name}, $role', child: who)
+        : PopupMenuButton<void>(
+            key: const Key('account-menu'),
+            tooltip: '${me.name}, $role',
+            position: PopupMenuPosition.over,
+            itemBuilder: (_) => [
+              if (!extended) ...[
+                PopupMenuItem<void>(
+                  enabled: false,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: avatar,
+                    title: Text(me.name, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(role),
+                  ),
+                ),
+                const PopupMenuDivider(),
+              ],
+              PopupMenuItem<void>(
+                key: const Key('sign-out'),
+                onTap: () => _signOut(context, ref, signOut),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout),
+                  title: Text(tr.signOut),
+                ),
+              ),
+            ],
+            child: who,
+          );
+    return extended
+        ? SizedBox(width: _railWidth, child: child)
+        : Padding(padding: const EdgeInsets.only(bottom: 8), child: child);
   }
 }

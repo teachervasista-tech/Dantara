@@ -73,6 +73,9 @@ class FakeSupabase {
   String step = 'ready';
   String password = 'old-password';
   var twoFactor = false;
+  var noClinic = false; // signed in, but no clinic set up yet
+  var switchedOff = false; // with noClinic: the clinic switched this person off
+  var oldDatabase = false; // the database does not have my_staff_access_switched_off yet
   final codes = <String, String>{}; // authenticator id -> its current code
   final calls = <String>[];
 
@@ -136,7 +139,13 @@ class FakeSupabase {
     }
     if (path.endsWith('/rpc/sign_in_step')) return json(step);
     if (step != 'ready') return json({'code': secondStepCode, 'message': needsStep.message}, 400);
-    if (path.endsWith('/staff_members')) return json([{'id': 's1', 'org_id': 'o1', 'role': 'owner', 'branch_ids': null}]);
+    if (path.endsWith('/rpc/accept_staff_invites')) return json(0);
+    if (path.endsWith('/rpc/my_staff_access_switched_off')) {
+      return oldDatabase
+          ? json({'code': 'PGRST202', 'message': 'Could not find the function public.my_staff_access_switched_off'}, 404)
+          : json(switchedOff);
+    }
+    if (path.endsWith('/staff_members')) return json(noClinic ? [] : [{'id': 's1', 'org_id': 'o1', 'role': 'owner', 'branch_ids': null}]);
     if (path.endsWith('/branches')) return json({'id': 'b1', 'state_code': '29', 'opening_hours': null});
     return json({'message': 'unexpected $path'}, 500);
   }
@@ -306,6 +315,42 @@ void main() {
       await start(tester, (_) {});
       await signIn(tester);
       expect(find.text('the app'), findsOneWidget);
+    });
+
+    testWidgets('before the clinic is set up, the person can still sign out', (tester) async {
+      await start(tester, (s) => s.noClinic = true);
+      await signIn(tester);
+      expect(find.text('Set up your clinic'), findsOneWidget);
+      await tapNoSettle(tester, find.byKey(const Key('gate-sign-out')));
+      await settle(tester);
+      await tapNoSettle(tester, find.byKey(const Key('confirm-sign-out')));
+      await settle(tester);
+      expect(server.calls, contains('POST /auth/v1/logout'));
+      expect(find.byKey(const Key('email')), findsOneWidget);
+    });
+
+    testWidgets('someone the clinic switched off is told so, not offered a new clinic', (tester) async {
+      await start(tester, (s) => s
+        ..noClinic = true
+        ..switchedOff = true);
+      await signIn(tester);
+      expect(find.text('Your access has been switched off'), findsOneWidget);
+      expect(find.textContaining("Ask the clinic's owner"), findsOneWidget);
+      expect(find.text('Set up your clinic'), findsNothing);
+      await tapNoSettle(tester, find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+      await tapNoSettle(tester, find.byKey(const Key('confirm-sign-out')));
+      await settle(tester);
+      expect(server.calls, contains('POST /auth/v1/logout'));
+      expect(find.byKey(const Key('email')), findsOneWidget);
+    });
+
+    testWidgets('before the database knows about switched-off staff, a new person still sets up a clinic', (tester) async {
+      await start(tester, (s) => s
+        ..noClinic = true
+        ..oldDatabase = true);
+      await signIn(tester);
+      expect(find.text('Set up your clinic'), findsOneWidget);
     });
 
     testWidgets('a code from the second phone works too', (tester) async {

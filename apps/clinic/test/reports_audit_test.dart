@@ -128,13 +128,40 @@ void main() {
       final a = (await repo.appointmentsOn(now)).firstWhere((x) => x.status == AppointmentStatus.booked);
       await repo.setAppointmentStatus(a, AppointmentStatus.arrived);
 
+      // Sign-out is in the menu on the signed-in person's name, not in Settings.
       await openTab(tester, 'Settings');
+      expect(find.byKey(const Key('sign-out')), findsNothing);
+      await tapVisible(tester, find.byKey(const Key('account-menu')));
       await tapVisible(tester, find.byKey(const Key('sign-out')));
       expect(find.textContaining('1 change made offline has not been sent'), findsOneWidget);
       await tester.tap(find.text('Stay signed in'));
       await tester.pumpAndSettle();
       expect(signedOut, 0);
 
+      await tapVisible(tester, find.byKey(const Key('account-menu')));
+      await tapVisible(tester, find.byKey(const Key('sign-out')));
+      await tester.tap(find.byKey(const Key('confirm-sign-out')));
+      await tester.pumpAndSettle();
+      expect(signedOut, 1);
+    });
+
+    testWidgets('on a phone, sign-out is under More', (tester) async {
+      tester.view.physicalSize = const Size(400, 860);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var signedOut = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(DemoRepository(today: now)),
+            clockProvider.overrideWithValue(() => now),
+            signOutProvider.overrideWithValue(() async => signedOut++),
+          ],
+          child: const DantaraApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openTab(tester, 'More');
       await tapVisible(tester, find.byKey(const Key('sign-out')));
       await tester.tap(find.byKey(const Key('confirm-sign-out')));
       await tester.pumpAndSettle();

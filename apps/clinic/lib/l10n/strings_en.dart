@@ -196,8 +196,14 @@ class L10nEn extends L10n {
   String get tooManyAttemptsWaitAFew => 'Too many attempts. Wait a few minutes and try again.';
 
   @override
+  String get yourAccessHasBeenSwitchedOff => 'Your access has been switched off';
+
+  @override
+  String get theClinicSwitchedOffYourAccess => 'Your clinic has switched off your access to Dantara. Ask the clinic\'s owner if this is a mistake.';
+
+  @override
   String accountCreatedOpenTheConfirmationLink(Object email) {
-    return 'Account created. Open the confirmation link we emailed to $email, then sign in here.';
+    return 'We emailed a confirmation link to $email if it has no account yet. Open it, then sign in here. Already have an account? Sign in, or use \"Forgot password?\".';
   }
 
   @override
@@ -2137,14 +2143,6 @@ class L10nEn extends L10n {
 
   @override
   String get signOut => 'Sign out';
-
-  @override
-  String get removesClinicDataSavedOnThis => 'Removes clinic data saved on this device';
-
-  @override
-  String nameRemovesClinicData(Object name) {
-    return '$name · removes clinic data saved on this device';
-  }
 
   @override
   String get signOutQuestion => 'Sign out?';
